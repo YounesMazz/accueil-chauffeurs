@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Écran accueil chauffeurs</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+  /* Écran passif 16:9 : tout est dimensionné en vh pour s'adapter à n'importe quelle TV. */
+  html, body { height: 100%; overflow: hidden; }
+  body { background: var(--vert-nuit); color: #fff; cursor: none; }
+  .ecran { height: 100vh; display: grid; grid-template-rows: auto auto 1fr auto; padding: 2.2vh 2.6vh 2.4vh; gap: 1.4vh; }
+
+  /* En-tête : panneau de direction */
+  .tete { display: flex; align-items: stretch; gap: 2vh; }
+  .panneau {
+    flex: 1; display: flex; align-items: center; gap: 2.2vh; padding: 1.4vh 2.4vh;
+    background: var(--vert-panneau); border: .35vh solid #fff; border-radius: 1.4vh;
+  }
+  .panneau .marque { width: 7vh; height: 7vh; border-radius: 1vh; background: var(--jaune); color: var(--jaune-encre); display: grid; place-items: center; flex: none; }
+  .panneau .marque .ico { width: 4.6vh; height: 4.6vh; stroke-width: 2.2; }
+  .panneau h1 { margin: 0; font-family: var(--f-titre); font-weight: 600; font-size: 6vh; line-height: 1; }
+  .panneau p { margin: .4vh 0 0; font-size: 2.4vh; opacity: .8; font-weight: 500; }
+  .horloge { flex: none; min-width: 24vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding: 0 .6vh; }
+  .horloge b { font-family: var(--f-titre); font-weight: 600; font-size: 8.4vh; line-height: .95; font-variant-numeric: tabular-nums; }
+  .horloge span { font-size: 2.3vh; opacity: .75; font-weight: 500; }
+
+  /* Tableau type panneau des départs */
+  .entetes, .ligne { display: grid; grid-template-columns: 1.1vh minmax(0, 36fr) minmax(0, 24fr) minmax(0, 25fr) 17vh; align-items: center; column-gap: 2.4vh; }
+  .entetes { padding: 0 0 0 0; font-size: 2.3vh; font-weight: 600; color: rgba(255,255,255,.6); }
+  .entetes span:last-child { text-align: center; }
+  .liste { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: .8vh; }
+  .ligne {
+    height: 8.4vh; flex: none; background: var(--vert-tableau); border-radius: 1vh; overflow: hidden;
+    padding-right: 1vh;
+  }
+  .ligne .bande { height: 100%; background: rgba(255,255,255,.25); }
+  .ligne .nom { font-family: var(--f-titre); font-weight: 600; font-size: 4.6vh; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ligne .ent { font-size: 3.1vh; font-weight: 600; letter-spacing: .02em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .statut { display: flex; align-items: center; gap: 1.4vh; font-size: 3vh; font-weight: 600; white-space: nowrap; overflow: hidden; }
+  .statut .rond { width: 5.4vh; height: 5.4vh; border-radius: 50%; display: grid; place-items: center; flex: none; background: rgba(255,255,255,.14); }
+  .statut .rond .ico { width: 3.6vh; height: 3.6vh; stroke-width: 2.4; }
+  .statut span { overflow: hidden; text-overflow: ellipsis; }
+  .quai { height: 6.8vh; border-radius: .9vh; display: grid; place-items: center; font-family: var(--f-titre); font-weight: 700; font-size: 6vh; line-height: 1; font-variant-numeric: tabular-nums; background: rgba(255,255,255,.08); color: rgba(255,255,255,.35); }
+
+  .ligne.appel { background: #15523A; }
+  .ligne.appel .bande { background: var(--jaune); }
+  .ligne.appel .statut .rond { background: var(--jaune); color: var(--jaune-encre); }
+  .ligne.appel .statut { color: var(--jaune); }
+  .ligne.appel .quai { background: var(--jaune); color: var(--jaune-encre); }
+  .ligne.appel.nouveau .quai { animation: appel 1.1s ease-in-out 6; }
+  .ligne.appel.nouveau { animation: balayage 1.6s ease-out 1; }
+  @keyframes appel { 50% { box-shadow: 0 0 0 1.2vh rgba(247,198,0,.35); } }
+  @keyframes balayage { from { background: #3D7A3A; } }
+
+  .ligne.quai-st .bande { background: #5B92DA; }
+  .ligne.quai-st .statut .rond { background: var(--bleu); }
+  .ligne.quai-st .quai { background: var(--bleu); color: #fff; }
+
+  .ligne.attente .statut { color: rgba(255,255,255,.88); }
+  .ligne.fin { opacity: .62; }
+  .ligne.fin .bande { background: var(--vert-ok-nuit); }
+  .ligne.fin .statut .rond { background: transparent; box-shadow: inset 0 0 0 .3vh var(--vert-ok-nuit); color: var(--vert-ok-nuit); }
+  .ligne.fin .quai { background: transparent; box-shadow: inset 0 0 0 .3vh rgba(255,255,255,.3); color: rgba(255,255,255,.7); }
+
+  .vide { margin: auto; text-align: center; color: rgba(255,255,255,.75); }
+  .vide b { display: block; font-family: var(--f-titre); font-weight: 600; font-size: 6vh; color: #fff; }
+  .vide span { font-size: 3vh; }
+
+  .pages { position: absolute; right: 0; bottom: 0; display: flex; gap: .8vh; }
+  .pages i { width: 1.2vh; height: 1.2vh; border-radius: 50%; background: rgba(255,255,255,.25); }
+  .pages i.on { background: #fff; }
+
+  /* Pied : consignes de mise à quai dans la langue du moment + QR d'enregistrement */
+  .pied { display: grid; grid-template-columns: 1fr auto; gap: 2.4vh; align-items: stretch; }
+  .consignes { background: #fff; color: var(--texte); border-radius: 1.4vh; padding: 1.4vh 2.4vh; display: grid; grid-template-rows: auto 1fr auto; gap: 1vh; }
+  .consignes .titre { display: flex; align-items: center; gap: 1.4vh; font-family: var(--f-titre); font-weight: 600; font-size: 3vh; color: var(--vert-encre); }
+  .consignes .titre .drapeau { width: 4.2vh; height: 2.8vh; border-radius: .4vh; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+  .consignes ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4vh; align-items: center; }
+  .consignes li { display: flex; align-items: center; gap: 1.6vh; font-size: 2.6vh; font-weight: 600; line-height: 1.15; }
+  .consignes .picto { width: 7vh; height: 7vh; flex: none; }
+  .consignes .alerte { display: flex; align-items: center; gap: 1.2vh; font-size: 2.3vh; font-weight: 700; color: var(--rouge); }
+  .consignes .alerte .picto { width: 3.6vh; height: 3.6vh; }
+  .consignes .contenu { transition: opacity .4s; }
+  .consignes.change .contenu { opacity: 0; }
+
+  .qr { width: 28vh; background: var(--jaune); color: var(--jaune-encre); border-radius: 1.4vh; padding: 1.4vh; display: grid; grid-template-rows: auto auto; align-content: center; gap: 1vh; justify-items: center; }
+  .qr .code { background: #fff; border-radius: .8vh; padding: .8vh; height: 15vh; aspect-ratio: 1; }
+  .qr .code svg { width: 100%; height: 100%; }
+  .qr p { margin: 0; text-align: center; font-weight: 700; font-size: 2vh; line-height: 1.12; }
+
+  .hors-ligne { position: fixed; left: 2.6vh; top: .6vh; font-size: 1.8vh; color: var(--jaune); font-weight: 600; }
+
+  /* Annonce vocale en cours : la ligne s'entoure de jaune, le haut-parleur remplace l'icône */
+  .ligne.annonce { box-shadow: inset 0 0 0 .45vh var(--jaune); }
+  .ligne.annonce .statut .rond { animation: parle 1s ease-in-out infinite; }
+  @keyframes parle { 50% { transform: scale(1.12); } }
+
+  /* Activation du son (exigence des navigateurs) */
+  .activer { position: fixed; left: 50%; bottom: 30vh; transform: translateX(-50%); z-index: 60; cursor: auto;
+    display: grid; justify-items: center; gap: 1.2vh; padding: 2.4vh 3vh; border-radius: 1.6vh; background: var(--vert-encre); box-shadow: 0 1vh 4vh rgba(0,0,0,.45); border: .3vh solid var(--jaune); }
+  .activer button { display: inline-flex; align-items: center; gap: 1.2vh; border: 0; border-radius: 1vh; padding: 1.6vh 2.6vh; background: var(--jaune); color: var(--jaune-encre); font-weight: 700; font-size: 2.8vh; }
+  .activer button .ico { width: 3.4vh; height: 3.4vh; }
+  .activer p { margin: 0; font-size: 1.9vh; color: rgba(255,255,255,.8); text-align: center; max-width: 60vh; }
+
+  /* Test des voix : ecran.html?voix=test */
+  .test-voix { position: fixed; inset: 6vh 8vw; z-index: 70; cursor: auto; overflow: auto; background: #fff; color: var(--texte); border-radius: 1.6vh; padding: 3vh; }
+  .test-voix h2 { margin: 0 0 .6vh; font-family: var(--f-titre); font-size: 3.6vh; color: var(--vert-encre); }
+  .test-voix > p { margin: 0 0 2vh; color: var(--texte-2); font-size: 1.9vh; }
+  .test-voix table { width: 100%; border-collapse: collapse; font-size: 2vh; }
+  .test-voix td { padding: 1vh 1.2vh; border-bottom: 1px solid var(--ligne); }
+  .test-voix .l { display: inline-flex; align-items: center; gap: 1.2vh; font-weight: 600; white-space: nowrap; }
+  .test-voix .fermer { position: absolute; top: 2.4vh; right: 2.4vh; background: transparent; color: var(--texte-2); box-shadow: inset 0 0 0 1.5px var(--ligne-forte); }
+  .test-voix .drapeau { width: 3.6vh; height: 2.4vh; border-radius: .3vh; }
+  .test-voix .ok { color: var(--vert-ok); font-weight: 600; }
+  .test-voix .ko { color: #9A6700; font-weight: 600; }
+  .test-voix button { border: 0; border-radius: .8vh; padding: .9vh 1.6vh; background: var(--vert-panneau); color: #fff; font-weight: 700; font-size: 1.8vh; }
+</style>
+</head>
+<body>
+<div class="ecran">
+  <header class="tete">
+    <div class="panneau">
+      <div class="marque" id="marque"></div>
+      <div><h1 id="titre">Accueil chauffeurs</h1><p id="site"></p></div>
+    </div>
+    <div class="horloge"><b id="heure">--:--</b><span id="date"></span></div>
+  </header>
+  <div class="entetes" aria-hidden="true"><i></i><span id="h-chauffeur"></span><span id="h-entreprise"></span><span id="h-statut"></span><span id="h-quai"></span></div>
+  <section class="liste" id="liste" aria-live="polite"></section>
+  <footer class="pied">
+    <div class="consignes" id="consignes"><div class="titre" id="c-titre"></div><ul class="contenu" id="c-liste"></ul><p class="alerte contenu" id="c-alerte" style="margin:0"></p></div>
+    <div class="qr"><div class="code" id="qr"></div><p id="qr-txt"></p></div>
+  </footer>
+</div>
+<p class="hors-ligne" id="hors-ligne" hidden></p>
+<div class="activer" id="activer" hidden>
+  <button type="button" id="btn-activer"></button>
+  <p>Le navigateur demande un clic pour autoriser le son. À faire une seule fois, à l'allumage de l'écran.</p>
+</div>
+<section class="test-voix" id="test-voix" hidden></section>
+
+<script src="config.js"></script>
+<script src="assets/i18n.js"></script>
+<script src="assets/qrcode.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/voix.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { CFG, API, icone, picto, PICTOS_CONSIGNES, drapeau, esc, etat, ICONE_ETAT, maintenant, minutesDepuis, fmtHeure, store } = window.ACN;
+  const I18N = window.I18N;
+  const $ = (id) => document.getElementById(id);
+  $('marque').innerHTML = icone('truck');
+  $('site').textContent = CFG.SITE_NOM;
+
+  // QR code vers la borne (la clé d'enregistrement éventuelle est reprise de l'URL de l'écran)
+  const k = new URLSearchParams(location.search).get('k') || store.get('acn_k');
+  const urlBorne = new URL(CFG.PAGE_BORNE || 'index.html', location.href); if (k) urlBorne.searchParams.set('k', k);
+  try { const q = qrcode(0, 'M'); q.addData(urlBorne.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { /* QR indisponible */ }
+
+  let rows = [], page = 0, langueIdx = 0, precedent = new Map(), nouveaux = new Map();
+  const L = () => I18N[CFG.LANGUES[langueIdx % CFG.LANGUES.length]];
+
+  function horloge() {
+    const d = new Date(maintenant());
+    $('heure').textContent = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: CFG.FUSEAU });
+    $('date').textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: CFG.FUSEAU });
+  }
+
+  // Ordre : appelés (le plus récent en haut), en attente (le plus ancien en haut), à quai, terminés récents
+  function visibles() {
+    const rang = { appel: 0, attente: 1, quai: 2, fin: 3 };
+    return rows.filter(r => etat(r) !== 'fin' || minutesDepuis(r.horodatage_sortie) < CFG.MASQUER_TERMINEES_APRES_MIN)
+      .sort((a, b) => {
+        const ea = etat(a), eb = etat(b);
+        if (ea !== eb) return rang[ea] - rang[eb];
+        if (ea === 'appel') return new Date(b.horodatage_affectation) - new Date(a.horodatage_affectation);
+        if (ea === 'quai') return new Date(a.horodatage_mise_a_quai) - new Date(b.horodatage_mise_a_quai);
+        if (ea === 'fin') return new Date(b.horodatage_sortie) - new Date(a.horodatage_sortie);
+        return new Date(a.horodatage_arrivee) - new Date(b.horodatage_arrivee);
+      });
+  }
+
+  function capacite() {
+    const liste = $('liste'), h = liste.clientHeight, ligne = window.innerHeight * 0.092;
+    return Math.max(1, Math.floor((h + window.innerHeight * 0.008) / ligne));
+  }
+
+  function rendreListe() {
+    const T = L(), v = visibles(), cap = capacite(), nbPages = Math.max(1, Math.ceil(v.length / cap));
+    if (page >= nbPages) page = 0;
+    const libEtat = { attente: T.e_attente, appel: T.e_appel, quai: T.e_quai_st, fin: T.e_fin };
+    const liste = $('liste');
+    if (!v.length) {
+      liste.innerHTML = '<div class="vide"><b>' + esc(T.e_vide) + '</b><span>' + esc(T.e_scan) + '</span></div>';
+      return;
+    }
+    liste.innerHTML = v.slice(page * cap, page * cap + cap).map(r => {
+      const e = etat(r);
+      const cls = e === 'quai' ? 'quai-st' : e;
+      const parle = window.ANNONCES && window.ANNONCES.enCours() === r.id;
+      return '<div class="ligne ' + cls + (nouveaux.has(r.id) ? ' nouveau' : '') + (parle ? ' annonce' : '') + '">' +
+        '<i class="bande"></i>' +
+        '<span class="nom">' + esc(r.chauffeur) + '</span>' +
+        '<span class="ent">' + esc(r.entreprise) + '</span>' +
+        '<span class="statut"><span class="rond">' + icone(parle ? 'soundOn' : ICONE_ETAT[e]) + '</span><span>' + esc(libEtat[e]) + '</span></span>' +
+        '<span class="quai">' + (r.quai ? esc(r.quai) : '–') + '</span></div>';
+    }).join('') + (nbPages > 1 ? '<div class="pages">' + Array.from({ length: nbPages }, (_, i) => '<i class="' + (i === page ? 'on' : '') + '"></i>').join('') + '</div>' : '');
+  }
+
+  function rendreLangue() {
+    const code = CFG.LANGUES[langueIdx % CFG.LANGUES.length], T = I18N[code];
+    document.documentElement.lang = code;
+    $('titre').textContent = T.e_titre;
+    $('h-chauffeur').textContent = T.e_chauffeur; $('h-entreprise').textContent = T.e_entreprise;
+    $('h-statut').textContent = T.e_statut; $('h-quai').textContent = T.e_quai;
+    $('qr-txt').textContent = T.e_scan;
+    $('c-titre').innerHTML = drapeau(code) + '<span>' + esc(T.q_consignes) + '</span>';
+    $('c-liste').innerHTML = T.consignes.map((c, i) => '<li>' + picto(PICTOS_CONSIGNES[i]) + '<span>' + esc(c) + '</span></li>').join('');
+    $('c-alerte').innerHTML = picto('danger') + '<span>' + esc(T.consigne_alerte) + '</span>';
+  }
+
+  async function charger() {
+    try {
+      const d = await API.tableau();
+      rows = d.rows;
+      // Repère les chauffeurs qui viennent d'être appelés pour les faire clignoter 30 s
+      rows.forEach(r => {
+        const e = etat(r), avant = precedent.get(r.id);
+        if (e === 'appel' && avant !== undefined && avant !== 'appel') nouveaux.set(r.id, Date.now());
+        precedent.set(r.id, e);
+      });
+      for (const [id, t] of nouveaux) if (Date.now() - t > 30000) nouveaux.delete(id);
+      window.ANNONCES.suivre(rows);
+      $('hors-ligne').hidden = true;
+      rendreListe();
+    } catch (e) {
+      $('hors-ligne').hidden = false;
+      $('hors-ligne').textContent = 'Connexion perdue — nouvel essai automatique';
+    }
+  }
+
+  // Rotation : langue des libellés + page de la liste
+  setInterval(() => {
+    langueIdx++;
+    const c = $('consignes'); c.classList.add('change');
+    setTimeout(() => { rendreLangue(); c.classList.remove('change'); }, 400);
+    page++; rendreListe();
+  }, CFG.ECRAN_ROTATION_LANGUE_S * 1000);
+
+  /* Annonces vocales */
+  $('btn-activer').innerHTML = icone('soundOn') + '<span>Activer les annonces vocales</span>';
+  $('btn-activer').addEventListener('click', () => { window.ANNONCES.debloquer(); $('activer').hidden = true; });
+  window.ANNONCES.init({ surChangement: rendreListe, surBlocage: () => { $('activer').hidden = false; } });
+  if (new URLSearchParams(location.search).get('voix') === 'test') testVoix();
+  function testVoix() {
+    const z = $('test-voix'); z.hidden = false;
+    const peindre = () => {
+      const d = window.ANNONCES.diagnostic();
+      z.innerHTML = '<h2>Voix disponibles sur cet écran</h2><p>Une voix par langue est choisie automatiquement. Sans voix pour une langue, l\'annonce est faite dans la langue de secours. Cliquez sur Écouter pour entendre l\'annonce type.</p>' +
+        '<button type="button" class="fermer" data-fermer="1">Fermer</button><table><tbody>' + d.map(l => '<tr><td><span class="l">' + drapeau(l.code) + esc(l.nom) + '</span></td><td>' +
+          (l.voix ? '<span class="ok">' + esc(l.voix) + '</span>' : '<span class="ko">Aucune voix' + (l.secours ? ' : annonce en ' + esc(l.secours) : '') + '</span>') +
+          '</td><td><button type="button" data-l="' + l.code + '">Écouter</button></td></tr>').join('') + '</tbody></table>';
+    };
+    peindre();
+    if (window.speechSynthesis) window.speechSynthesis.addEventListener('voiceschanged', peindre);
+    z.addEventListener('click', (e) => { if (e.target.closest('[data-fermer]')) { z.hidden = true; return; } const b = e.target.closest('button[data-l]'); if (b) window.ANNONCES.essayer(b.dataset.l); });
+  }
+
+  horloge(); setInterval(horloge, 5000);
+  rendreLangue();
+  charger(); setInterval(charger, CFG.RAFRAICHISSEMENT_S.ecran * 1000);
+  window.addEventListener('resize', rendreListe);
+  window.addEventListener('storage', charger); // mode démo : mise à jour immédiate depuis les autres onglets
+  window.ACN.bandeauDemo({ simuler: true, appeler: true, haut: true, onChange: charger });
+})();
+</script>
+</body>
+</html>
