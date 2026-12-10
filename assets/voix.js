@@ -7,7 +7,7 @@
   const { CFG, etat, tpl } = window.ACN;
   const I18N = window.I18N;
   const P = Object.assign({
-    active: true, repetitions: 2, rappel_min: 3, rappels_max: 2, annoncer_fin: true, langue_secours: 'en', vitesse: 0.92
+    active: true, repetitions: 2, rappel_min: 10, rappels_max: 2, annoncer_fin: true, langue_secours: 'en', vitesse: 0.92
   }, CFG.VOIX || {});
   const BCP47 = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', pl: 'pl-PL', de: 'de-DE', pt: 'pt-PT', ro: 'ro-RO', lt: 'lt-LT', bg: 'bg-BG', tr: 'tr-TR', ru: 'ru-RU' };
   const synth = ('speechSynthesis' in window) ? window.speechSynthesis : null;
