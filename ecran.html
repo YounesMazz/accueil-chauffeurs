@@ -35,7 +35,9 @@
     padding-right: 1vh;
   }
   .ligne .bande { height: 100%; background: rgba(255,255,255,.25); }
-  .ligne .nom { font-family: var(--f-titre); font-weight: 600; font-size: 4.6vh; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ligne .nom { display: flex; align-items: center; gap: 1.6vh; font-family: var(--f-titre); font-weight: 600; font-size: 4.6vh; line-height: 1; white-space: nowrap; overflow: hidden; }
+  .ligne .nom > span { overflow: hidden; text-overflow: ellipsis; }
+  .ligne .nom .drapeau.mini { width: 4.2vh; height: 2.8vh; flex: none; border-radius: .4vh; box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
   .ligne .ent { font-size: 3.1vh; font-weight: 600; letter-spacing: .02em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .statut { display: flex; align-items: center; gap: 1.4vh; font-size: 3vh; font-weight: 600; white-space: nowrap; overflow: hidden; }
   .statut .rond { width: 5.4vh; height: 5.4vh; border-radius: 50%; display: grid; place-items: center; flex: none; background: rgba(255,255,255,.14); }
@@ -160,7 +162,7 @@
   try { const q = qrcode(0, 'M'); q.addData(urlBorne.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { /* QR indisponible */ }
 
   let rows = [], page = 0, langueIdx = 0, precedent = new Map(), nouveaux = new Map();
-  const L = () => I18N[CFG.LANGUES[langueIdx % CFG.LANGUES.length]];
+  const FIXE = I18N[CFG.ECRAN_LANGUE_TITRES] ? CFG.ECRAN_LANGUE_TITRES : 'en';
 
   function horloge() {
     const d = new Date(maintenant());
@@ -188,9 +190,8 @@
   }
 
   function rendreListe() {
-    const T = L(), v = visibles(), cap = capacite(), nbPages = Math.max(1, Math.ceil(v.length / cap));
+    const T = I18N[FIXE], v = visibles(), cap = capacite(), nbPages = Math.max(1, Math.ceil(v.length / cap));
     if (page >= nbPages) page = 0;
-    const libEtat = { attente: T.e_attente, appel: T.e_appel, quai: T.e_quai_st, fin: T.e_fin };
     const liste = $('liste');
     if (!v.length) {
       liste.innerHTML = '<div class="vide"><b>' + esc(T.e_vide) + '</b><span>' + esc(T.e_scan) + '</span></div>';
@@ -200,21 +201,30 @@
       const e = etat(r);
       const cls = e === 'quai' ? 'quai-st' : e;
       const parle = window.ANNONCES && window.ANNONCES.enCours() === r.id;
+      // Statut écrit dans la langue choisie par le chauffeur sur la borne
+      const lg = I18N[r.langue] ? r.langue : FIXE, Tc = I18N[lg];
+      const libEtat = { attente: Tc.e_attente, appel: Tc.e_appel, quai: Tc.e_quai_st, fin: Tc.e_fin };
       return '<div class="ligne ' + cls + (nouveaux.has(r.id) ? ' nouveau' : '') + (parle ? ' annonce' : '') + '">' +
         '<i class="bande"></i>' +
-        '<span class="nom">' + esc(r.chauffeur) + '</span>' +
+        '<span class="nom">' + (I18N[r.langue] ? drapeau(r.langue, 'mini') : '') + '<span>' + esc(r.chauffeur) + '</span></span>' +
         '<span class="ent">' + esc(r.entreprise) + '</span>' +
-        '<span class="statut"><span class="rond">' + icone(parle ? 'soundOn' : ICONE_ETAT[e]) + '</span><span>' + esc(libEtat[e]) + '</span></span>' +
+        '<span class="statut" lang="' + lg + '"><span class="rond">' + icone(parle ? 'soundOn' : ICONE_ETAT[e]) + '</span><span>' + esc(libEtat[e]) + '</span></span>' +
         '<span class="quai">' + (r.quai ? esc(r.quai) : '–') + '</span></div>';
     }).join('') + (nbPages > 1 ? '<div class="pages">' + Array.from({ length: nbPages }, (_, i) => '<i class="' + (i === page ? 'on' : '') + '"></i>').join('') + '</div>' : '');
   }
 
-  function rendreLangue() {
-    const code = CFG.LANGUES[langueIdx % CFG.LANGUES.length], T = I18N[code];
-    document.documentElement.lang = code;
+  // Titre et en-têtes de colonnes : langue fixe (anglais par défaut, réglable dans config.js)
+  function rendreTitres() {
+    const T = I18N[FIXE];
+    document.documentElement.lang = FIXE;
     $('titre').textContent = T.e_titre;
     $('h-chauffeur').textContent = T.e_chauffeur; $('h-entreprise').textContent = T.e_entreprise;
     $('h-statut').textContent = T.e_statut; $('h-quai').textContent = T.e_quai;
+  }
+  // Pied de page (consignes + QR) : tourne dans les 12 langues
+  function rendreLangue() {
+    const code = CFG.LANGUES[langueIdx % CFG.LANGUES.length], T = I18N[code];
+    $('consignes').lang = code; $('qr-txt').lang = code;
     $('qr-txt').textContent = T.e_scan;
     $('c-titre').innerHTML = drapeau(code) + '<span>' + esc(T.q_consignes) + '</span>';
     $('c-liste').innerHTML = T.consignes.map((c, i) => '<li>' + picto(PICTOS_CONSIGNES[i]) + '<span>' + esc(c) + '</span></li>').join('');
@@ -269,6 +279,7 @@
   }
 
   horloge(); setInterval(horloge, 5000);
+  rendreTitres();
   rendreLangue();
   charger(); setInterval(charger, CFG.RAFRAICHISSEMENT_S.ecran * 1000);
   window.addEventListener('resize', rendreListe);

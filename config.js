@@ -60,7 +60,9 @@ window.APP_CONFIG = {
   BORNE_RETOUR_ACCUEIL_S: 12,   // après validation
   BORNE_INACTIVITE_S: 90,       // retour à l'écran des langues si personne ne touche
 
-  // Écran d'accueil : changement de langue des libellés et des consignes
+  // Écran d'accueil : titre et noms de colonnes dans cette langue ; le statut de chaque chauffeur
+  // s'affiche dans sa propre langue ; les consignes du bas changent de langue toutes les N secondes
+  ECRAN_LANGUE_TITRES: 'en',
   ECRAN_ROTATION_LANGUE_S: 8,
 
   // Annonces vocales sur l'écran de la salle d'attente (synthèse vocale du navigateur).
@@ -68,7 +70,7 @@ window.APP_CONFIG = {
   VOIX: {
     active: true,
     repetitions: 2,        // chaque annonce est dite 2 fois
-    rappel_min: 3,         // nouveau rappel si le chauffeur appelé n'est pas à quai au bout de 3 min…
+    rappel_min: 10,        // nouveau rappel si le chauffeur appelé n'est pas à quai au bout de 10 min…
     rappels_max: 2,        // … au plus 2 fois
     annoncer_fin: true,    // annonce aussi « Opération terminée, récupérez vos clés »
     langue_secours: 'en',  // langue utilisée si l'écran n'a pas de voix dans la langue du chauffeur
