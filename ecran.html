@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Écran accueil chauffeurs</title>
-<link rel="stylesheet" href="assets/base.css?v=2.1">
+<link rel="stylesheet" href="assets/base.css?v=2.2">
 <style>
   /* Écran passif 16:9 : tout est dimensionné en vh pour s'adapter à n'importe quelle TV. */
   html, body { height: 100%; overflow: hidden; }
@@ -29,24 +29,25 @@
   .entetes, .ligne { display: grid; grid-template-columns: 1.1vh minmax(0, 36fr) minmax(0, 24fr) minmax(0, 25fr) 17vh; align-items: center; column-gap: 2.4vh; }
   .entetes { padding: 0 0 0 0; font-size: 2.3vh; font-weight: 600; color: rgba(255,255,255,.6); }
   .entetes span:last-child { text-align: center; }
-  .liste { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: .8vh; }
+  .liste { --k: 1; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: .8vh; }
+  /* --k : facteur d'agrandissement quand il y a peu de lignes (1 = taille normale) */
   .ligne {
-    height: 8.4vh; flex: none; background: var(--vert-tableau); border-radius: 1vh; overflow: hidden;
+    height: calc(8.4vh * var(--k)); flex: none; transition: height .5s ease; background: var(--vert-tableau); border-radius: 1vh; overflow: hidden;
     padding-right: 1vh;
   }
   .ligne .bande { height: 100%; background: rgba(255,255,255,.25); }
-  .ligne .nom { display: flex; align-items: center; gap: 1.6vh; font-family: var(--f-titre); font-weight: 600; font-size: 4.6vh; line-height: 1; white-space: nowrap; overflow: hidden; }
+  .ligne .nom { display: flex; align-items: center; gap: 1.6vh; font-family: var(--f-titre); font-weight: 600; font-size: calc(4.6vh * var(--k)); line-height: 1; white-space: nowrap; overflow: hidden; }
   .ligne .nom > span { overflow: hidden; text-overflow: ellipsis; }
-  .ligne .nom .drapeau.mini { width: 4.2vh; height: 2.8vh; flex: none; border-radius: .4vh; box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
-  .ligne .ent { font-size: 3.1vh; font-weight: 600; letter-spacing: .02em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .statut { display: flex; align-items: center; gap: 1.4vh; font-size: 3vh; font-weight: 600; white-space: nowrap; overflow: hidden; }
-  .statut .rond { width: 5.4vh; height: 5.4vh; border-radius: 50%; display: grid; place-items: center; flex: none; background: rgba(255,255,255,.14); }
-  .statut .rond .ico { width: 3.6vh; height: 3.6vh; stroke-width: 2.4; }
+  .ligne .nom .drapeau.mini { width: calc(4.2vh * var(--k)); height: calc(2.8vh * var(--k)); flex: none; border-radius: .4vh; box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
+  .ligne .ent { font-size: calc(3.1vh * var(--k)); font-weight: 600; letter-spacing: .02em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .statut { display: flex; align-items: center; gap: 1.4vh; font-size: calc(3vh * var(--k)); font-weight: 600; white-space: nowrap; overflow: hidden; }
+  .statut .rond { width: calc(5.4vh * var(--k)); height: calc(5.4vh * var(--k)); border-radius: 50%; display: grid; place-items: center; flex: none; background: rgba(255,255,255,.14); }
+  .statut .rond .ico { width: calc(3.6vh * var(--k)); height: calc(3.6vh * var(--k)); stroke-width: 2.4; }
   .statut span { overflow: hidden; text-overflow: ellipsis; }
   .statut .txt { display: flex; flex-direction: column; gap: .4vh; line-height: 1.05; min-width: 0; }
-  .statut .txt small { font-size: 2.1vh; font-weight: 600; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .statut .txt small { font-size: calc(2.1vh * var(--k)); font-weight: 600; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .statut .txt small .est { margin-left: 1.4vh; }
-  .quai { height: 6.8vh; border-radius: .9vh; display: grid; place-items: center; font-family: var(--f-titre); font-weight: 700; font-size: 6vh; line-height: 1; font-variant-numeric: tabular-nums; background: rgba(255,255,255,.08); color: rgba(255,255,255,.35); }
+  .quai { height: calc(6.8vh * var(--k)); border-radius: .9vh; display: grid; place-items: center; font-family: var(--f-titre); font-weight: 700; font-size: calc(6vh * var(--k)); line-height: 1; font-variant-numeric: tabular-nums; background: rgba(255,255,255,.08); color: rgba(255,255,255,.35); }
 
   .ligne.appel { background: #15523A; }
   .ligne.appel .bande { background: var(--jaune); }
@@ -94,6 +95,58 @@
   .qr .code svg { width: 100%; height: 100%; }
   .qr p { margin: 0; text-align: center; font-weight: 700; font-size: 2vh; line-height: 1.12; }
 
+  /* Effet panneau des départs sur la plaque de quai de la liste */
+  .quai .flap .fl { background: linear-gradient(rgba(0,0,0,.05) 0 50%, rgba(0,0,0,.16) 50% 100%); color: inherit; box-shadow: none; padding: 0 .04em; }
+
+  /* Appel en plein écran */
+  .appel-pe { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-rows: auto 1fr auto; background: var(--vert-nuit); color: #fff; }
+  .appel-pe[hidden] { display: none; }
+  .appel-pe .bandeau-j { display: flex; align-items: center; gap: 2vh; padding: 2vh 4vh; background: var(--jaune); color: var(--jaune-encre);
+    font-family: var(--f-titre); font-weight: 700; font-size: 5vh; line-height: 1; }
+  .appel-pe .bandeau-j .ico { width: 5.6vh; height: 5.6vh; stroke-width: 2.4; animation: parle 1s ease-in-out infinite; }
+  .appel-pe .bandeau-j small { margin-left: auto; font-family: var(--f-texte); font-weight: 600; font-size: 2.6vh; opacity: .7; }
+  .appel-pe .corps { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 5vh; padding: 3vh 5vh; min-height: 0; }
+  .appel-pe .qui { min-width: 0; display: grid; gap: 2.2vh; align-content: center; justify-items: start; }
+  .appel-pe .qui .drapeau { width: 12vh; height: 8vh; border-radius: .8vh; box-shadow: 0 0 0 .2vh rgba(255,255,255,.4); }
+  .appel-pe .qui h2 { margin: 0; font-family: var(--f-titre); font-weight: 700; font-size: 11vh; line-height: .95; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .appel-pe .qui .ent { font-size: 3.6vh; font-weight: 600; opacity: .75; letter-spacing: .02em; }
+  .appel-pe .qui .ordre { font-family: var(--f-titre); font-weight: 600; font-size: 6vh; line-height: 1.05; color: var(--jaune); }
+  .appel-pe .qui .ordre small { display: block; margin-top: 1vh; font-family: var(--f-texte); font-weight: 500; font-size: 2.8vh; line-height: 1.25; color: rgba(255,255,255,.82); max-width: 70vh; }
+  .appel-pe .numero { display: grid; justify-items: center; gap: 1.6vh; }
+  .appel-pe .numero .lib { font-family: var(--f-titre); font-weight: 600; font-size: 4.4vh; color: rgba(255,255,255,.8); }
+  .appel-pe .numero .flap { font-family: var(--f-titre); font-weight: 700; font-size: 34vh; line-height: 1; font-variant-numeric: tabular-nums; }
+  .appel-pe .numero .flap .fl { border-radius: 2vh; padding: .02em .08em; }
+  .appel-pe .numero .cel { font-size: 3vh; font-weight: 600; padding: .8vh 2vh; border-radius: 99px; background: rgba(255,255,255,.12); }
+  .appel-pe .carte { height: 74vh; aspect-ratio: 308 / 440; background: #0E3D28; border-radius: 1.6vh; padding: 1.6vh; display: grid; }
+  .appel-pe .carte svg { height: 100%; width: auto; justify-self: center; }
+  .appel-pe .duree { height: .9vh; background: rgba(255,255,255,.12); }
+  .appel-pe .duree i { display: block; height: 100%; background: var(--jaune); transform-origin: left; }
+  .appel-pe.entre { animation: entre-pe .45s cubic-bezier(.2,.8,.2,1); }
+  .appel-pe.entre .qui { animation: monte .6s .1s cubic-bezier(.2,.8,.2,1) both; }
+  .appel-pe.sort { animation: sort-pe .35s ease-in forwards; }
+  @keyframes entre-pe { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes sort-pe { to { opacity: 0; } }
+  @keyframes monte { from { opacity: 0; transform: translateY(4vh); } }
+  @keyframes vide-duree { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+  /* Mode nuit (21 h – 5 h par défaut) : tons atténués pour ne pas éblouir */
+  body.nuit { background: #04150D; }
+  body.nuit .panneau { background: #0B3A25; border-color: rgba(255,255,255,.55); }
+  body.nuit .panneau .marque { background: #B89400; }
+  body.nuit .horloge, body.nuit .entetes { opacity: .8; }
+  body.nuit .ligne { background: #0A2C1F; color: rgba(255,255,255,.86); }
+  body.nuit .ligne.appel { background: #10402D; }
+  body.nuit .consignes { background: #10261B; color: #D5DED8; }
+  body.nuit .consignes .titre { color: #E8EFEA; }
+  body.nuit .consignes .alerte { color: #FF8A80; }
+  body.nuit .qr { background: #2A2400; color: var(--jaune); }
+  body.nuit .appel-pe { background: #04150D; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .appel-pe.entre, .appel-pe.entre .qui, .appel-pe .bandeau-j .ico { animation: none; }
+  }
+
   .hors-ligne { position: fixed; left: 2.6vh; top: .6vh; font-size: 1.8vh; color: var(--jaune); font-weight: 600; }
 
   /* Annonce vocale en cours : la ligne s'entoure de jaune, le haut-parleur remplace l'icône */
@@ -138,6 +191,15 @@
     <div class="qr"><div class="code" id="qr"></div><p id="qr-txt"></p></div>
   </footer>
 </div>
+<section class="appel-pe" id="appel-pe" hidden aria-live="assertive">
+  <div class="bandeau-j" id="pe-bandeau"></div>
+  <div class="corps">
+    <div class="qui"><div id="pe-drapeau"></div><h2 id="pe-nom"></h2><div class="ent" id="pe-ent"></div><div class="ordre" id="pe-ordre"></div></div>
+    <div class="numero"><span class="lib" id="pe-lib"></span><div id="pe-quai"></div><span class="cel" id="pe-cel"></span></div>
+    <div class="carte" id="pe-carte"></div>
+  </div>
+  <div class="duree"><i id="pe-duree"></i></div>
+</section>
 <p class="hors-ligne" id="hors-ligne" hidden></p>
 <div class="activer" id="activer" hidden>
   <button type="button" id="btn-activer"></button>
@@ -145,15 +207,16 @@
 </div>
 <section class="test-voix" id="test-voix" hidden></section>
 
-<script src="config.js?v=2.1"></script>
-<script src="assets/i18n.js?v=2.1"></script>
-<script src="assets/qrcode.js?v=2.1"></script>
-<script src="assets/app.js?v=2.1"></script>
-<script src="assets/voix.js?v=2.1"></script>
+<script src="config.js?v=2.2"></script>
+<script src="assets/i18n.js?v=2.2"></script>
+<script src="assets/qrcode.js?v=2.2"></script>
+<script src="assets/app.js?v=2.2"></script>
+<script src="assets/voix.js?v=2.2"></script>
 <script>
 (function () {
   'use strict';
-  const { CFG, API, icone, picto, PICTOS_CONSIGNES, drapeau, esc, tpl, etat, ICONE_ETAT, maintenant, minutesDepuis, fmtHeure, store, fileAttente } = window.ACN;
+  const { CFG, API, icone, picto, PICTOS_CONSIGNES, drapeau, esc, tpl, etat, ICONE_ETAT, maintenant, minutesDepuis, fmtHeure, store, fileAttente,
+    planSite, flap, celluleDe, partiesLocales, mouvementReduit } = window.ACN;
   const I18N = window.I18N;
   const $ = (id) => document.getElementById(id);
   $('marque').innerHTML = icone('truck');
@@ -165,6 +228,7 @@
   try { const q = qrcode(0, 'M'); q.addData(urlBorne.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { /* QR indisponible */ }
 
   let rows = [], page = 0, langueIdx = 0, precedent = new Map(), nouveaux = new Map();
+  const aFlapper = new Set(); // plaques de quai à animer au prochain affichage de la liste
   const FIXE = I18N[CFG.ECRAN_LANGUE_TITRES] ? CFG.ECRAN_LANGUE_TITRES : 'en';
 
   function horloge() {
@@ -201,6 +265,10 @@
       liste.innerHTML = '<div class="vide"><b>' + esc(T.e_vide) + '</b><span>' + esc(T.e_scan) + '</span></div>';
       return;
     }
+    // Peu de chauffeurs : les lignes grandissent pour remplir l'écran (jusqu'à 1,5 fois la taille normale)
+    const n = Math.min(cap, v.length), vh = window.innerHeight / 100;
+    const hLigne = nbPages > 1 ? 8.4 * vh : Math.min(12.6 * vh, (liste.clientHeight - .8 * vh * (n - 1)) / n);
+    liste.style.setProperty('--k', Math.max(1, Math.min(1.5, hLigne / (8.4 * vh))).toFixed(3));
     liste.innerHTML = v.slice(page * cap, page * cap + cap).map(r => {
       const e = etat(r);
       const cls = e === 'quai' ? 'quai-st' : e;
@@ -214,8 +282,13 @@
         '<span class="ent">' + esc(r.entreprise) + '</span>' +
         '<span class="statut" lang="' + lg + '"><span class="rond">' + icone(parle ? 'soundOn' : ICONE_ETAT[e]) + '</span><span class="txt"><span>' + esc(libEtat[e]) + '</span>' +
           (e === 'attente' && file.has(r.id) ? '<small>' + esc(tpl(Tc.rang, { n: file.get(r.id).rang })) + (file.get(r.id).estime ? '<span class="est">≈ ' + file.get(r.id).estime + ' min</span>' : '') + '</small>' : '') + '</span></span>' +
-        '<span class="quai">' + (r.quai ? esc(r.quai) : '–') + '</span></div>';
+        '<span class="quai" data-id="' + r.id + '">' + (r.quai ? esc(r.quai) : '–') + '</span></div>';
     }).join('') + (nbPages > 1 ? '<div class="pages">' + Array.from({ length: nbPages }, (_, i) => '<i class="' + (i === page ? 'on' : '') + '"></i>').join('') + '</div>' : '');
+    // Plaque du chauffeur qui vient d'être appelé : les chiffres défilent puis se figent (une seule fois)
+    liste.querySelectorAll('.quai[data-id]').forEach(el => {
+      const r = rows.find(x => String(x.id) === el.dataset.id);
+      if (r && aFlapper.has(r.id)) { aFlapper.delete(r.id); if (r.quai) flap(el, r.quai); }
+    });
   }
 
   // Titre et en-têtes de colonnes : langue fixe (anglais par défaut, réglable dans config.js)
@@ -255,6 +328,7 @@
       });
       for (const [id, t] of nouveaux) if (Date.now() - t > 30000) nouveaux.delete(id);
       window.ANNONCES.suivre(rows);
+      detecterAppels();
       rendreListe();
     } catch (e) { erreurAffichage(e); }
   }
@@ -264,6 +338,80 @@
     console.error('Affichage', e);
     const t = Number(store.get('acn_recharge') || 0);
     if (Date.now() - t > 300000) { store.set('acn_recharge', String(Date.now())); setTimeout(() => location.reload(), 3000); }
+  }
+
+  /* ---------- Appel en plein écran ----------
+     Mêmes déclencheurs que l'annonce vocale : quai attribué, quai changé, bouton « Rappeler »,
+     rappel automatique au bout de CFG.VOIX.rappel_min (au plus rappels_max fois). */
+  const suivisAppel = new Map(), fileAppels = [];
+  let premierTour = true, appelAffiche = null;
+  const DUREE_PE = Math.max(0, Number(CFG.ECRAN_APPEL_PLEIN_ECRAN_S ?? 10) || 0); // 10 s si config.js est d'une version antérieure
+  function detecterAppels() {
+    const t = Date.now(), P = Object.assign({ rappel_min: 10, rappels_max: 2 }, CFG.VOIX);
+    rows.forEach(r => {
+      const e = etat(r), s = suivisAppel.get(r.id);
+      if (!s) {
+        suivisAppel.set(r.id, { e, q: r.quai, da: r.dernier_appel || null, t, n: 0 });
+        if (!premierTour && e === 'appel') signalerAppel(r);
+        return;
+      }
+      const rappel = e === 'appel' && r.dernier_appel && r.dernier_appel !== s.da;
+      s.da = r.dernier_appel || null;
+      if (e === 'appel' && (s.e !== 'appel' || s.q !== r.quai || rappel)) { signalerAppel(r); s.t = t; s.n = 0; }
+      else if (e === 'appel' && P.rappel_min > 0 && s.n < P.rappels_max && t - s.t > P.rappel_min * 60e3) { signalerAppel(r); s.t = t; s.n++; }
+      s.e = e; s.q = r.quai;
+    });
+    premierTour = false;
+  }
+  function signalerAppel(r) {
+    if (!DUREE_PE) { aFlapper.add(r.id); return; }
+    if (appelAffiche === r.id) return;
+    const i = fileAppels.indexOf(r.id); if (i >= 0) fileAppels.splice(i, 1);
+    fileAppels.push(r.id);
+    if (appelAffiche === null) appelSuivant();
+  }
+  function appelSuivant() {
+    let r = null;
+    while (fileAppels.length && !r) {
+      const id = fileAppels.shift(), x = rows.find(y => y.id === id);
+      if (x && etat(x) === 'appel' && x.quai) r = x; // déjà à quai ou supprimé : on passe
+    }
+    if (!r) { appelAffiche = null; return; }
+    appelAffiche = r.id;
+    try { montrerAppel(r); } catch (e) { console.error('Appel plein écran', e); }
+    setTimeout(() => {
+      const z = $('appel-pe');
+      z.classList.add('sort');
+      setTimeout(() => {
+        z.hidden = true; z.classList.remove('sort', 'entre');
+        aFlapper.add(r.id); rendreListe();
+        setTimeout(appelSuivant, 400);
+      }, mouvementReduit() ? 0 : 350);
+    }, DUREE_PE * 1000);
+  }
+  function montrerAppel(r) {
+    const lg = I18N[r.langue] ? r.langue : FIXE, Tc = I18N[lg], Tf = I18N[FIXE];
+    const z = $('appel-pe');
+    z.lang = lg;
+    $('pe-bandeau').innerHTML = icone('soundOn') + '<span>' + esc(Tc.e_appel) + '</span>' + (lg !== FIXE ? '<small lang="' + FIXE + '">' + esc(Tf.e_appel) + '</small>' : '');
+    $('pe-drapeau').innerHTML = I18N[r.langue] ? drapeau(r.langue) : '';
+    $('pe-nom').textContent = r.chauffeur;
+    $('pe-ent').textContent = r.entreprise || '';
+    $('pe-ordre').innerHTML = esc(tpl(Tc.st_appel_titre, { q: r.quai })) + '<small>' + esc(Tc.st_appel_txt) + '</small>';
+    $('pe-lib').textContent = Tc.e_quai;
+    $('pe-cel').textContent = celluleDe(r.quai) ? 'Cellule ' + celluleDe(r.quai) : '';
+    $('pe-carte').innerHTML = planSite({ quai: r.quai, route: true, salle: Tc.salle_attente, ici: Tc.ici });
+    const d = $('pe-duree'); d.style.animation = 'none'; void d.offsetWidth; d.style.animation = 'vide-duree ' + DUREE_PE + 's linear forwards';
+    z.hidden = false; z.classList.remove('sort'); z.classList.add('entre');
+    flap($('pe-quai'), r.quai);
+  }
+
+  /* ---------- Mode nuit ---------- */
+  function majNuit() {
+    const force = new URLSearchParams(location.search).get('nuit');
+    const N = CFG.ECRAN_NUIT === undefined ? { debut: 21, fin: 5 } : CFG.ECRAN_NUIT, h = partiesLocales(new Date(maintenant()).toISOString()).heure;
+    const nuit = force === '1' ? true : force === '0' || !N ? false : (N.debut > N.fin ? (h >= N.debut || h < N.fin) : (h >= N.debut && h < N.fin));
+    document.body.classList.toggle('nuit', nuit);
   }
 
   // Rotation : langue des libellés + page de la liste
@@ -294,6 +442,7 @@
   }
 
   horloge(); setInterval(horloge, 5000);
+  majNuit(); setInterval(majNuit, 60000);
   rendreTitres();
   rendreLangue();
   charger(); setInterval(charger, CFG.RAFRAICHISSEMENT_S.ecran * 1000);

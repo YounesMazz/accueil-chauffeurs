@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Indicateurs — accueil chauffeurs</title>
-<link rel="stylesheet" href="assets/base.css?v=2.1">
+<link rel="stylesheet" href="assets/base.css?v=2.2">
 <style>
   .viz-root {
     --surface-1: #FFFFFF;
@@ -15,6 +15,7 @@
     --equipe-3: #2D4E9E;  /* Nuit */
     --attente: #D97706;
     --occupation: #1F5FAE;
+    --occ-long: #B45309;  /* À quai au-delà du seuil d'occupation (même couleur que la tour de contrôle) */
     --barre: #145A3B;
   }
   body { background: var(--papier); }
@@ -81,6 +82,15 @@
   .chart .hit { fill: transparent; cursor: default; }
   .chart .hit:hover + .marque, .chart .hit:focus + .marque { opacity: .8; }
   .chart .hit:focus { outline: none; }
+  /* Planning des quais */
+  .p-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .p-jour { display: inline-flex; align-items: center; gap: 6px; }
+  .p-jour input { height: 36px; border-radius: 8px; border: 1px solid var(--ligne-forte); background: #fff; padding: 0 10px; font-size: 14px; font-weight: 600; }
+  .p-jour button { width: 36px; height: 36px; border-radius: 8px; border: 0; background: #fff; box-shadow: inset 0 0 0 1px var(--ligne-forte); display: grid; place-items: center; color: var(--texte); }
+  .p-jour button:disabled { opacity: .35; cursor: not-allowed; }
+  .p-jour button .ico { width: 18px; height: 18px; }
+  .p-jour button.suiv .ico { transform: rotate(180deg); }
+  #g-planning .hit:hover, #g-planning .hit:focus { fill: rgba(16,36,26,.06); }
   .segbar { display: flex; gap: 2px; height: 28px; margin: 4px 0 14px; }
   .segbar div { border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; min-width: 0; }
   .segbar div.clair { color: var(--jaune-encre); }
@@ -151,8 +161,8 @@
 </main>
 <div class="bulle" id="bulle" hidden></div>
 
-<script src="config.js?v=2.1"></script>
-<script src="assets/app.js?v=2.1"></script>
+<script src="config.js?v=2.2"></script>
+<script src="assets/app.js?v=2.2"></script>
 <script>
 (function () {
   'use strict';
@@ -248,6 +258,11 @@
           tuile('Part du flux de nuit', pct(nuit), '%', parEq[2] + ' arrivées entre ' + CFG.EQUIPES[2].debut + ' h et ' + CFG.EQUIPES[2].fin + ' h') +
         '</div></section>' +
       '<section class="graphes">' +
+        '<div class="pan large"><div class="p-tete"><div><h2>Planning des quais</h2><p class="sous-titre" id="g-resume"></p></div>' +
+          '<div class="p-jour"><button type="button" id="g-prec" aria-label="Jour précédent">' + icone('back') + '</button><input type="date" id="g-jour" aria-label="Jour affiché">' +
+          '<button type="button" class="suiv" id="g-suiv" aria-label="Jour suivant">' + icone('back') + '</button></div></div>' +
+          '<div class="legende"><span><i style="background:var(--occupation);opacity:.28"></i>Quai attribué, chauffeur en route</span><span><i style="background:var(--occupation)"></i>À quai</span>' +
+          '<span><i style="background:var(--occ-long)"></i>À quai plus de ' + (SEUIL_OCC % 60 ? SEUIL_OCC + ' min' : SEUIL_OCC / 60 + ' h') + '</span></div><div class="chart" id="g-planning"></div></div>' +
         pan('large', 'Arrivées par jour et par équipe', 'Nombre de visites enregistrées, réparties selon l\'heure d\'arrivée', legendeEq(), 'g-jours') +
         pan('', 'Arrivées par heure', 'Total de la période, par tranche horaire', legendeEq() + segbar(parEq), 'g-heures') +
         pan('', 'Quais les plus utilisés', 'Nombre de mises à quai par quai', '', 'g-quais') +
@@ -258,6 +273,9 @@
       '</section>' +
       '<section class="pan detail"><h2>Détail des visites</h2><p class="sous-titre">' + filtre.length + ' visites, de la plus récente à la plus ancienne</p><div class="tableau-wrap" id="detail"></div></section>';
 
+    $('g-prec').addEventListener('click', () => changerJour(decaler(jourPlanning, -1)));
+    $('g-suiv').addEventListener('click', () => changerJour(decaler(jourPlanning, 1)));
+    $('g-jour').addEventListener('change', (e) => { if (e.target.value) changerJour(e.target.value); });
     dessiner();
     rendreDetail();
   }
@@ -393,7 +411,96 @@
     zone.addEventListener('pointerleave', () => { viseur.setAttribute('visibility', 'hidden'); $('bulle').hidden = true; });
   }
 
-  function dessiner() { colonnesEmpilees(); colonnesHeures(); barresQuais(); lignesTemps(); causes(); transporteurs(); }
+  /* ---------- Planning des quais (diagramme de Gantt d'une journée, de 5 h à 5 h) ---------- */
+  let jourPlanning = null;
+  const SEUIL_OCC = CFG.SEUIL_OCCUPATION_MIN;
+  const ms = (iso) => iso ? Date.parse(iso) : null;
+  // Instant (en ms) de « jour à h heures », heure du site
+  function instantLocal(jour, h) {
+    const t = Date.parse(jour + 'T' + String(h).padStart(2, '0') + ':00:00Z');
+    let d = partiesLocales(new Date(t).toISOString()).heure - h;
+    if (d > 12) d -= 24; if (d < -12) d += 24;
+    return t - d * 3600e3;
+  }
+  function planning() {
+    const el = $('g-planning'); if (!el) return;
+    $('bulle').hidden = true;
+    if (!jourPlanning || jourPlanning < debut || jourPlanning > fin) jourPlanning = fin;
+    const jp = $('g-jour'); jp.value = jourPlanning; jp.min = debut; jp.max = fin;
+    $('g-prec').disabled = jourPlanning <= debut; $('g-suiv').disabled = jourPlanning >= fin;
+    const H0 = CFG.EQUIPES[0].debut, T0 = instantLocal(jourPlanning, H0), T1 = T0 + 24 * 3600e3, now = Date.now();
+    const typo = $('typo').value;
+    const visites = tout.filter(r => r.quai && (r.horodatage_affectation || r.horodatage_mise_a_quai) && (!typo || r.typologie === typo)).map(r => {
+      const a = ms(r.horodatage_affectation) || ms(r.horodatage_mise_a_quai), m = ms(r.horodatage_mise_a_quai);
+      const s = ms(r.horodatage_sortie) || (r.statut === 'OPERATION TERMINEE' ? (m || a) : now);
+      return { r, a, m, s };
+    }).filter(v => v.a < T1 && v.s > T0);
+
+    const W = Math.max(520, el.clientWidth), gL = 74, gR = 64, piste = W - gL - gR;
+    const x = (t) => gL + (Math.min(T1, Math.max(T0, t)) - T0) / (T1 - T0) * piste;
+    const lh = 28, bh = 16, hTete = 34, ecartCell = 22;
+    const fenetre = Math.max(1, (Math.min(now, T1) - T0) / 60e3); // minutes écoulées de la journée
+    let y = hTete, s = '', hits = '', fonds = '', total = 0, nbMises = 0;
+    // Bandes des équipes et graduations toutes les 2 h
+    CFG.EQUIPES.forEach((e, i) => {
+      const d = T0 + ((e.debut - H0 + 24) % 24) * 3600e3, f = T0 + ((e.fin - H0 + 24) % 24 || 24) * 3600e3;
+      fonds += '<rect x="' + x(d) + '" y="' + (hTete - 6) + '" width="' + (x(f) - x(d)) + '" height="__HB__" fill="' + COUL_EQ[i] + '" opacity=".07"/>' +
+        '<rect x="' + x(d) + '" y="' + (hTete - 6) + '" width="' + (x(f) - x(d)) + '" height="3" fill="' + COUL_EQ[i] + '"/>' +
+        '<text x="' + (x(d) + 6) + '" y="' + (hTete - 12) + '"><tspan class="val">' + esc(e.nom) + '</tspan> ' + e.debut + ' h – ' + e.fin + ' h</text>';
+    });
+    for (let h = 0; h <= 24; h += 2) {
+      const xx = x(T0 + h * 3600e3);
+      fonds += '<line x1="' + xx + '" x2="' + xx + '" y1="' + (hTete - 6) + '" y2="__H__" stroke="var(--grille)"/>' +
+        (h > 0 && h < 24 && !CFG.EQUIPES.some(e => e.debut === (H0 + h) % 24) && !CFG.EQUIPES.some(e => Math.abs(x(T0 + ((e.debut - H0 + 24) % 24) * 3600e3) - xx) < 150 && ((e.debut - H0 + 24) % 24) < h)
+          ? '<text x="' + xx + '" y="' + (hTete - 12) + '" text-anchor="middle" style="fill:var(--texte-3)">' + ((H0 + h) % 24) + ' h</text>' : '');
+    }
+    CFG.CELLULES.forEach((c, ci) => {
+      if (ci) y += ecartCell;
+      s += '<text x="0" y="' + (y - 7) + '" class="val" style="font-size:11.5px">Cellule ' + esc(c.nom) + '</text>';
+      c.quais.forEach(q => {
+        s += '<text x="0" y="' + (y + lh / 2 + 4) + '">Quai <tspan class="val">' + q + '</tspan></text>' +
+          '<rect x="' + gL + '" y="' + (y + (lh - bh) / 2) + '" width="' + piste + '" height="' + bh + '" rx="3" fill="var(--papier)"/>';
+        let occ = 0;
+        visites.filter(v => Number(v.r.quai) === q).sort((a, b) => a.a - b.a).forEach(v => {
+          const yb = y + (lh - bh) / 2, fm = v.m || v.s;
+          // Quai attribué, chauffeur en route : bloc clair
+          if (fm > v.a) s += '<rect x="' + x(v.a) + '" y="' + yb + '" width="' + Math.max(1.5, x(fm) - x(v.a)) + '" height="' + bh + '" rx="3" fill="var(--occupation)" opacity=".28"/>';
+          if (v.m) {
+            const duree_ = (v.s - v.m) / 60e3, long = duree_ > SEUIL_OCC;
+            s += '<rect x="' + x(v.m) + '" y="' + yb + '" width="' + Math.max(2, x(v.s) - x(v.m)) + '" height="' + bh + '" rx="3" fill="' + (long ? 'var(--occ-long)' : 'var(--occupation)') + '"/>';
+            occ += (Math.min(v.s, T1, now) - Math.max(v.m, T0)) / 60e3;
+            if (v.m >= T0 && v.m < T1) nbMises++;
+          }
+          hits += '<rect class="hit" tabindex="0" x="' + x(v.a) + '" y="' + y + '" width="' + Math.max(8, x(v.s) - x(v.a)) + '" height="' + lh + '" data-id="' + esc(v.r.id) + '"/>';
+        });
+        occ = Math.max(0, occ); total += occ;
+        s += '<text x="' + (W - 4) + '" y="' + (y + lh / 2 + 4) + '" text-anchor="end" class="val">' + Math.round(occ / fenetre * 100) + ' %</text>';
+        y += lh;
+      });
+    });
+    const H = y + 6;
+    let maintenant_ = '';
+    if (now > T0 && now < T1) maintenant_ = '<line x1="' + x(now) + '" x2="' + x(now) + '" y1="' + (hTete - 6) + '" y2="' + H + '" stroke="var(--texte)" stroke-width="1.5" stroke-dasharray="3 3"/>' +
+      '<text x="' + (x(now) + 4) + '" y="' + (H - 2) + '" class="val" style="font-size:11px">maintenant</text>';
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (H + 6) + '" role="img" aria-label="Planning des quais du ' + esc(jourPlanning) + '">' +
+      fonds.split('__HB__').join(String(H - hTete + 6)).split('__H__').join(String(H)) + '<text x="' + (W - 4) + '" y="' + (hTete - 12) + '" text-anchor="end">Occupation</text>' + s + maintenant_ + '<g>' + hits + '</g></svg>';
+    const moy = Math.round(total / A.tousLesQuais().length / fenetre * 100);
+    $('g-resume').textContent = nbMises + ' mise' + (nbMises > 1 ? 's' : '') + ' à quai ce jour-là, occupation moyenne des quais ' + moy + ' %' + (now > T0 && now < T1 ? ' depuis ' + H0 + ' h' : '');
+    const parId = new Map(visites.map(v => [String(v.r.id), v]));
+    survol(el, (h) => {
+      const v = parId.get(h.dataset.id), r = v.r, l = [];
+      if (r.entreprise) l.push(['Entreprise', r.entreprise]);
+      l.push(['Quai', r.quai + ' (cellule ' + celluleDe(r.quai) + ')']);
+      if (r.horodatage_affectation) l.push(['Appelé à', fmtHeure(r.horodatage_affectation), 'var(--occupation)']);
+      if (r.horodatage_mise_a_quai) l.push(['À quai à', fmtHeure(r.horodatage_mise_a_quai), 'var(--occupation)']);
+      l.push(['Sortie', r.horodatage_sortie ? fmtHeure(r.horodatage_sortie) : 'en cours']);
+      if (v.m) l.push(['Temps à quai', duree((v.s - v.m) / 60e3)]);
+      return [r.chauffeur, l];
+    });
+  }
+  function changerJour(j) { jourPlanning = j; planning(); }
+
+  function dessiner() { planning(); colonnesEmpilees(); colonnesHeures(); barresQuais(); lignesTemps(); causes(); transporteurs(); }
 
   /* Pareto des causes d'attente : barres HTML triées, avec part et cumul */
   function causes() {

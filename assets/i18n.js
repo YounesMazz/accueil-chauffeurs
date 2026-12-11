@@ -22,6 +22,7 @@ window.I18N = {
     erreur_reseau: "L'enregistrement n'a pas abouti. Vérifiez la connexion et réessayez, ou présentez-vous au bureau d'accueil.",
     reessayer: 'Réessayer',
     lb_plaque: 'Immatriculation', lb_commande: 'N° de commande ou de rendez-vous', facultatif: 'facultatif', rang: 'Position {n} dans la file', estime: 'Attente estimée : environ {m} min',
+    salle_attente: "Salle d'attente", toucher: "Touchez l'écran pour vous enregistrer", ici: 'Vous êtes ici',
     e_titre: 'Accueil chauffeurs', e_chauffeur: 'Chauffeur', e_entreprise: 'Entreprise', e_statut: 'Statut', e_quai: 'Quai',
     e_attente: 'Patientez', e_appel: 'Allez au quai', e_quai_st: 'À quai', e_fin: 'Terminé',
     e_vide: 'Aucun chauffeur en attente', e_scan: 'Scannez pour vous enregistrer'
@@ -46,6 +47,7 @@ window.I18N = {
     erreur_reseau: 'Registration failed. Check the connection and try again, or go to the reception office.',
     reessayer: 'Try again',
     lb_plaque: 'Licence plate', lb_commande: 'Order or booking number', facultatif: 'optional', rang: 'Position {n} in the queue', estime: 'Estimated wait: about {m} min',
+    salle_attente: 'Waiting room', toucher: 'Touch the screen to check in', ici: 'You are here',
     e_titre: 'Driver reception', e_chauffeur: 'Driver', e_entreprise: 'Company', e_statut: 'Status', e_quai: 'Dock',
     e_attente: 'Please wait', e_appel: 'Go to dock', e_quai_st: 'At dock', e_fin: 'Done',
     e_vide: 'No drivers waiting', e_scan: 'Scan to register'
@@ -70,6 +72,7 @@ window.I18N = {
     erreur_reseau: 'El registro no se ha completado. Compruebe la conexión e inténtelo de nuevo, o acuda a la oficina de recepción.',
     reessayer: 'Reintentar',
     lb_plaque: 'Matrícula', lb_commande: 'N.º de pedido o de cita', facultatif: 'opcional', rang: 'Posición {n} en la cola', estime: 'Espera estimada: unos {m} min',
+    salle_attente: 'Sala de espera', toucher: 'Toque la pantalla para registrarse', ici: 'Usted está aquí',
     e_titre: 'Recepción de conductores', e_chauffeur: 'Conductor', e_entreprise: 'Empresa', e_statut: 'Estado', e_quai: 'Muelle',
     e_attente: 'Espere', e_appel: 'Vaya al muelle', e_quai_st: 'En el muelle', e_fin: 'Terminado',
     e_vide: 'Ningún conductor en espera', e_scan: 'Escanee para registrarse'
@@ -94,6 +97,7 @@ window.I18N = {
     erreur_reseau: "La registrazione non è riuscita. Controlli la connessione e riprovi, oppure si presenti all'ufficio accoglienza.",
     reessayer: 'Riprova',
     lb_plaque: 'Targa', lb_commande: 'N. ordine o prenotazione', facultatif: 'facoltativo', rang: 'Posizione {n} in coda', estime: 'Attesa stimata: circa {m} min',
+    salle_attente: "Sala d'attesa", toucher: 'Tocchi lo schermo per registrarsi', ici: 'Lei è qui',
     e_titre: 'Accoglienza autisti', e_chauffeur: 'Autista', e_entreprise: 'Azienda', e_statut: 'Stato', e_quai: 'Ribalta',
     e_attente: 'Attenda', e_appel: 'Vada alla ribalta', e_quai_st: 'In ribalta', e_fin: 'Terminato',
     e_vide: 'Nessun autista in attesa', e_scan: 'Scansioni per registrarsi'
@@ -118,6 +122,7 @@ window.I18N = {
     erreur_reseau: 'Rejestracja nie powiodła się. Sprawdź połączenie i spróbuj ponownie lub zgłoś się do recepcji.',
     reessayer: 'Spróbuj ponownie',
     lb_plaque: 'Numer rejestracyjny', lb_commande: 'Nr zamówienia lub awizacji', facultatif: 'opcjonalnie', rang: 'Pozycja {n} w kolejce', estime: 'Szacowany czas oczekiwania: ok. {m} min',
+    salle_attente: 'Poczekalnia', toucher: 'Dotknij ekranu, aby się zarejestrować', ici: 'Jesteś tutaj',
     e_titre: 'Recepcja kierowców', e_chauffeur: 'Kierowca', e_entreprise: 'Firma', e_statut: 'Status', e_quai: 'Rampa',
     e_attente: 'Proszę czekać', e_appel: 'Podjedź do rampy', e_quai_st: 'Przy rampie', e_fin: 'Zakończono',
     e_vide: 'Brak oczekujących kierowców', e_scan: 'Zeskanuj, aby się zarejestrować'
@@ -142,6 +147,7 @@ window.I18N = {
     erreur_reseau: 'Die Registrierung ist fehlgeschlagen. Prüfen Sie die Verbindung und versuchen Sie es erneut, oder melden Sie sich am Empfang.',
     reessayer: 'Erneut versuchen',
     lb_plaque: 'Kennzeichen', lb_commande: 'Auftrags- oder Buchungsnummer', facultatif: 'optional', rang: 'Position {n} in der Warteschlange', estime: 'Geschätzte Wartezeit: ca. {m} Min.',
+    salle_attente: 'Warteraum', toucher: 'Berühren Sie den Bildschirm, um sich anzumelden', ici: 'Sie sind hier',
     e_titre: 'Fahrerempfang', e_chauffeur: 'Fahrer', e_entreprise: 'Unternehmen', e_statut: 'Status', e_quai: 'Rampe',
     e_attente: 'Bitte warten', e_appel: 'Zur Rampe', e_quai_st: 'An der Rampe', e_fin: 'Fertig',
     e_vide: 'Keine wartenden Fahrer', e_scan: 'Zum Registrieren scannen'
@@ -166,6 +172,7 @@ window.I18N = {
     erreur_reseau: 'O registo não foi concluído. Verifique a ligação e tente novamente, ou dirija-se à receção.',
     reessayer: 'Tentar novamente',
     lb_plaque: 'Matrícula', lb_commande: 'N.º de encomenda ou marcação', facultatif: 'opcional', rang: 'Posição {n} na fila', estime: 'Espera estimada: cerca de {m} min',
+    salle_attente: 'Sala de espera', toucher: 'Toque no ecrã para se registar', ici: 'Está aqui',
     e_titre: 'Receção de motoristas', e_chauffeur: 'Motorista', e_entreprise: 'Empresa', e_statut: 'Estado', e_quai: 'Doca',
     e_attente: 'Aguarde', e_appel: 'Vá para a doca', e_quai_st: 'Na doca', e_fin: 'Concluído',
     e_vide: 'Nenhum motorista em espera', e_scan: 'Digitalize para se registar'
@@ -190,6 +197,7 @@ window.I18N = {
     erreur_reseau: 'Înregistrarea nu a reușit. Verificați conexiunea și încercați din nou sau prezentați-vă la recepție.',
     reessayer: 'Încercați din nou',
     lb_plaque: 'Număr de înmatriculare', lb_commande: 'Nr. comandă sau programare', facultatif: 'opțional', rang: 'Poziția {n} la coadă', estime: 'Timp de așteptare estimat: aproximativ {m} min',
+    salle_attente: 'Sală de așteptare', toucher: 'Atingeți ecranul pentru a vă înregistra', ici: 'Sunteți aici',
     e_titre: 'Recepție șoferi', e_chauffeur: 'Șofer', e_entreprise: 'Companie', e_statut: 'Stare', e_quai: 'Rampă',
     e_attente: 'Așteptați', e_appel: 'Mergeți la rampa', e_quai_st: 'La rampă', e_fin: 'Încheiat',
     e_vide: 'Niciun șofer în așteptare', e_scan: 'Scanați pentru înregistrare'
@@ -214,6 +222,7 @@ window.I18N = {
     erreur_reseau: 'Registracija nepavyko. Patikrinkite ryšį ir bandykite dar kartą arba kreipkitės į registratūrą.',
     reessayer: 'Bandyti dar kartą',
     lb_plaque: 'Valstybinis numeris', lb_commande: 'Užsakymo arba rezervacijos nr.', facultatif: 'neprivaloma', rang: '{n} vieta eilėje', estime: 'Numatomas laukimo laikas: apie {m} min.',
+    salle_attente: 'Laukimo salė', toucher: 'Palieskite ekraną, kad užsiregistruotumėte', ici: 'Jūs esate čia',
     e_titre: 'Vairuotojų priėmimas', e_chauffeur: 'Vairuotojas', e_entreprise: 'Įmonė', e_statut: 'Būsena', e_quai: 'Rampa',
     e_attente: 'Palaukite', e_appel: 'Važiuokite prie rampos', e_quai_st: 'Prie rampos', e_fin: 'Baigta',
     e_vide: 'Laukiančių vairuotojų nėra', e_scan: 'Nuskenuokite ir užsiregistruokite'
@@ -238,6 +247,7 @@ window.I18N = {
     erreur_reseau: 'Регистрацията не бе успешна. Проверете връзката и опитайте отново или отидете на рецепцията.',
     reessayer: 'Опитай отново',
     lb_plaque: 'Регистрационен номер', lb_commande: 'Номер на поръчка или резервация', facultatif: 'по желание', rang: 'Позиция {n} на опашката', estime: 'Очаквано чакане: около {m} мин',
+    salle_attente: 'Чакалня', toucher: 'Докоснете екрана, за да се регистрирате', ici: 'Вие сте тук',
     e_titre: 'Приемане на шофьори', e_chauffeur: 'Шофьор', e_entreprise: 'Фирма', e_statut: 'Статус', e_quai: 'Рампа',
     e_attente: 'Изчакайте', e_appel: 'Към рампа', e_quai_st: 'На рампата', e_fin: 'Приключено',
     e_vide: 'Няма чакащи шофьори', e_scan: 'Сканирайте, за да се регистрирате'
@@ -262,6 +272,7 @@ window.I18N = {
     erreur_reseau: 'Kayıt tamamlanamadı. Bağlantıyı kontrol edip tekrar deneyin veya resepsiyona başvurun.',
     reessayer: 'Tekrar dene',
     lb_plaque: 'Plaka', lb_commande: 'Sipariş veya randevu no.', facultatif: 'isteğe bağlı', rang: 'Sıradaki yeriniz: {n}', estime: 'Tahmini bekleme süresi: yaklaşık {m} dk',
+    salle_attente: 'Bekleme salonu', toucher: 'Kayıt için ekrana dokunun', ici: 'Buradasınız',
     e_titre: 'Şoför kabul', e_chauffeur: 'Şoför', e_entreprise: 'Firma', e_statut: 'Durum', e_quai: 'Rampa',
     e_attente: 'Bekleyin', e_appel: 'Rampaya gidin', e_quai_st: 'Rampada', e_fin: 'Tamamlandı',
     e_vide: 'Bekleyen şoför yok', e_scan: 'Kayıt için tarayın'
@@ -286,6 +297,7 @@ window.I18N = {
     erreur_reseau: 'Регистрация не выполнена. Проверьте подключение и повторите попытку или обратитесь в приёмную.',
     reessayer: 'Повторить',
     lb_plaque: 'Госномер', lb_commande: 'Номер заказа или бронирования', facultatif: 'необязательно', rang: 'Позиция {n} в очереди', estime: 'Ожидаемое время ожидания: около {m} мин',
+    salle_attente: 'Зал ожидания', toucher: 'Коснитесь экрана, чтобы зарегистрироваться', ici: 'Вы здесь',
     e_titre: 'Приём водителей', e_chauffeur: 'Водитель', e_entreprise: 'Компания', e_statut: 'Статус', e_quai: 'Рампа',
     e_attente: 'Ожидайте', e_appel: 'К рампе', e_quai_st: 'У рампы', e_fin: 'Завершено',
     e_vide: 'Нет ожидающих водителей', e_scan: 'Отсканируйте для регистрации'

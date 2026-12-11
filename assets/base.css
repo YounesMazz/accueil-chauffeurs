@@ -78,3 +78,19 @@ svg { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Effet « panneau des départs » (chiffres qui défilent) */
+.flap { display: inline-flex; gap: .06em; perspective: 4em; }
+.flap .fl { position: relative; display: inline-grid; place-items: center; min-width: .7em; padding: .05em .09em; border-radius: .09em;
+  background: linear-gradient(#1F2724 0 50%, #161C1A 50% 100%); color: var(--jaune); line-height: 1; box-shadow: 0 .03em .06em rgba(0,0,0,.35); }
+.flap .fl::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: .03em; background: rgba(0,0,0,.7); }
+.flap .fl > span { display: block; min-width: .55em; text-align: center; transform-origin: 50% 50%; }
+.flap .fl.tic > span { animation: tic .065s ease-out; }
+@keyframes tic { from { transform: rotateX(80deg); opacity: .35; } to { transform: none; opacity: 1; } }
+
+/* Plan du site */
+.plan-site { display: block; width: 100%; height: auto; }
+.plan-site .cible { animation: cible 1.2s ease-in-out infinite; }
+.plan-site .route { animation: route 1.1s linear infinite; }
+@keyframes cible { 50% { fill: #FFE27A; } }
+@keyframes route { to { stroke-dashoffset: -28; } }

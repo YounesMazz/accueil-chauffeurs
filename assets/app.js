@@ -147,7 +147,11 @@
     phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
     cloudOff: '<path d="M3 3l18 18"/><path d="M8.5 6.3A5.5 5.5 0 0 1 17.5 10H18a3.5 3.5 0 0 1 2.4 6"/><path d="M6 9.5A4 4 0 0 0 7 17.5h10"/>',
     star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>',
-    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    hand: '<path d="M9.5 13.5V7a1.5 1.5 0 0 1 3 0v4.6l4.4.8a2 2 0 0 1 1.6 2.2l-.5 4A2.8 2.8 0 0 1 15.2 21H11a3 3 0 0 1-2.4-1.2l-3-4a1.4 1.4 0 0 1 2.1-1.8z"/><path d="M7 7.5a4 4 0 0 1 8 0"/><path d="M4.5 7.5a6.5 6.5 0 0 1 13 0"/>',
+    person: '<circle cx="12" cy="6.5" r="3"/><path d="M6.5 21v-6a5.5 5.5 0 0 1 11 0v6"/>'
   };
   const icone = (nom, cls) => '<svg class="ico ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[nom] || '') + '</svg>';
   const ICONE_ETAT = { attente: 'hourglass', appel: 'go', quai: 'dock', fin: 'check' };
@@ -196,6 +200,63 @@
     let corps = d[1];
     if (code === 'en') { ukN++; corps = corps.replace(/ukc/g, 'ukc' + ukN); }
     return '<svg class="drapeau ' + (cls || '') + '" viewBox="' + d[0] + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + corps + '</svg>';
+  }
+
+  /* ---------- Plan du site (d'après la maquette : cellules à gauche, quais 1 à 12 à droite,
+     salle d'attente juste sous le dernier quai, cour le long des quais) ---------- */
+  function planSite(o) {
+    o = o || {};
+    const H_Q = 28, GAP = 10, X_B = 12, X_D = 176, X_D2 = 222, X_C = 232, X_C2 = 302, Y0 = 14;
+    let y = Y0, cellules = '', portes = '', yCible = null;
+    CFG.CELLULES.forEach((c, ci) => {
+      const h = c.quais.length * H_Q;
+      cellules += '<rect x="' + X_B + '" y="' + y + '" width="' + (X_D - X_B) + '" height="' + h + '" rx="4" fill="#C9D3CC"/>' +
+        '<text x="' + ((X_B + X_D) / 2) + '" y="' + (y + h / 2 + 6) + '" text-anchor="middle" font-size="17" font-weight="600" fill="#0F2B1E">Cellule ' + esc(c.nom) + '</text>';
+      c.quais.forEach((q, i) => {
+        const yq = y + i * H_Q, cible = Number(o.quai) === q;
+        if (cible) yCible = yq + H_Q / 2;
+        portes += '<rect x="' + X_D + '" y="' + (yq + 1.5) + '" width="' + (X_D2 - X_D) + '" height="' + (H_Q - 3) + '" rx="3" fill="' + (cible ? '#F7C600' : '#3A4640') + '"' + (cible ? ' class="cible"' : '') + '/>' +
+          '<text x="' + ((X_D + X_D2) / 2) + '" y="' + (yq + H_Q / 2 + 5.5) + '" text-anchor="middle" font-size="15" font-weight="700" fill="' + (cible ? '#1A1600' : '#fff') + '">' + q + '</text>';
+      });
+      y += h + (ci < CFG.CELLULES.length - 1 ? GAP : 0);
+    });
+    const yS = y + 12, hS = 46;
+    const salle = '<rect x="150" y="' + yS + '" width="' + (X_C2 - 150 - 8) + '" height="' + hS + '" rx="5" fill="#fff"/>' +
+      '<g transform="translate(160 ' + (yS + 11) + ') scale(1)" fill="none" stroke="#0F2B1E" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="6.5" r="3"/><path d="M6.5 21v-6a5.5 5.5 0 0 1 11 0v6"/></g>' +
+      '<text x="190" y="' + (yS + hS / 2 + 5) + '" font-size="14" font-weight="700" fill="#0F2B1E">' + esc(o.salle || "Salle d'attente") + '</text>';
+    const cour = '<rect x="' + X_C + '" y="6" width="' + (X_C2 - X_C) + '" height="' + (yS - 12) + '" rx="4" fill="#26302B"/>' +
+      '<path d="M' + ((X_C + X_C2) / 2) + ' 14V' + (yS - 14) + '" stroke="rgba(255,255,255,.25)" stroke-width="2" stroke-dasharray="8 8"/>';
+    let route = '';
+    if (o.route && yCible != null) {
+      const xm = (X_C + X_C2) / 2 + 8;
+      route = '<path class="route" d="M' + (X_C2 - 20) + ' ' + yS + 'V' + (yS - 6) + 'H' + xm + 'V' + yCible + 'H' + (X_D2 + 9) + '" fill="none" stroke="#F7C600" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 12"/>' +
+        '<path d="M' + (X_D2 + 13) + ' ' + (yCible - 8) + 'L' + (X_D2 + 3) + ' ' + yCible + 'L' + (X_D2 + 13) + ' ' + (yCible + 8) + '" fill="none" stroke="#F7C600" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+        (o.ici ? '<g transform="translate(' + (X_C2 - 20) + ' ' + (yS + hS + 11) + ')"><circle r="6" fill="#C61F19" stroke="#fff" stroke-width="2.5"/></g>' +
+          '<text x="' + (X_C2 - 32) + '" y="' + (yS + hS + 15.5) + '" text-anchor="end" font-size="12.5" font-weight="700" fill="#fff">' + esc(o.ici) + '</text>' : '');
+    }
+    const H = yS + hS + (o.ici ? 26 : 8);
+    return '<svg class="plan-site" viewBox="0 0 ' + (X_C2 + 6) + ' ' + H + '" role="img" aria-label="' + esc((o.salle || "Salle d'attente") + (o.quai ? ' → ' + o.quai : '')) + '">' +
+      '<g font-family="Barlow, \'Fira Sans Condensed\', sans-serif">' + cour + cellules + portes + salle + route + '</g></svg>';
+  }
+
+  /* ---------- Effet « panneau des départs » : les chiffres défilent puis se figent ---------- */
+  const mouvementReduit = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function flap(el, texte) {
+    const car = String(texte).split('');
+    el.classList.add('flap');
+    el.innerHTML = car.map(() => '<span class="fl"><span></span></span>').join('');
+    const cases = Array.from(el.querySelectorAll('.fl'));
+    cases.forEach((c, i) => {
+      const fin = car[i], span = c.firstChild;
+      if (mouvementReduit() || !/\d/.test(fin)) { span.textContent = fin; return; }
+      let n = 9 + i * 4;
+      const tic = () => {
+        span.textContent = n > 0 ? String(Math.floor(Math.random() * 10)) : fin;
+        c.classList.remove('tic'); void c.offsetWidth; c.classList.add('tic');
+        if (n-- > 0) setTimeout(tic, 65);
+      };
+      tic();
+    });
   }
 
   /* ---------- Échappement HTML ---------- */
@@ -384,33 +445,7 @@
         motif_attente: '', dernier_appel: null, jeton: Math.random().toString(36).slice(2, 12)
       }, o);
     };
-    // Historique : 21 jours, visites terminées
-    const minuit = new Date(t0); minuit.setHours(0, 0, 0, 0);
-    for (let j = 21; j >= 0; j--) {
-      const jour = new Date(minuit); jour.setDate(jour.getDate() - j);
-      const dow = jour.getDay();
-      const n = dow === 0 ? 3 + Math.floor(rnd() * 4) : dow === 6 ? 12 + Math.floor(rnd() * 7) : 30 + Math.floor(rnd() * 15);
-      for (let k = 0; k < n; k++) {
-        const arr = jour.getTime() + tirage(rnd, heures) * 3600e3 + Math.floor(rnd() * 60) * 60e3;
-        if (arr > t0 - 2.5 * 3600e3) continue;
-        const typ = tirage(rnd, types);
-        const surQuai = typ === 'Transporteur' || typ === 'Autre fournisseur';
-        const ent = tirage(rnd, ENTREPRISES_DEMO);
-        const lent = ent === 'SACHS TRANS' || ent === 'NORD FRET' ? 1.35 : ent === 'XPO' ? .85 : 1;
-        const attente = Math.min(115, Math.max(3, lent * Math.exp(Math.log(17) + .62 * gauss())));
-        const occ = Math.min(160, Math.max(12, lent * Math.exp(Math.log(41) + .38 * gauss())));
-        if (surQuai) {
-          const mise = arr + attente * 60e3;
-          rows.push(nouvelle({ typologie: typ, entreprise: ent, quai: tirage(rnd, POIDS_QUAI), horodatage_arrivee: iso(arr),
-            horodatage_affectation: iso(mise - Math.min(attente, 4 + rnd() * 6) * 60e3), horodatage_mise_a_quai: iso(mise), horodatage_sortie: iso(mise + occ * 60e3),
-            motif_attente: attente > CFG.SEUIL_ATTENTE_MIN && rnd() > .12 ? tirage(rnd, MOTIFS_DEMO) : '' }));
-        } else {
-          rows.push(nouvelle({ typologie: typ, entreprise: typ === 'Collaborateur interne' ? 'BILS-DEROO' : 'SERVITEC', consignes_ok: false, plaque: '', commande: '',
-            horodatage_arrivee: iso(arr), horodatage_sortie: iso(arr + (20 + rnd() * 70) * 60e3) }));
-        }
-      }
-    }
-    // Situation en cours
+    // Situation en cours (définie d'abord : ses quais sont réservés dans l'historique)
     const m = (min) => iso(t0 - min * 60e3);
     const live = [
       { statut: STATUT.QUAI, quai: 2, horodatage_arrivee: m(96), horodatage_affectation: m(80), horodatage_mise_a_quai: m(74) },
@@ -425,6 +460,46 @@
       { statut: STATUT.FIN, quai: 7, horodatage_arrivee: m(110), horodatage_affectation: m(95), horodatage_mise_a_quai: m(90), horodatage_sortie: m(6) },
       { statut: STATUT.FIN, quai: 3, horodatage_arrivee: m(130), horodatage_affectation: m(112), horodatage_mise_a_quai: m(105), horodatage_sortie: m(22) }
     ];
+    // Occupation de chaque quai, pour ne jamais mettre deux camions au même quai en même temps
+    const occupe = {};
+    const reserver = (q, a, b) => { (occupe[q] = occupe[q] || []).push([a, b]); };
+    const libre = (q, a, b) => !(occupe[q] || []).some(([x, y]) => a < y + 5 * 60e3 && b + 5 * 60e3 > x);
+    live.forEach(o => { if (o.quai) reserver(o.quai, Date.parse(o.horodatage_affectation), o.horodatage_sortie ? Date.parse(o.horodatage_sortie) : Infinity); });
+
+    // Historique : 21 jours, visites terminées
+    const minuit = new Date(t0); minuit.setHours(0, 0, 0, 0);
+    for (let j = 21; j >= 0; j--) {
+      const jour = new Date(minuit); jour.setDate(jour.getDate() - j);
+      const dow = jour.getDay();
+      const n = dow === 0 ? 3 + Math.floor(rnd() * 4) : dow === 6 ? 12 + Math.floor(rnd() * 7) : 30 + Math.floor(rnd() * 15);
+      const arrivees = Array.from({ length: n }, () => jour.getTime() + tirage(rnd, heures) * 3600e3 + Math.floor(rnd() * 60) * 60e3).sort((a, b) => a - b);
+      for (const arr of arrivees) {
+        if (arr > t0 - 2.5 * 3600e3) continue;
+        const typ = tirage(rnd, types);
+        const surQuai = typ === 'Transporteur' || typ === 'Autre fournisseur';
+        const ent = tirage(rnd, ENTREPRISES_DEMO);
+        const lent = ent === 'SACHS TRANS' || ent === 'NORD FRET' ? 1.35 : ent === 'XPO' ? .85 : 1;
+        let attente = Math.min(115, Math.max(3, lent * Math.exp(Math.log(17) + .62 * gauss())));
+        const occ = Math.min(160, Math.max(12, lent * Math.exp(Math.log(41) + .38 * gauss())));
+        if (surQuai) {
+          // Premier quai libre (pondéré) ; si tout est pris, le camion attend 10 min de plus
+          let quai = null, mise, aff;
+          for (let essai = 0; essai < 8 && !quai; essai++) {
+            mise = arr + attente * 60e3; aff = mise - Math.min(attente, 4 + rnd() * 6) * 60e3;
+            const libres = POIDS_QUAI.filter(([q]) => libre(q, aff, mise + occ * 60e3));
+            if (libres.length) quai = tirage(rnd, libres); else attente += 10;
+          }
+          if (!quai || mise + occ * 60e3 > t0) continue;
+          reserver(quai, aff, mise + occ * 60e3);
+          rows.push(nouvelle({ typologie: typ, entreprise: ent, quai, horodatage_arrivee: iso(arr),
+            horodatage_affectation: iso(aff), horodatage_mise_a_quai: iso(mise), horodatage_sortie: iso(mise + occ * 60e3),
+            motif_attente: attente > CFG.SEUIL_ATTENTE_MIN && rnd() > .12 ? tirage(rnd, attente > 50 ? [['Quai occupé', 60], ['Manque de personnel', 25], ['Autre', 5]] : MOTIFS_DEMO) : '' }));
+        } else {
+          rows.push(nouvelle({ typologie: typ, entreprise: typ === 'Collaborateur interne' ? 'BILS-DEROO' : 'SERVITEC', consignes_ok: false, plaque: '', commande: '',
+            horodatage_arrivee: iso(arr), horodatage_sortie: iso(arr + (20 + rnd() * 70) * 60e3) }));
+        }
+      }
+    }
     const deja = new Set();
     live.forEach(o => {
       let ch; do { ch = CHAUFFEURS_DEMO[Math.floor(rnd() * CHAUFFEURS_DEMO.length)]; } while (deja.has(ch[0]));
@@ -466,7 +541,7 @@
   window.ACN = {
     CFG, STATUT, ORDRE, store, maintenant, fmtHeure, fmtDate, minutesEntre, minutesDepuis, duree, partiesLocales, equipeDe,
     etat, celluleDe, tousLesQuais, typologie, quaisPris, transition, normaliserNom, normaliserEntreprise,
-    normaliserPlaque, normaliserCommande, fileAttente, CLE_DEMO,
+    normaliserPlaque, normaliserCommande, fileAttente, CLE_DEMO, planSite, flap, mouvementReduit,
     icone, ICONE_ETAT, picto, PICTOS_CONSIGNES, drapeau, esc, tpl, API, bandeauDemo
   };
 })();

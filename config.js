@@ -56,6 +56,18 @@ window.APP_CONFIG = {
   // Transporteurs proposés en tuiles sur la borne (« Autre » est toujours ajouté)
   TRANSPORTEURS: ['AMPERE', 'AMBROISE BOUVIER', 'BILS-DEROO', "LOG'S", 'SACHS TRANS', 'ITY', 'XPO'],
 
+  // Logos affichés sur les tuiles de la borne (fichiers à déposer dans assets/logos/).
+  // Si un fichier manque, la tuile affiche simplement le nom.
+  LOGOS_TRANSPORTEURS: {
+    'AMPERE': 'assets/logos/ampere.png',
+    'AMBROISE BOUVIER': 'assets/logos/ambroise-bouvier.png',
+    'BILS-DEROO': 'assets/logos/bils-deroo.png',
+    "LOG'S": 'assets/logos/logs.png',
+    'SACHS TRANS': 'assets/logos/sachs-trans.png',
+    'ITY': 'assets/logos/ity.png',
+    'XPO': 'assets/logos/xpo.png'
+  },
+
   // Entreprise pré-remplie pour les collaborateurs internes
   ENTREPRISE_INTERNE: 'BILS-DEROO',
 
@@ -68,10 +80,13 @@ window.APP_CONFIG = {
   // Borne en mode kiosque (URL avec ?kiosque=1)
   BORNE_RETOUR_ACCUEIL_S: 12,   // après validation
   BORNE_INACTIVITE_S: 90,       // retour à l'écran des langues si personne ne touche
+  BORNE_VEILLE_S: 45,           // écran de veille animé après ce délai sans contact sur l'écran des langues
 
   // Écran d'accueil : titre et noms de colonnes dans cette langue ; le statut de chaque chauffeur
   // s'affiche dans sa propre langue ; les consignes du bas changent de langue toutes les N secondes
   ECRAN_LANGUE_TITRES: 'en',
+  ECRAN_APPEL_PLEIN_ECRAN_S: 10,           // durée de l'appel en plein écran quand un quai est attribué
+  ECRAN_NUIT: { debut: 21, fin: 5 },       // l'écran passe en tons sombres sur cette plage (null pour désactiver)
   ECRAN_ROTATION_LANGUE_S: 8,
 
   // Annonces vocales sur l'écran de la salle d'attente (synthèse vocale du navigateur).

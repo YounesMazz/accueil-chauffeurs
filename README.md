@@ -143,6 +143,43 @@ Avec `CLE` = la valeur de `CHECKIN_KEY` :
 
 ---
 
+## Nouveautés visuelles de la version 2.2
+
+**Écran de la salle d'attente**
+- **Appel en plein écran.** Quand un quai est attribué (ou rappelé), la TV passe 10 s en plein écran : drapeau, nom du chauffeur,
+  consigne dans sa langue, numéro de quai géant et plan du site avec le trajet depuis la salle d'attente. Plusieurs appels
+  rapprochés passent l'un après l'autre. Réglage : `ECRAN_APPEL_PLEIN_ECRAN_S` (0 pour désactiver).
+- **Effet panneau des départs.** Les chiffres du quai défilent puis se figent, sur l'appel plein écran puis sur la ligne du chauffeur.
+- **Lignes qui s'adaptent.** Avec peu de chauffeurs, les lignes grandissent (jusqu'à 1,5 fois) pour être lisibles de loin.
+- **Mode nuit.** De 21 h à 5 h, l'écran passe en tons sombres (`ECRAN_NUIT`, ou `null` pour désactiver). Le QR code reste blanc.
+  Pour tester : `ecran.html?nuit=1`.
+
+**Borne**
+- **Écran de veille.** En mode tablette, après 45 s sans contact sur l'écran des drapeaux, un écran animé affiche
+  « Touchez l'écran pour vous enregistrer » dans les 12 langues (`BORNE_VEILLE_S`). Pour tester : `index.html?kiosque=1&veille=1`.
+- **Logos des transporteurs.** Déposez les fichiers dans `assets/logos/` (voir le `LISEZMOI.md` du dossier) :
+  le logo s'affiche avec le nom en petit dessous. Sans fichier, la tuile garde le nom en grand.
+- **Confirmation animée** : la coche verte se trace à l'enregistrement.
+- **Plan sur le téléphone** : quand le quai est attribué, le chauffeur voit le plan du site avec son quai en jaune.
+
+**Tour de contrôle**
+- **Jauge de temps à quai** sous chaque remorque : elle se remplit jusqu'à 1 h, passe en jaune à 45 min puis en hachuré au-delà.
+- **Mode sombre** : bouton lune / soleil dans l'en-tête, mémorisé sur le poste.
+
+**Indicateurs**
+- **Planning des quais** : pour un jour choisi (de 5 h à 5 h), les 12 quais en lignes avec chaque visite en bloc
+  (bleu clair = quai attribué, bleu = à quai, orange = plus d'1 h), les équipes en fond et le taux d'occupation de chaque quai.
+  Survol d'un bloc : chauffeur, heures et durée.
+
+### Passer de la version 2.1 à la version 2.2
+
+Seul GitHub change : **ni Baserow, ni le Worker.**
+1. Redéposez tous les fichiers du dossier, `config.js` compris (il contient déjà l'adresse du Worker et les nouveaux réglages),
+   ainsi que le nouveau dossier `assets/logos/`.
+2. Rechargez les écrans, tablettes et postes avec Ctrl+F5.
+
+---
+
 ## Annonces vocales (écran de la salle d'attente)
 
 Quand un quai est attribué, l'écran joue un carillon puis annonce, **dans la langue choisie par le chauffeur sur la borne** :

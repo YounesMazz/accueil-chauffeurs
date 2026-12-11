@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tour de contrôle des quais</title>
-<link rel="stylesheet" href="assets/base.css?v=2.1">
+<link rel="stylesheet" href="assets/base.css?v=2.2">
 <style>
   body { background: var(--papier); min-height: 100vh; }
 
@@ -19,7 +19,7 @@
   .indic { display: flex; gap: 2px; margin: 0; flex: 1; min-width: 0; }
   .indic div { padding: 4px 12px; border-left: 1px solid rgba(255,255,255,.16); min-width: 0; }
   .indic dt { white-space: nowrap; }
-  @media (max-width: 1599px) { .outils .ibtn span { display: none; } .indic dt { font-size: 12px; } .indic dd { font-size: 24px; } }
+  @media (max-width: 1699px) { .outils .ibtn span { display: none; } .indic dt { font-size: 12px; } .indic dd { font-size: 24px; } }
   @media (max-width: 1250px) { .indic { flex-wrap: wrap; } }
   .indic div:first-child { border-left: 0; }
   .indic dt { font-size: 13px; color: rgba(255,255,255,.72); font-weight: 500; }
@@ -128,6 +128,12 @@
   .remorque.long .btn-blanc { color: #8A3F07; }
   .r-temps small { display: inline-flex; align-items: center; gap: 3px; }
   .remorque.long .r-temps .ico { width: 15px; height: 15px; }
+  /* Jauge de temps à quai : se remplit jusqu'au seuil d'occupation (CFG.SEUIL_OCCUPATION_MIN) */
+  .remorque { padding-bottom: 5px; }
+  .jauge { position: absolute; left: 6px; right: 8px; bottom: 4px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.2); overflow: hidden; pointer-events: none; }
+  .jauge i { display: block; height: 100%; border-radius: 2px; background: rgba(255,255,255,.85); transition: width .6s ease; }
+  .jauge.proche i { background: var(--jaune); }
+  .remorque.long .jauge i { background: repeating-linear-gradient(135deg, #fff 0 6px, rgba(255,255,255,.55) 6px 12px); }
   .btn-rappel { background: transparent; color: var(--jaune); box-shadow: inset 0 0 0 1.5px var(--jaune); width: 32px; padding: 0; justify-content: center; }
   .btn-rappel:hover { background: rgba(247,198,0,.18); }
   .conseil-tag { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--jaune); pointer-events: none; }
@@ -172,6 +178,42 @@
   td .lien { border: 0; background: none; color: var(--texte-2); text-decoration: underline; font-size: 13.5px; }
   .vide-tab { padding: 18px; color: var(--texte-2); }
 
+  /* ---------- Mode sombre (bouton lune / soleil dans l'en-tête) ---------- */
+  body.sombre {
+    --papier: #0E1C15; --surface: #15271E; --ligne: #263A30; --ligne-forte: #3B5246;
+    --texte: #E2EAE5; --texte-2: #A7B6AD; --texte-3: #7F9087; --vert-encre: #D7E8DD;
+    --bleu-clair: #1B3050; --rouge-clair: #3D1A17; --vert-ok-clair: #15321F;
+    color-scheme: dark; color: var(--texte);
+  }
+  body.sombre .tete { background: #0A1F15; }
+  body.sombre .menu, body.sombre .modale .boite, body.sombre .verrou form, body.sombre .motifs button { background: var(--surface); }
+  body.sombre .menu { box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  body.sombre .sel-cell button { background: var(--surface); color: #8FD3AC; border-color: #3E8A60; }
+  body.sombre .sel-cell button:hover:not(:disabled) { background: #2C7A51; color: #fff; }
+  body.sombre .sel-cell button:disabled { background: #13231B; color: #4C5D53; border-color: var(--ligne); }
+  body.sombre th { background: #1A2E24; }
+  body.sombre td { border-bottom-color: #1F3329; }
+  body.sombre .puce.non { background: #3A2E10; color: #F2C66B; }
+  body.sombre .puce.rouge, body.sombre td .renseigner { color: #FF9C92; }
+  body.sombre td .q { color: #8DB8F0; }
+  body.sombre td.depasse, body.sombre .carte.alerte .chrono b { color: #FF8A80; }
+  body.sombre .carte.sel { box-shadow: 0 0 0 2px #63CF93; }
+  body.sombre .c-type { color: #8FD3AC; }
+  body.sombre .cellule { background: #1D2521; }
+  body.sombre .batiment { background: repeating-linear-gradient(135deg, #34413A 0 10px, #2E3A34 10px 20px); color: #DCE5DF; border-right-color: #56625A; }
+  body.sombre .aide.active { color: #8FD3AC; }
+  body.sombre .motifs button:hover, body.sombre .motifs button:focus-visible { background: #1B3326; border-color: #63CF93; }
+  body.sombre .motifs button.actuel { border-color: #63CF93; box-shadow: inset 0 0 0 1px #63CF93; }
+  body.sombre .btn-bleu-sec { color: #8DB8F0; box-shadow: inset 0 0 0 1.5px #5B8FD6; }
+  body.sombre .btn-bleu-sec:hover { background: #1B3050; }
+  body.sombre .btn-sec:hover { background: #1D3328; }
+  body.sombre .modale { background: rgba(0,0,0,.6); }
+  body.sombre .verrou { background: rgba(4,12,8,.95); }
+  body.sombre .verrou input { background: var(--papier); color: var(--texte); }
+  body.sombre .carte.neuve { animation-name: neuve-sombre; }
+  @keyframes neuve-sombre { from { background: #3A3410; } }
+  body.sombre .legende i[style*="2F3833"] { box-shadow: inset 0 0 0 1px #3B5246; }
+
   /* ---------- Verrou PIN ---------- */
   .verrou { position: fixed; inset: 0; z-index: 100; background: rgba(10,51,34,.94); display: grid; place-items: center; padding: 20px; }
   .verrou form { width: min(380px, 100%); background: #fff; border-radius: 14px; padding: 26px; display: grid; gap: 14px; }
@@ -189,6 +231,7 @@
   <div class="outils">
     <span class="heure" id="heure"></span>
     <button type="button" class="ibtn" id="son" title="Signal sonore à chaque arrivée"></button>
+    <button type="button" class="ibtn" id="theme"></button>
     <a class="ibtn" href="ecran.html" target="_blank" rel="noopener" id="l-ecran" title="Écran accueil chauffeurs"></a>
     <a class="ibtn" href="kpi.html" id="l-kpi" title="Indicateurs"></a>
     <a class="ibtn" href="index.html?kiosque=1" target="_blank" rel="noopener" id="l-borne" title="Borne d'enregistrement"></a>
@@ -208,6 +251,7 @@
       <span><i style="border:2px dashed var(--jaune);background:rgba(247,198,0,.15)"></i>Quai attribué, chauffeur appelé</span>
       <span><i style="background:#B45309"></i>À quai depuis plus de <span id="leg-occ"></span></span>
       <span><i style="background:#2F3833"></i>Libre</span>
+      <span><i style="height:4px;vertical-align:3px;background:linear-gradient(90deg,var(--bleu) 0 65%,var(--ligne) 65%)"></i>Barre : temps à quai, pleine au bout de <span id="leg-occ2"></span></span>
     </div>
   </section>
   <section class="termines" aria-labelledby="t-fin">
@@ -228,8 +272,8 @@
 <div id="toast-zone"></div>
 <div class="modale" id="modale" hidden role="dialog" aria-modal="true" aria-labelledby="m-titre"></div>
 
-<script src="config.js?v=2.1"></script>
-<script src="assets/app.js?v=2.1"></script>
+<script src="config.js?v=2.2"></script>
+<script src="assets/app.js?v=2.2"></script>
 <script>
 (function () {
   'use strict';
@@ -244,7 +288,7 @@
   $('l-borne').innerHTML = icone('tablet') + '<span>Borne</span>';
   $('l-borne').href = (CFG.PAGE_BORNE || 'index.html') + '?kiosque=1';
   const SEUIL_OCC_TXT = CFG.SEUIL_OCCUPATION_MIN % 60 === 0 ? (CFG.SEUIL_OCCUPATION_MIN / 60) + ' h' : CFG.SEUIL_OCCUPATION_MIN + ' min';
-  $('leg-occ').textContent = SEUIL_OCC_TXT;
+  $('leg-occ').textContent = SEUIL_OCC_TXT; $('leg-occ2').textContent = SEUIL_OCC_TXT;
 
   const etatUI = { placement: null, menu: null, confirmerSuppr: null, selecteur: null };
   let rows = [], connus = null, neuves = new Set(), charge = false;
@@ -263,6 +307,18 @@
       o.start(t + d); o.stop(t + d + .65);
     });
   }
+  // Mode sombre : mémorisé sur ce poste (ou forcé par ?theme=sombre / ?theme=clair)
+  const themeUrl = new URLSearchParams(location.search).get('theme');
+  let sombre = themeUrl ? themeUrl === 'sombre' : store.get('acn_theme') === 'sombre';
+  function peindreTheme() {
+    document.body.classList.toggle('sombre', sombre);
+    $('theme').innerHTML = icone(sombre ? 'sun' : 'moon');
+    $('theme').title = sombre ? 'Passer en mode clair' : 'Passer en mode sombre';
+    $('theme').setAttribute('aria-label', $('theme').title);
+  }
+  $('theme').addEventListener('click', () => { sombre = !sombre; store.set('acn_theme', sombre ? 'sombre' : 'clair'); peindreTheme(); });
+  peindreTheme();
+
   function peindreSon() { $('son').innerHTML = icone(son ? 'soundOn' : 'soundOff'); $('son').setAttribute('aria-label', son ? 'Couper le signal sonore' : 'Activer le signal sonore'); }
   $('son').addEventListener('click', () => { son = !son; store.set('acn_son', son ? '1' : '0'); peindreSon(); });
   peindreSon();
@@ -465,7 +521,9 @@
     const id = '<div class="r-id"><b>' + esc(r.chauffeur) + '</b><span>' + esc(r.entreprise) + '</span>' + plaqueHtml(r) + '</div>';
     if (r.statut === STATUT.QUAI) {
       const occ = minutesDepuis(r.horodatage_mise_a_quai), long = occ > CFG.SEUIL_OCCUPATION_MIN;
-      return '<div class="remorque' + (long ? ' long' : '') + '"' + (long ? ' title="À quai depuis plus de ' + SEUIL_OCC_TXT + '"' : '') + '>' + id +
+      const part = Math.min(100, Math.round(occ / CFG.SEUIL_OCCUPATION_MIN * 100));
+      const jauge = '<span class="jauge' + (part >= 75 && !long ? ' proche' : '') + '" title="' + duree(occ) + ' sur ' + SEUIL_OCC_TXT + '"><i style="width:' + part + '%"></i></span>';
+      return '<div class="remorque' + (long ? ' long' : '') + '"' + (long ? ' title="À quai depuis plus de ' + SEUIL_OCC_TXT + '"' : '') + '>' + jauge + id +
         '<span class="r-temps"><small>' + (long ? icone('alert') : '') + 'à quai</small>' + duree(occ) + '</span>' +
         '<button type="button" class="btn btn-blanc" data-act="terminer" data-id="' + r.id + '">' + icone('check') + 'Terminer</button>' +
         '<button type="button" class="btn btn-fant" data-act="menu" data-menu="p' + r.id + '" aria-label="Autres actions">' + icone('more') + '</button>' + menu + '</div>';
