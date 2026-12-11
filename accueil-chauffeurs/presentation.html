@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accueil Chauffeurs Numérique — présentation</title>
+<meta name="claude:search" content="Démonstration d'un module d'accueil des chauffeurs poids lourds pour un entrepôt logistique : borne d'enregistrement multilingue, écran de salle d'attente, tour de contrôle des quais et indicateurs. Style signalétique routière, panneau vert à filet blanc. Gestion de quais, yard management, check-in chauffeurs.">
+<link rel="stylesheet" href="assets/base.css">
+<style>
+  body { background: var(--vert-nuit); color: #fff; min-height: 100vh; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 90px; }
+  .panneau { display: flex; align-items: center; gap: 16px; padding: 14px 20px; border: 3px solid #fff; border-radius: 12px; background: var(--vert-panneau); }
+  .panneau .marque { width: 56px; height: 56px; border-radius: 9px; background: var(--jaune); color: var(--jaune-encre); display: grid; place-items: center; flex: none; }
+  .panneau .marque .ico { width: 34px; height: 34px; }
+  .panneau h1 { margin: 0; font-family: var(--f-titre); font-weight: 700; font-size: clamp(30px, 5vw, 50px); line-height: 1; }
+  .panneau p { margin: 4px 0 0; font-size: 17px; opacity: .85; }
+
+  .circuit { list-style: none; padding: 0; margin: 30px 0 34px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; counter-reset: e; }
+  @media (max-width: 820px) { .circuit { grid-template-columns: 1fr 1fr; gap: 8px; } }
+  .circuit li { counter-increment: e; padding: 16px 16px 18px; background: var(--vert-tableau); position: relative; }
+  .circuit li:first-child { border-radius: 10px 0 0 10px; }
+  .circuit li:last-child { border-radius: 0 10px 10px 0; }
+  .circuit .pas { display: flex; align-items: center; gap: 10px; font-family: var(--f-titre); font-weight: 600; font-size: 23px; }
+  .circuit .pas::before { content: counter(e); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; background: var(--c); color: var(--t, #fff); flex: none; }
+  .circuit p { margin: 8px 0 0; font-size: 15px; color: rgba(255,255,255,.78); line-height: 1.35; }
+  .circuit li { border-top: 5px solid var(--c); }
+
+  h2 { font-family: var(--f-titre); font-weight: 600; font-size: 26px; margin: 0 0 14px; }
+  .ecrans { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  @media (max-width: 820px) { .ecrans { grid-template-columns: 1fr; } }
+  .ecran { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: start; padding: 18px; border-radius: 12px; background: #fff; color: var(--texte); text-decoration: none; border: 2px solid transparent; }
+  .ecran:hover { border-color: var(--jaune); }
+  .ecran .ic { grid-row: span 3; width: 52px; height: 52px; border-radius: 10px; background: var(--papier); color: var(--vert-panneau); display: grid; place-items: center; }
+  .ecran .ic .ico { width: 30px; height: 30px; }
+  .ecran b { font-family: var(--f-titre); font-weight: 600; font-size: 24px; color: var(--vert-encre); }
+  .ecran span { color: var(--texte-2); font-size: 15px; line-height: 1.4; }
+  .ecran small { font-size: 13.5px; font-weight: 600; color: var(--vert-panneau); }
+  .note { margin-top: 26px; padding: 14px 16px; border-radius: 10px; background: rgba(247,198,0,.12); border: 1px solid rgba(247,198,0,.4); color: #FFE98A; font-size: 15px; line-height: 1.45; }
+  .note b { color: var(--jaune); }
+  .bas { margin-top: 16px; font-size: 14px; color: rgba(255,255,255,.65); }
+  .bas a { color: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <div class="panneau"><div class="marque" id="marque"></div><div><h1>Accueil Chauffeurs Numérique</h1><p id="site"></p></div></div>
+
+  <ol class="circuit">
+    <li style="--c:#fff;--t:var(--vert-encre)"><span class="pas">Arrivée</span><p>Le chauffeur scanne le QR code ou utilise la tablette, dans sa langue. Il est enregistré en attente.</p></li>
+    <li style="--c:var(--jaune);--t:var(--jaune-encre)"><span class="pas">Quai attribué</span><p>L'exploitation choisit un quai libre. Le numéro s'affiche sur la TV et sur son téléphone.</p></li>
+    <li style="--c:#5B92DA"><span class="pas">À quai</span><p>Il dépose ses clés au bureau : l'heure de mise à quai est enregistrée.</p></li>
+    <li style="--c:var(--vert-ok-nuit);--t:var(--vert-encre)"><span class="pas">Terminé</span><p>Clés rendues, quai libéré, temps d'attente et d'occupation calculés.</p></li>
+  </ol>
+
+  <h2>Les écrans</h2>
+  <div class="ecrans" id="ecrans"></div>
+
+  <p class="note"><b>Mode démonstration.</b> Les chauffeurs sont fictifs et les données restent dans ce navigateur.
+  Ouvrez la tour de contrôle et l'écran d'accueil dans deux onglets, enregistrez-vous sur la borne : l'arrivée apparaît
+  dans les deux, et le quai attribué s'affiche aussitôt côté chauffeur.</p>
+  <p class="bas">Branchement sur Baserow : voir le fichier README du dépôt.</p>
+</main>
+<script src="config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  const { CFG, icone, esc } = window.ACN;
+  document.getElementById('marque').innerHTML = icone('truck');
+  document.getElementById('site').textContent = CFG.SITE_NOM + ' — module Pingflow';
+  const b = CFG.PAGE_BORNE || 'index.html';
+  const liens = [
+    ['phone', 'Borne chauffeur', 'Smartphone (QR code) ou tablette. 12 langues, consignes de mise à quai, suivi du quai en direct.', b, 'Ouvrir la version smartphone'],
+    ['tablet', 'Borne en mode tablette', 'Même parcours en plein écran, retour automatique à l\'accueil après chaque chauffeur.', b + '?kiosque=1', 'Ouvrir la version tablette'],
+    ['screen', 'Écran de la salle d\'attente', 'TV 16:9 : nom, entreprise, statut en couleur, numéro de quai, consignes dans toutes les langues.', 'ecran.html', 'Ouvrir l\'écran'],
+    ['tower', 'Tour de contrôle', 'File d\'attente avec alerte à 30 min, plan des 12 quais Roue et HCB, clés reçues, fin d\'opération.', 'pilotage.html', 'Ouvrir la tour de contrôle'],
+    ['chart', 'Indicateurs', 'Taux de fluidité, attente parking, occupation des quais, flux par heure et par équipe, export Excel.', 'kpi.html', 'Ouvrir les indicateurs'],
+    ['download', 'Affiche QR code', 'Affiche A4 à imprimer avec le nouveau QR code et les consignes.', 'affiche.html', 'Ouvrir l\'affiche']
+  ];
+  document.getElementById('ecrans').innerHTML = liens.map(l => '<a class="ecran" href="' + l[3] + '" target="_blank" rel="noopener"><span class="ic">' + icone(l[0]) + '</span><b>' + esc(l[1]) + '</b><span>' + esc(l[2]) + '</span><small>' + esc(l[4]) + '</small></a>').join('');
+})();
+</script>
+</body>
+</html>

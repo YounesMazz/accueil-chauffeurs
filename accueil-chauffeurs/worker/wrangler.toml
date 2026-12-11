@@ -1,0 +1,12 @@
+# Déploiement en ligne de commande (optionnel) : npx wrangler deploy
+# Les secrets se posent avec : npx wrangler secret put BASEROW_TOKEN  (idem PIN, CHECKIN_KEY)
+name = "accueil-chauffeurs"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+BASEROW_URL = "https://table.pingflow.io"
+TABLE_ID = "1028563"
+SITE_CODE = "LAMBRES1"
+ALLOWED_ORIGINS = "https://younesmazz.github.io"
+QUAIS = "1-12"

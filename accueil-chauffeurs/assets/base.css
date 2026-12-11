@@ -1,0 +1,80 @@
+@import url('fonts.css');
+
+/* Jetons : la signalétique routière française (panneaux de direction verts,
+   panneaux d'obligation bleus, interdiction rouge, jaune de signalisation). */
+:root {
+  --vert-nuit: #0A3322;
+  --vert-tableau: #0F4430;
+  --vert-panneau: #145A3B;
+  --vert-panneau-2: #1C6E49;
+  --vert-encre: #0F2B1E;
+  --jaune: #F7C600;
+  --jaune-encre: #1A1600;
+  --bleu: #1F5FAE;
+  --bleu-clair: #E3ECF8;
+  --rouge: #C61F19;
+  --rouge-clair: #FBE6E4;
+  --vert-ok: #23864F;
+  --vert-ok-clair: #E1F2E7;
+  --vert-ok-nuit: #63CF93;
+
+  --papier: #ECF0ED;
+  --surface: #FFFFFF;
+  --ligne: #D3DBD5;
+  --ligne-forte: #B5C1B8;
+  --texte: #10241A;
+  --texte-2: #4F5F56;
+  --texte-3: #75847B;
+
+  --f-texte: 'Barlow', 'Fira Sans Condensed', system-ui, sans-serif;
+  --f-titre: 'Barlow Condensed', 'Fira Sans Condensed', 'Barlow', system-ui, sans-serif;
+
+  --r-s: 6px;
+  --r-m: 10px;
+  --r-l: 16px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--f-texte); color: var(--texte); line-height: 1.4; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { display: block; }
+[hidden] { display: none !important; }
+
+:focus-visible { outline: 3px solid var(--jaune); outline-offset: 2px; }
+
+.ico { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Bandeau de mode démo, commun à toutes les pages */
+.demo {
+  position: fixed; z-index: 90; right: 12px; bottom: 12px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 10px 8px 14px; border-radius: 999px;
+  background: var(--jaune); color: var(--jaune-encre);
+  font-size: 14px; font-weight: 600; box-shadow: 0 2px 0 rgba(0,0,0,.25);
+}
+.demo button {
+  border: 0; border-radius: 999px; padding: 6px 12px;
+  background: var(--jaune-encre); color: var(--jaune); font-weight: 600; font-size: 13px;
+}
+.demo button.sec { background: transparent; color: var(--jaune-encre); box-shadow: inset 0 0 0 1.5px var(--jaune-encre); }
+.demo.haut { top: 10px; bottom: auto; right: 50%; transform: translateX(50%); opacity: .85; }
+.demo.discret { position: static; z-index: 0; align-self: center; margin: 0 auto 100px; opacity: .7; font-size: 13px; }
+
+/* Notification courte (pilotage) */
+.toast {
+  position: fixed; z-index: 95; left: 50%; bottom: 24px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 14px 12px 18px; border-radius: var(--r-m);
+  background: var(--vert-encre); color: #fff; font-weight: 500;
+  box-shadow: 0 6px 24px rgba(0,0,0,.25);
+}
+.toast button { border: 0; background: var(--jaune); color: var(--jaune-encre); font-weight: 700; padding: 6px 12px; border-radius: var(--r-s); }
+.toast.erreur { background: var(--rouge); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

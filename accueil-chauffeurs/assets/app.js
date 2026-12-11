@@ -1,0 +1,472 @@
+/* Accueil Chauffeurs Numérique — socle commun (données, règles métier, icônes).
+   Utilisé par les 4 pages. Fonctionne avec le Worker Cloudflare (API_URL renseignée)
+   ou en mode démo (données fictives dans le navigateur). */
+(function () {
+  'use strict';
+  const CFG = window.APP_CONFIG;
+  const STATUT = { ATTENTE: 'EN ATTENTE', QUAI: 'A QUAI', FIN: 'OPERATION TERMINEE' };
+  const ORDRE = { 'EN ATTENTE': 0, 'A QUAI': 1, 'OPERATION TERMINEE': 2 };
+
+  /* ---------- Stockage local tolérant (certains navigateurs le bloquent) ---------- */
+  const memoire = {};
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return k in memoire ? memoire[k] : null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { memoire[k] = v; } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { delete memoire[k]; } }
+  };
+
+  /* ---------- Temps ---------- */
+  let decalage = 0; // écart horloge serveur - horloge locale (ms)
+  const maintenant = () => Date.now() + decalage;
+  const fmtHeure = (iso) => iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: CFG.FUSEAU }) : '';
+  const fmtDate = (iso, opts) => new Date(iso).toLocaleDateString('fr-FR', Object.assign({ timeZone: CFG.FUSEAU }, opts || { day: '2-digit', month: '2-digit' }));
+  const minutesEntre = (a, b) => (a && b) ? (new Date(b) - new Date(a)) / 60000 : null;
+  const minutesDepuis = (iso) => iso ? (maintenant() - new Date(iso)) / 60000 : null;
+  function duree(min) {
+    if (min == null || isNaN(min)) return '';
+    const m = Math.max(0, Math.floor(min));
+    if (m < 60) return m + ' min';
+    const h = Math.floor(m / 60), r = m % 60;
+    return h + ' h ' + String(r).padStart(2, '0');
+  }
+  // Heure et jour dans le fuseau du site, quel que soit le fuseau du poste
+  const partsFmt = new Intl.DateTimeFormat('fr-FR', { timeZone: CFG.FUSEAU, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
+  function partiesLocales(iso) {
+    const p = {}; partsFmt.formatToParts(new Date(iso)).forEach(x => { p[x.type] = x.value; });
+    return { jour: p.year + '-' + p.month + '-' + p.day, heure: parseInt(p.hour, 10) };
+  }
+  function equipeDe(iso) {
+    const h = partiesLocales(iso).heure;
+    for (const e of CFG.EQUIPES) {
+      if (e.debut < e.fin ? (h >= e.debut && h < e.fin) : (h >= e.debut || h < e.fin)) return e.nom;
+    }
+    return CFG.EQUIPES[0].nom;
+  }
+
+  /* ---------- Règles métier ---------- */
+  function etat(row) {
+    if (row.statut === STATUT.FIN) return 'fin';
+    if (row.statut === STATUT.QUAI) return 'quai';
+    return row.quai ? 'appel' : 'attente';
+  }
+  function celluleDe(q) {
+    const c = CFG.CELLULES.find(c => c.quais.includes(Number(q)));
+    return c ? c.nom : '';
+  }
+  const tousLesQuais = () => CFG.CELLULES.flatMap(c => c.quais);
+  const typologie = (libelle) => CFG.TYPOLOGIES.find(t => t.libelle === libelle) || CFG.TYPOLOGIES[0];
+  // Quais tenus par une visite en cours (réservé ou occupé)
+  function quaisPris(rows, saufId) {
+    const m = new Map();
+    rows.forEach(r => { if (r.quai && r.statut !== STATUT.FIN && r.id !== saufId) m.set(Number(r.quai), r); });
+    return m;
+  }
+
+  /* Changement de statut / quai : horodatages posés une seule fois, effacés si l'on revient en arrière.
+     Même règle que dans le Worker (worker/worker.js). */
+  function transition(row, patch, nowIso) {
+    const out = {};
+    const quaiFinal = ('quai' in patch) ? patch.quai : row.quai;
+    if ('quai' in patch && patch.quai !== row.quai) {
+      out.quai = patch.quai || null;
+      out.horodatage_affectation = patch.quai ? nowIso : null;
+    }
+    if ('statut' in patch && patch.statut !== row.statut) {
+      const de = ORDRE[row.statut], vers = ORDRE[patch.statut];
+      if (vers === undefined) throw erreur('Statut inconnu', 400);
+      if (vers === 1 && !quaiFinal) throw erreur("Attribuez d'abord un quai.", 400);
+      out.statut = patch.statut;
+      if (vers >= 1 && quaiFinal && !row.horodatage_mise_a_quai) out.horodatage_mise_a_quai = nowIso;
+      if (vers === 2 && !row.horodatage_sortie) out.horodatage_sortie = nowIso;
+      if (vers < de) {
+        if (vers < 2) out.horodatage_sortie = null;
+        if (vers < 1) out.horodatage_mise_a_quai = null;
+      }
+    }
+    return out;
+  }
+  function erreur(msg, status) { const e = new Error(msg); e.status = status; return e; }
+
+  function normaliserNom(s) {
+    s = String(s || '').replace(/\s+/g, ' ').trim();
+    if (s && (s === s.toUpperCase() || s === s.toLowerCase())) {
+      s = s.toLowerCase().replace(/(^|[\s\-'’])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+    }
+    return s.slice(0, 60);
+  }
+  const normaliserEntreprise = (s) => String(s || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 60);
+  const normaliserPlaque = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9 -]/g, '').replace(/\s+/g, ' ').trim().slice(0, 15);
+  const normaliserCommande = (s) => String(s || '').replace(/[\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
+
+  /* Position dans la file et attente estimée (même calcul que le Worker).
+     Seules les visites qui attendent un quai comptent ; la cadence est l'écart moyen
+     entre les attributions de quai des 3 dernières heures. */
+  function fileAttente(rows, nowMs) {
+    const types = new Set(CFG.TYPOLOGIES.filter(t => t.consignes).map(t => t.libelle));
+    const file = rows.filter(r => r.statut === STATUT.ATTENTE && !r.quai && types.has(r.typologie) && r.horodatage_arrivee)
+      .sort((a, b) => Date.parse(a.horodatage_arrivee) - Date.parse(b.horodatage_arrivee));
+    const attributions = rows.map(r => r.horodatage_affectation).filter(Boolean).map(Date.parse)
+      .filter(t => t <= nowMs && nowMs - t < 3 * 3600e3).sort((a, b) => a - b);
+    let cadence = null;
+    if (attributions.length >= 3) cadence = Math.min(45, Math.max(3, (attributions[attributions.length - 1] - attributions[0]) / 60000 / (attributions.length - 1)));
+    const m = new Map();
+    file.forEach((r, i) => m.set(r.id, { rang: i + 1, estime: cadence ? Math.max(5, Math.round((i + 1) * cadence / 5) * 5) : null }));
+    return m;
+  }
+
+  /* ---------- Icônes (traits 24 px) ---------- */
+  const P = {
+    truck: '<path d="M2.5 5.5h11v10.5h-11z"/><path d="M13.5 9H18l3.5 4v3h-8"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/>',
+    hourglass: '<path d="M6 2.5h12M6 21.5h12"/><path d="M7 2.5v2a5 5 0 0 0 2.4 4.3L12 10.5l2.6-1.7A5 5 0 0 0 17 4.5v-2"/><path d="M7 21.5v-2a5 5 0 0 1 2.4-4.3l2.6-1.7 2.6 1.7a5 5 0 0 1 2.4 4.3v2"/>',
+    go: '<path d="M2.5 12h13"/><path d="M11 6.5l5.5 5.5-5.5 5.5"/><path d="M20.5 3.5v17"/>',
+    dock: '<path d="M3.5 3v18"/><rect x="7" y="6.5" width="14" height="9.5" rx="1"/><circle cx="11" cy="18.5" r="1.6"/><circle cx="17" cy="18.5" r="1.6"/>',
+    check: '<path d="M4.5 12.5l5 5L20 7"/>',
+    badge: '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17.5c1-2 2.4-3 4-3s3 1 4 3"/>',
+    brief: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M3 13h18"/>',
+    wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8V20h3.2l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.5-.6-.6-2.5z"/>',
+    box: '<path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5"/><path d="M12 12v9"/>',
+    people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M18 14.8c1.7.7 2.8 2.5 3 5.2"/>',
+    back: '<path d="M15 5l-7 7 7 7"/>',
+    next: '<path d="M9 5l7 7-7 7"/>',
+    key: '<circle cx="7.5" cy="12" r="3.5"/><path d="M11 12h10"/><path d="M17.5 12v3.5"/><path d="M20.5 12v2.5"/>',
+    soundOn: '<path d="M4 9h3.5L12 5v14l-4.5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+    soundOff: '<path d="M4 9h3.5L12 5v14l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+    alert: '<path d="M12 3.5L22 20H2z"/><path d="M12 10v4.5"/><path d="M12 17.3v.2"/>',
+    trash: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>',
+    screen: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
+    chart: '<path d="M5 20V11M11 20V5M17 20v-6M2 20h20"/>',
+    tablet: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    tower: '<path d="M4 21h16"/><path d="M7 21l1.5-10h7L17 21"/><path d="M6 11h12l-1.5-5h-9z"/><path d="M12 6V3"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    undo: '<path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    download: '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/>',
+    lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    more: '<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    cloudOff: '<path d="M3 3l18 18"/><path d="M8.5 6.3A5.5 5.5 0 0 1 17.5 10H18a3.5 3.5 0 0 1 2.4 6"/><path d="M6 9.5A4 4 0 0 0 7 17.5h10"/>',
+    star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'
+  };
+  const icone = (nom, cls) => '<svg class="ico ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[nom] || '') + '</svg>';
+  const ICONE_ETAT = { attente: 'hourglass', appel: 'go', quai: 'dock', fin: 'check' };
+
+  /* ---------- Pictogrammes des consignes (signalétique d'obligation / interdiction) ---------- */
+  const PICTO = {
+    cale: '<circle cx="32" cy="32" r="31" fill="#1F5FAE"/><circle cx="32" cy="32" r="29.2" fill="none" stroke="#fff" stroke-width="1.6"/>' +
+      '<rect x="9" y="14" width="39" height="12" rx="1.5" fill="#fff"/><rect x="9" y="27.5" width="39" height="2.2" fill="#fff"/>' +
+      '<circle cx="22" cy="37" r="8" fill="#1F5FAE" stroke="#fff" stroke-width="4.2"/><circle cx="22" cy="37" r="2.4" fill="#fff"/>' +
+      '<path d="M30.6 46.5L34.2 38L45.5 46.5z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>' +
+      '<path d="M11 48.3h42" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>',
+    cles: '<circle cx="32" cy="32" r="31" fill="#1F5FAE"/><circle cx="32" cy="32" r="29.2" fill="none" stroke="#fff" stroke-width="1.6"/>' +
+      '<circle cx="21" cy="32" r="7.5" fill="none" stroke="#fff" stroke-width="4.5"/><rect x="28" y="29.5" width="23" height="5" rx="1" fill="#fff"/>' +
+      '<rect x="40" y="33" width="4.2" height="7" fill="#fff"/><rect x="46.5" y="33" width="4.2" height="9" fill="#fff"/>',
+    cabine: '<circle cx="32" cy="32" r="31" fill="#fff"/><circle cx="32" cy="32" r="27" fill="none" stroke="#C61F19" stroke-width="6"/>' +
+      '<path d="M17 44V26.5a3 3 0 0 1 3-3h13.5l9.5 10.5V44z" fill="#1d1d1b"/><path d="M21 27.5h11l6.2 6.8H21z" fill="#fff"/>' +
+      '<circle cx="27.5" cy="31" r="2.6" fill="#1d1d1b"/><circle cx="36" cy="44.5" r="4" fill="#1d1d1b" stroke="#fff" stroke-width="1.5"/>' +
+      '<path d="M13.5 13.5l37 37" stroke="#C61F19" stroke-width="6"/>',
+    danger: '<path d="M32 5L61 56H3z" fill="#C61F19"/><path d="M32 15.5L52 50.5H12z" fill="#fff"/>' +
+      '<path d="M32 26v12" stroke="#1d1d1b" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="45" r="3" fill="#1d1d1b"/>'
+  };
+  const picto = (nom, cls) => '<svg class="picto ' + (cls || '') + '" viewBox="0 0 64 64" aria-hidden="true">' + PICTO[nom] + '</svg>';
+  const PICTOS_CONSIGNES = ['cale', 'cles', 'cabine'];
+
+  /* ---------- Drapeaux ---------- */
+  const tri = (dir, a, b, c) => dir === 'v'
+    ? '<rect width="1" height="3" fill="' + a + '"/><rect x="1" width="1" height="3" fill="' + b + '"/><rect x="2" width="1" height="3" fill="' + c + '"/>'
+    : '<rect width="3" height="1" fill="' + a + '"/><rect y="1" width="3" height="1" fill="' + b + '"/><rect y="2" width="3" height="1" fill="' + c + '"/>';
+  const DRAP = {
+    fr: ['0 0 3 3', tri('v', '#0055A4', '#fff', '#EF4135')],
+    it: ['0 0 3 3', tri('v', '#009246', '#fff', '#CE2B37')],
+    ro: ['0 0 3 3', tri('v', '#002B7F', '#FCD116', '#CE1126')],
+    de: ['0 0 3 3', tri('h', '#000', '#DD0000', '#FFCE00')],
+    ru: ['0 0 3 3', tri('h', '#fff', '#0039A6', '#D52B1E')],
+    bg: ['0 0 3 3', tri('h', '#fff', '#00966E', '#D62612')],
+    lt: ['0 0 3 3', tri('h', '#FDB913', '#006A44', '#C1272D')],
+    pl: ['0 0 3 2', '<rect width="3" height="1" fill="#fff"/><rect y="1" width="3" height="1" fill="#DC143C"/>'],
+    es: ['0 0 3 2', '<rect width="3" height="2" fill="#AA151B"/><rect y=".5" width="3" height="1" fill="#F1BF00"/>'],
+    pt: ['0 0 600 400', '<rect width="600" height="400" fill="#FF0000"/><rect width="240" height="400" fill="#006600"/><circle cx="240" cy="200" r="80" fill="#FFCC00"/><circle cx="240" cy="200" r="62" fill="#006600"/><path d="M205 155h70v55a35 35 0 0 1-70 0z" fill="#fff" stroke="#FF0000" stroke-width="12"/>'],
+    tr: ['0 0 1200 800', '<rect width="1200" height="800" fill="#E30A17"/><circle cx="400" cy="400" r="200" fill="#fff"/><circle cx="450" cy="400" r="160" fill="#E30A17"/><polygon fill="#fff" points="556.7,400 625.8,377.5 625.8,304.9 668.5,363.7 737.6,341.2 694.9,400 737.6,458.8 668.5,436.3 625.8,495.1 625.8,422.5"/>'],
+    en: ['0 0 60 30', '<clipPath id="ukc"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#ukc)" stroke="#C8102E" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/>']
+  };
+  let ukN = 0;
+  function drapeau(code, cls) {
+    const d = DRAP[code]; if (!d) return '';
+    let corps = d[1];
+    if (code === 'en') { ukN++; corps = corps.replace(/ukc/g, 'ukc' + ukN); }
+    return '<svg class="drapeau ' + (cls || '') + '" viewBox="' + d[0] + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + corps + '</svg>';
+  }
+
+  /* ---------- Échappement HTML ---------- */
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tpl = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => vars[k] != null ? vars[k] : m);
+
+  /* =====================================================================
+     API — Worker Cloudflare
+     ===================================================================== */
+  const distant = {
+    async appel(chemin, { method = 'GET', body, pin } = {}) {
+      const headers = {};
+      if (body) headers['Content-Type'] = 'application/json';
+      if (pin) headers['X-Pin'] = pin;
+      let r;
+      try {
+        r = await fetch(CFG.API_URL + chemin, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+      } catch (e) { throw erreur('Connexion au serveur impossible', 0); }
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw erreur(data.erreur || ('Erreur ' + r.status), r.status);
+      if (data.now) decalage = new Date(data.now) - Date.now();
+      return data;
+    },
+    tableau() { return this.appel('/board'); },
+    enregistrer(p) { return this.appel('/checkin', { method: 'POST', body: p }); },
+    visite(id, jeton) { return this.appel('/visit?id=' + encodeURIComponent(id) + '&t=' + encodeURIComponent(jeton)); },
+    maj(id, patch) { return this.appel('/update', { method: 'POST', body: Object.assign({ id }, patch), pin: API.pin() }); },
+    supprimer(id) { return this.appel('/delete', { method: 'POST', body: { id }, pin: API.pin() }); },
+    historique(page) { return this.appel('/history?page=' + page, { pin: API.pin() }); },
+    async verifierPin(pin) { try { await this.appel('/auth', { pin }); return true; } catch (e) { if (e.status === 401) return false; throw e; } }
+  };
+
+  /* =====================================================================
+     API — mode démo (localStorage, mêmes règles que le Worker)
+     ===================================================================== */
+  const CLE_DEMO = 'acn_demo_v2';
+  const pause = (ms) => new Promise(r => setTimeout(r, ms));
+  const demo = {
+    lire() {
+      let db = null;
+      try { db = JSON.parse(store.get(CLE_DEMO) || 'null'); } catch (e) { db = null; }
+      // Données régénérées si absentes ou vieilles de plus de 6 h (les chronos resteraient figés sinon)
+      if (!db || !db.rows || Date.now() - db.genere > 6 * 3600e3) { db = genererDemo(Date.now()); this.ecrire(db); }
+      return db;
+    },
+    ecrire(db) { store.set(CLE_DEMO, JSON.stringify(db)); },
+    publique(r) { const c = Object.assign({}, r); delete c.jeton; return c; },
+    async tableau() {
+      await pause(60);
+      const db = this.lire(), t = Date.now();
+      const rows = db.rows.filter(r => r.statut !== STATUT.FIN || (r.horodatage_sortie && t - new Date(r.horodatage_sortie) < 24 * 3600e3));
+      return { now: new Date(t).toISOString(), rows: rows.map(this.publique) };
+    },
+    async enregistrer(p) {
+      await pause(350);
+      if (p.website) throw erreur('Refusé', 400);
+      const db = this.lire();
+      let t = new Date().toISOString();
+      const tc = Date.parse(p.arrivee_client || '');
+      if (Number.isFinite(tc) && Date.now() - tc > 30e3 && Date.now() - tc < 2 * 3600e3) t = new Date(tc).toISOString();
+      const chauffeur = normaliserNom(p.chauffeur), entreprise = normaliserEntreprise(p.entreprise);
+      if (chauffeur.length < 2 || !entreprise) throw erreur('Champs manquants', 400);
+      const doublon = db.rows.find(r => r.statut === STATUT.ATTENTE && r.chauffeur.toLowerCase() === chauffeur.toLowerCase() && r.entreprise === entreprise && Date.now() - new Date(r.horodatage_arrivee) < 15 * 60e3);
+      if (doublon) return { id: doublon.id, jeton: doublon.jeton, horodatage_arrivee: doublon.horodatage_arrivee };
+      const row = {
+        id: ++db.dernierId, chauffeur, entreprise, typologie: p.typologie, statut: STATUT.ATTENTE, quai: null,
+        langue: p.langue, canal: p.canal, consignes_ok: !!p.consignes_ok, horodatage_arrivee: t,
+        horodatage_affectation: null, horodatage_mise_a_quai: null, horodatage_sortie: null,
+        code_site: CFG.SITE_CODE, plaque: normaliserPlaque(p.plaque), commande: normaliserCommande(p.commande),
+        motif_attente: '', dernier_appel: null, jeton: Math.random().toString(36).slice(2, 12)
+      };
+      db.rows.push(row); this.ecrire(db);
+      return { id: row.id, jeton: row.jeton, horodatage_arrivee: t };
+    },
+    async visite(id, jeton) {
+      await pause(80);
+      const rows = this.lire().rows, r = rows.find(x => String(x.id) === String(id));
+      if (!r || r.jeton !== jeton) throw erreur('Visite introuvable', 404);
+      const f = fileAttente(rows, Date.now()).get(r.id) || {};
+      return { statut: r.statut, quai: r.quai, horodatage_arrivee: r.horodatage_arrivee, dernier_appel: r.dernier_appel, rang: f.rang || null, estime: f.estime || null };
+    },
+    async maj(id, patch) {
+      await pause(120);
+      const db = this.lire(), r = db.rows.find(x => x.id === id);
+      if (!r) throw erreur('Visite introuvable (déjà supprimée ?)', 404);
+      const quaiVise = ('quai' in patch) ? patch.quai : r.quai;
+      const reouverture = r.statut === STATUT.FIN && patch.statut && patch.statut !== STATUT.FIN;
+      if (quaiVise && (('quai' in patch && patch.quai !== r.quai) || reouverture)) {
+        const pris = quaisPris(db.rows, id).get(Number(quaiVise));
+        if (pris) throw erreur('Le quai ' + quaiVise + ' est déjà pris par ' + pris.chauffeur + '.', 409);
+      }
+      const now = new Date().toISOString(), ch = transition(r, patch, now);
+      if ('motif' in patch) ch.motif_attente = String(patch.motif || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (patch.rappel) {
+        const st = ch.statut || r.statut, q = ('quai' in ch) ? ch.quai : r.quai;
+        if (st !== STATUT.ATTENTE || !q) throw erreur('Seul un chauffeur appelé à quai peut être rappelé.', 400);
+        ch.dernier_appel = now;
+      }
+      Object.assign(r, ch);
+      this.ecrire(db);
+      return { row: this.publique(r) };
+    },
+    async supprimer(id) {
+      await pause(100);
+      const db = this.lire(); db.rows = db.rows.filter(x => x.id !== id); this.ecrire(db);
+      return { ok: true };
+    },
+    async historique(page) {
+      await pause(40);
+      const rows = this.lire().rows.slice().sort((a, b) => new Date(b.horodatage_arrivee) - new Date(a.horodatage_arrivee));
+      const parPage = 200, debut = (page - 1) * parPage;
+      return { rows: rows.slice(debut, debut + parPage).map(this.publique), suivant: debut + parPage < rows.length };
+    },
+    async verifierPin() { return true; },
+    // Ajoute un chauffeur fictif (bouton « Simuler une arrivée »)
+    simulerArrivee() {
+      const db = this.lire(), rnd = Math.random, ch = CHAUFFEURS_DEMO[Math.floor(rnd() * CHAUFFEURS_DEMO.length)];
+      db.rows.push({
+        id: ++db.dernierId, chauffeur: ch[0], entreprise: tirage(rnd, ENTREPRISES_DEMO), typologie: 'Transporteur',
+        statut: STATUT.ATTENTE, quai: null, langue: ch[1], canal: rnd() < .7 ? 'qr' : 'borne', consignes_ok: true,
+        horodatage_arrivee: new Date().toISOString(), horodatage_affectation: null, horodatage_mise_a_quai: null,
+        horodatage_sortie: null, code_site: CFG.SITE_CODE, plaque: plaqueDemo(rnd, ch[1]), commande: rnd() < .6 ? commandeDemo(rnd) : '',
+        motif_attente: '', dernier_appel: null, jeton: Math.random().toString(36).slice(2, 12)
+      });
+      this.ecrire(db);
+    },
+    // Attribue le premier quai libre au chauffeur qui attend depuis le plus longtemps (bouton « Simuler un appel »)
+    simulerAppel() {
+      const db = this.lire(), pris = quaisPris(db.rows);
+      const r = db.rows.filter(x => x.statut === STATUT.ATTENTE && !x.quai).sort((a, b) => new Date(a.horodatage_arrivee) - new Date(b.horodatage_arrivee))[0];
+      const q = tousLesQuais().find(n => !pris.has(n));
+      if (!r || !q) return;
+      Object.assign(r, transition(r, { quai: q }, new Date().toISOString()));
+      this.ecrire(db);
+    },
+    reinitialiser() { this.ecrire(genererDemo(Date.now())); }
+  };
+
+  /* ---------- Jeu de données fictif ---------- */
+  const CHAUFFEURS_DEMO = [
+    ['Michel Dupont', 'fr'], ['Julien Martin', 'fr'], ['Thomas Leroy', 'fr'], ['Kevin Dubois', 'fr'], ['Sébastien Lefebvre', 'fr'],
+    ['Karim Benali', 'fr'], ['Piotr Kowalski', 'pl'], ['Tomasz Nowak', 'pl'], ['Marek Wiśniewski', 'pl'], ['Andrei Popescu', 'ro'],
+    ['Florin Ionescu', 'ro'], ['Jonas Petrauskas', 'lt'], ['Darius Kazlauskas', 'lt'], ['Marco Rossi', 'it'], ['Luca Bianchi', 'it'],
+    ['Javier García', 'es'], ['Hans Müller', 'de'], ['Georgi Ivanov', 'bg'], ['Ivan Petrov', 'ru'], ['Mehmet Yılmaz', 'tr'],
+    ['João Silva', 'pt'], ['David Evans', 'en'], ['Nicolas Robert', 'fr'], ['Paweł Zieliński', 'pl'], ['Mihai Stan', 'ro']
+  ];
+  const ENTREPRISES_DEMO = [['BILS-DEROO', 24], ['XPO', 17], ["LOG'S", 15], ['AMPERE', 11], ['SACHS TRANS', 10], ['ITY', 8], ['AMBROISE BOUVIER', 8], ['TRANSPORTS LEROY', 4], ['NORD FRET', 3]];
+  const POIDS_HEURE = [1, 1, .8, .6, 1.2, 4, 7, 8, 7, 6, 5, 3, 2.2, 5, 6.5, 6, 5, 3.2, 2.2, 1.6, 1.4, 2.2, 1.6, 1.2];
+  const POIDS_QUAI = [[1, 6], [2, 5], [3, 8], [4, 5], [5, 4], [6, 3], [7, 6], [8, 10], [9, 9], [10, 6], [11, 5], [12, 3]];
+  function tirage(rnd, pairs) {
+    const tot = pairs.reduce((s, p) => s + p[1], 0); let x = rnd() * tot;
+    for (const p of pairs) { x -= p[1]; if (x <= 0) return p[0]; }
+    return pairs[pairs.length - 1][0];
+  }
+  // Immatriculations fictives au format du pays du chauffeur
+  function plaqueDemo(rnd, langue) {
+    const L = () => 'ABCDEFGHJKLMNPRSTVWXYZ'[Math.floor(rnd() * 22)], N = () => Math.floor(rnd() * 10);
+    const f = {
+      fr: () => L() + L() + '-' + N() + N() + N() + '-' + L() + L(), pl: () => 'W' + L() + ' ' + N() + N() + N() + N() + N(),
+      ro: () => 'B ' + N() + N() + N() + ' ' + L() + L() + L(), lt: () => L() + L() + L() + ' ' + N() + N() + N(),
+      de: () => 'M ' + L() + L() + ' ' + N() + N() + N() + N(), it: () => L() + L() + ' ' + N() + N() + N() + ' ' + L() + L(),
+      es: () => N() + N() + N() + N() + ' ' + L() + L() + L(), bg: () => 'CA ' + N() + N() + N() + N() + ' ' + L() + L(),
+      tr: () => '34 ' + L() + L() + L() + ' ' + N() + N() + N(), ru: () => 'A' + N() + N() + N() + 'BC 77',
+      pt: () => L() + L() + '-' + N() + N() + '-' + L() + L(), en: () => L() + L() + N() + N() + ' ' + L() + L() + L()
+    };
+    return (f[langue] || f.fr)();
+  }
+  const commandeDemo = (rnd) => rnd() < .5 ? 'CMD' + String(Math.floor(rnd() * 900000) + 100000) : 'RDV-' + String(Math.floor(rnd() * 90000) + 10000);
+  const MOTIFS_DEMO = [['Quai occupé', 40], ['Manque de personnel', 22], ['Marchandise pas prête', 15], ['Documents manquants', 10], ['Arrivée hors créneau', 8], ['Autre', 5]];
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function genererDemo(t0) {
+    const rnd = mulberry32(Math.floor(t0 / 3600e3));
+    const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(2 * Math.PI * rnd());
+    const iso = (ms) => new Date(ms).toISOString();
+    const rows = []; let id = 0;
+    const heures = POIDS_HEURE.map((w, h) => [h, w]);
+    const types = [['Transporteur', 88], ['Autre fournisseur', 4], ['Prestataire maintenance', 3], ['Collaborateur interne', 3], ['Client', 1], ['Relations publiques', 1]];
+    const nouvelle = (o) => {
+      const ch = CHAUFFEURS_DEMO[Math.floor(rnd() * CHAUFFEURS_DEMO.length)];
+      const langue = o.langue || ch[1];
+      return Object.assign({
+        id: ++id, chauffeur: ch[0], entreprise: tirage(rnd, ENTREPRISES_DEMO), typologie: 'Transporteur', statut: STATUT.FIN,
+        quai: null, langue: ch[1], canal: rnd() < .72 ? 'qr' : 'borne', consignes_ok: true, horodatage_arrivee: null,
+        horodatage_affectation: null, horodatage_mise_a_quai: null, horodatage_sortie: null,
+        code_site: CFG.SITE_CODE, plaque: plaqueDemo(rnd, langue), commande: rnd() < .6 ? commandeDemo(rnd) : '',
+        motif_attente: '', dernier_appel: null, jeton: Math.random().toString(36).slice(2, 12)
+      }, o);
+    };
+    // Historique : 21 jours, visites terminées
+    const minuit = new Date(t0); minuit.setHours(0, 0, 0, 0);
+    for (let j = 21; j >= 0; j--) {
+      const jour = new Date(minuit); jour.setDate(jour.getDate() - j);
+      const dow = jour.getDay();
+      const n = dow === 0 ? 3 + Math.floor(rnd() * 4) : dow === 6 ? 12 + Math.floor(rnd() * 7) : 30 + Math.floor(rnd() * 15);
+      for (let k = 0; k < n; k++) {
+        const arr = jour.getTime() + tirage(rnd, heures) * 3600e3 + Math.floor(rnd() * 60) * 60e3;
+        if (arr > t0 - 2.5 * 3600e3) continue;
+        const typ = tirage(rnd, types);
+        const surQuai = typ === 'Transporteur' || typ === 'Autre fournisseur';
+        const ent = tirage(rnd, ENTREPRISES_DEMO);
+        const lent = ent === 'SACHS TRANS' || ent === 'NORD FRET' ? 1.35 : ent === 'XPO' ? .85 : 1;
+        const attente = Math.min(115, Math.max(3, lent * Math.exp(Math.log(17) + .62 * gauss())));
+        const occ = Math.min(160, Math.max(12, lent * Math.exp(Math.log(41) + .38 * gauss())));
+        if (surQuai) {
+          const mise = arr + attente * 60e3;
+          rows.push(nouvelle({ typologie: typ, entreprise: ent, quai: tirage(rnd, POIDS_QUAI), horodatage_arrivee: iso(arr),
+            horodatage_affectation: iso(mise - Math.min(attente, 4 + rnd() * 6) * 60e3), horodatage_mise_a_quai: iso(mise), horodatage_sortie: iso(mise + occ * 60e3),
+            motif_attente: attente > CFG.SEUIL_ATTENTE_MIN && rnd() > .12 ? tirage(rnd, MOTIFS_DEMO) : '' }));
+        } else {
+          rows.push(nouvelle({ typologie: typ, entreprise: typ === 'Collaborateur interne' ? 'BILS-DEROO' : 'SERVITEC', consignes_ok: false, plaque: '', commande: '',
+            horodatage_arrivee: iso(arr), horodatage_sortie: iso(arr + (20 + rnd() * 70) * 60e3) }));
+        }
+      }
+    }
+    // Situation en cours
+    const m = (min) => iso(t0 - min * 60e3);
+    const live = [
+      { statut: STATUT.QUAI, quai: 2, horodatage_arrivee: m(96), horodatage_affectation: m(80), horodatage_mise_a_quai: m(74) },
+      { statut: STATUT.QUAI, quai: 5, horodatage_arrivee: m(95), horodatage_affectation: m(58), horodatage_mise_a_quai: m(52), motif_attente: 'Quai occupé' },
+      { statut: STATUT.QUAI, quai: 8, horodatage_arrivee: m(60), horodatage_affectation: m(46), horodatage_mise_a_quai: m(41) },
+      { statut: STATUT.QUAI, quai: 9, horodatage_arrivee: m(41), horodatage_affectation: m(26), horodatage_mise_a_quai: m(22) },
+      { statut: STATUT.QUAI, quai: 11, horodatage_arrivee: m(25), horodatage_affectation: m(12), horodatage_mise_a_quai: m(8) },
+      { statut: STATUT.ATTENTE, quai: 4, horodatage_arrivee: m(16), horodatage_affectation: m(2) },
+      { statut: STATUT.ATTENTE, horodatage_arrivee: m(37) },
+      { statut: STATUT.ATTENTE, horodatage_arrivee: m(12) },
+      { statut: STATUT.ATTENTE, horodatage_arrivee: m(4), typologie: 'Prestataire maintenance', entreprise: 'SERVITEC', consignes_ok: false, plaque: '', commande: '' },
+      { statut: STATUT.FIN, quai: 7, horodatage_arrivee: m(110), horodatage_affectation: m(95), horodatage_mise_a_quai: m(90), horodatage_sortie: m(6) },
+      { statut: STATUT.FIN, quai: 3, horodatage_arrivee: m(130), horodatage_affectation: m(112), horodatage_mise_a_quai: m(105), horodatage_sortie: m(22) }
+    ];
+    const deja = new Set();
+    live.forEach(o => {
+      let ch; do { ch = CHAUFFEURS_DEMO[Math.floor(rnd() * CHAUFFEURS_DEMO.length)]; } while (deja.has(ch[0]));
+      deja.add(ch[0]);
+      rows.push(nouvelle(Object.assign({ chauffeur: ch[0], langue: ch[1] }, o)));
+    });
+    return { genere: t0, dernierId: id, rows };
+  }
+
+  /* ---------- Point d'entrée unique ---------- */
+  const API = Object.assign(Object.create(null), {
+    demo: !CFG.API_URL,
+    pin() { return store.get('acn_pin') || ''; },
+    memoriserPin(p) { store.set('acn_pin', p); },
+    oublierPin() { store.del('acn_pin'); }
+  });
+  ['tableau', 'enregistrer', 'visite', 'maj', 'supprimer', 'historique', 'verifierPin'].forEach(k => {
+    API[k] = (...a) => (API.demo ? demo : distant)[k](...a);
+  });
+  API.demoOutils = demo;
+
+  /* Bandeau « mode démo » */
+  function bandeauDemo(opts) {
+    if (!API.demo) return;
+    opts = opts || {};
+    const b = document.createElement('div');
+    b.className = 'demo' + (opts.discret ? ' discret' : '') + (opts.haut ? ' haut' : '');
+    b.innerHTML = '<span>Mode démo</span>' + (opts.simuler ? '<button type="button" data-a="sim">Simuler une arrivée</button>' : '') +
+      (opts.appeler ? '<button type="button" data-a="appel">Simuler un appel à quai</button>' : '') +
+      '<button type="button" class="sec" data-a="reset">Réinitialiser</button>';
+    b.addEventListener('click', (e) => {
+      const a = e.target.closest('button'); if (!a) return;
+      if (a.dataset.a === 'sim') demo.simulerArrivee(); else if (a.dataset.a === 'appel') demo.simulerAppel(); else demo.reinitialiser();
+      if (opts.onChange) opts.onChange();
+    });
+    document.body.appendChild(b);
+  }
+
+  window.ACN = {
+    CFG, STATUT, ORDRE, store, maintenant, fmtHeure, fmtDate, minutesEntre, minutesDepuis, duree, partiesLocales, equipeDe,
+    etat, celluleDe, tousLesQuais, typologie, quaisPris, transition, normaliserNom, normaliserEntreprise,
+    normaliserPlaque, normaliserCommande, fileAttente, CLE_DEMO,
+    icone, ICONE_ETAT, picto, PICTOS_CONSIGNES, drapeau, esc, tpl, API, bandeauDemo
+  };
+})();

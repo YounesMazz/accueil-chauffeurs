@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indicateurs — accueil chauffeurs</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+  .viz-root {
+    --surface-1: #FFFFFF;
+    --grille: #E6EBE7;
+    --axe: #75847B;
+    --equipe-1: #E3A008;  /* Matin */
+    --equipe-2: #23864F;  /* Après-midi */
+    --equipe-3: #2D4E9E;  /* Nuit */
+    --attente: #D97706;
+    --occupation: #1F5FAE;
+    --barre: #145A3B;
+  }
+  body { background: var(--papier); }
+  .tete { background: var(--vert-tableau); color: #fff; padding: 12px 18px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .panneau { display: flex; align-items: center; gap: 12px; padding: 7px 16px 7px 8px; border: 2px solid rgba(255,255,255,.9); border-radius: 9px; background: var(--vert-panneau); }
+  .panneau .marque { width: 38px; height: 38px; border-radius: 7px; background: var(--jaune); color: var(--jaune-encre); display: grid; place-items: center; }
+  .panneau .marque .ico { width: 24px; height: 24px; }
+  .panneau h1 { margin: 0; font-family: var(--f-titre); font-weight: 600; font-size: 23px; line-height: 1.05; }
+  .panneau p { margin: 0; font-size: 13px; opacity: .8; }
+  .nav { margin-left: auto; display: flex; gap: 8px; }
+  .ibtn { height: 40px; padding: 0 12px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.3); background: transparent; color: #fff; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; text-decoration: none; }
+  .ibtn:hover { background: rgba(255,255,255,.1); }
+  .ibtn .ico { width: 20px; height: 20px; }
+
+  main { padding: 18px; max-width: 1600px; margin: 0 auto; }
+
+  /* Filtres : une seule ligne au-dessus de tout */
+  .filtres { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .seg { display: inline-flex; background: var(--surface); border: 1px solid var(--ligne); border-radius: 9px; padding: 3px; }
+  .seg button { border: 0; background: transparent; padding: 7px 12px; border-radius: 6px; font-weight: 600; font-size: 14px; color: var(--texte-2); }
+  .seg button[aria-pressed="true"] { background: var(--vert-panneau); color: #fff; }
+  .filtres label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--texte-2); }
+  .filtres input, .filtres select { height: 38px; border-radius: 8px; border: 1px solid var(--ligne-forte); background: #fff; padding: 0 10px; font-size: 14px; }
+  .filtres .export { margin-left: auto; display: flex; gap: 8px; }
+  .btn { height: 38px; border-radius: 8px; border: 0; padding: 0 14px; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }
+  .btn .ico { width: 18px; height: 18px; }
+  .btn-sec { background: #fff; color: var(--texte); box-shadow: inset 0 0 0 1px var(--ligne-forte); }
+  .btn-sec:hover { background: var(--papier); }
+
+  /* Chiffres clés */
+  .cles { display: grid; grid-template-columns: minmax(280px, 1.15fr) 2.85fr; gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 980px) { .cles { grid-template-columns: 1fr; } }
+  .phare { background: var(--vert-tableau); color: #fff; border-radius: var(--r-m); padding: 18px 20px; display: grid; align-content: space-between; gap: 14px; }
+  .phare .lib { font-size: 15px; font-weight: 600; color: rgba(255,255,255,.8); }
+  .phare .val { font-size: 64px; font-weight: 600; line-height: 1; }
+  .phare .val small { font-size: 28px; margin-left: 2px; }
+  .jauge { height: 10px; border-radius: 5px; background: rgba(255,255,255,.18); overflow: hidden; }
+  .jauge i { display: block; height: 100%; background: var(--jaune); border-radius: 5px; }
+  .phare p { margin: 0; font-size: 14px; color: rgba(255,255,255,.75); }
+  .tuiles { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border: 1px solid var(--ligne); border-radius: var(--r-m); }
+  @media (max-width: 760px) { .tuiles { grid-template-columns: repeat(2, 1fr); } }
+  .tuile { padding: 16px 18px; border-left: 1px solid var(--ligne); display: flex; flex-direction: column; justify-content: center; }
+  .tuile:first-child { border-left: 0; }
+  .tuile .lib { font-size: 14px; font-weight: 600; color: var(--texte-2); }
+  .tuile .val { font-size: 38px; font-weight: 600; line-height: 1.1; margin-top: 6px; }
+  .tuile .val small { font-size: 17px; font-weight: 500; color: var(--texte-2); margin-left: 3px; }
+  .tuile .sous { font-size: 13.5px; color: var(--texte-3); margin-top: 4px; }
+
+  /* Panneaux de graphiques */
+  .graphes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 1100px) { .graphes { grid-template-columns: 1fr; } }
+  .pan { background: var(--surface); border: 1px solid var(--ligne); border-radius: var(--r-m); padding: 16px 18px 14px; min-width: 0; position: relative; }
+  .pan.large { grid-column: 1 / -1; }
+  .pan h2 { margin: 0; font-family: var(--f-titre); font-weight: 600; font-size: 22px; color: var(--vert-encre); }
+  .pan .sous-titre { margin: 2px 0 10px; font-size: 13.5px; color: var(--texte-2); }
+  .legende { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--texte-2); font-weight: 500; margin: 0 0 8px; }
+  .legende span { display: inline-flex; align-items: center; gap: 6px; }
+  .legende i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .legende i.ligne { height: 2px; width: 16px; border-radius: 1px; }
+  .chart { width: 100%; position: relative; }
+  .chart svg { width: 100%; height: auto; overflow: visible; }
+  .chart text { font-family: var(--f-texte); fill: var(--texte-2); font-size: 12px; }
+  .chart .val { fill: var(--texte); font-weight: 600; }
+  .chart .hit { fill: transparent; cursor: default; }
+  .chart .hit:hover + .marque, .chart .hit:focus + .marque { opacity: .8; }
+  .chart .hit:focus { outline: none; }
+  .segbar { display: flex; gap: 2px; height: 28px; margin: 4px 0 14px; }
+  .segbar div { border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; min-width: 0; }
+  .segbar div.clair { color: var(--jaune-encre); }
+
+  .bulle { position: fixed; z-index: 50; pointer-events: none; background: #fff; border: 1px solid var(--ligne); border-radius: 8px; box-shadow: 0 6px 20px rgba(15,43,30,.15); padding: 8px 10px; font-size: 13px; min-width: 150px; }
+  .bulle .t { font-weight: 600; color: var(--texte-2); margin-bottom: 4px; }
+  .bulle .r { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .bulle .r span { display: inline-flex; align-items: center; gap: 6px; color: var(--texte-2); }
+  .bulle .r i { width: 12px; height: 2px; display: inline-block; }
+  .bulle .r b { font-variant-numeric: tabular-nums; color: var(--texte); }
+
+  .detail { margin-top: 14px; }
+
+  /* Causes des attentes longues (Pareto) */
+  .pareto { display: grid; gap: 9px; margin-top: 4px; }
+  .p-ligne { display: grid; grid-template-columns: minmax(130px, 1.1fr) minmax(0, 2fr) 76px 92px; gap: 12px; align-items: center; font-size: 14px; }
+  .p-lib { font-weight: 600; }
+  .p-barre { height: 14px; border-radius: 4px; background: var(--grille); overflow: hidden; }
+  .p-barre i { display: block; height: 100%; background: var(--barre); border-radius: 0 4px 4px 0; }
+  .p-ligne.nr .p-lib { color: var(--texte-2); font-weight: 500; }
+  .p-ligne.nr .p-barre i { background: #9AA59D; }
+  .p-val { text-align: right; font-variant-numeric: tabular-nums; color: var(--texte-2); }
+  .p-val b { color: var(--texte); margin-right: 4px; }
+  .p-cum { text-align: right; font-size: 12.5px; color: var(--texte-3); font-variant-numeric: tabular-nums; }
+  .p-note, .vide-mini { margin: 12px 0 0; font-size: 13.5px; color: var(--texte-2); }
+
+  /* Performance par transporteur */
+  .t-wrap { overflow: auto; max-height: 420px; }
+  .t-barre { display: inline-block; width: 46px; height: 8px; border-radius: 4px; background: var(--grille); vertical-align: middle; margin-left: 8px; overflow: hidden; }
+  .t-barre i { display: block; height: 100%; background: var(--attente); border-radius: 0 4px 4px 0; }
+  td.alerte { color: var(--rouge); font-weight: 700; }
+  .tableau-wrap { overflow: auto; max-height: 520px; border: 1px solid var(--ligne); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { position: sticky; top: 0; background: #F6F8F6; text-align: left; font-weight: 600; color: var(--texte-2); padding: 9px 12px; border-bottom: 1px solid var(--ligne); white-space: nowrap; }
+  td { padding: 7px 12px; border-bottom: 1px solid #EDF1EE; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.n, th.n { text-align: right; }
+  td.depasse { color: var(--rouge); font-weight: 700; }
+  .plus { margin-top: 10px; }
+  .chargement { opacity: .45; transition: opacity .2s; }
+  .vide { padding: 40px; text-align: center; color: var(--texte-2); }
+</style>
+</head>
+<body class="viz-root">
+<header class="tete">
+  <div class="panneau"><div class="marque" id="marque"></div><div><h1>Indicateurs de l'accueil chauffeurs</h1><p id="site"></p></div></div>
+  <nav class="nav">
+    <a class="ibtn" href="pilotage.html" id="l-pil"></a>
+    <a class="ibtn" href="ecran.html" target="_blank" rel="noopener" id="l-ecran"></a>
+  </nav>
+</header>
+<main id="main">
+  <div class="filtres">
+    <div class="seg" id="periodes" role="group" aria-label="Période">
+      <button type="button" data-p="0">Aujourd'hui</button>
+      <button type="button" data-p="7">7 derniers jours</button>
+      <button type="button" data-p="30">30 derniers jours</button>
+      <button type="button" data-p="mois">Ce mois-ci</button>
+    </div>
+    <label>Du <input type="date" id="du"></label>
+    <label>au <input type="date" id="au"></label>
+    <label>Visiteurs <select id="typo"><option value="">Tous</option></select></label>
+    <div class="export">
+      <button type="button" class="btn btn-sec" id="x-csv"></button>
+      <button type="button" class="btn btn-sec" id="x-xlsx"></button>
+    </div>
+  </div>
+  <div id="contenu"></div>
+</main>
+<div class="bulle" id="bulle" hidden></div>
+
+<script src="config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  'use strict';
+  const A = window.ACN;
+  const { CFG, API, icone, esc, partiesLocales, equipeDe, minutesEntre, fmtHeure, fmtDate, duree, celluleDe } = A;
+  const $ = (id) => document.getElementById(id);
+  $('marque').innerHTML = icone('chart');
+  $('site').textContent = CFG.SITE_NOM;
+  $('l-pil').innerHTML = icone('tower') + '<span>Tour de contrôle</span>';
+  $('l-ecran').innerHTML = icone('screen') + '<span>Écran accueil</span>';
+  $('x-csv').innerHTML = icone('download') + 'CSV';
+  $('x-xlsx').innerHTML = icone('download') + 'Excel';
+  CFG.TYPOLOGIES.forEach(t => { const o = document.createElement('option'); o.value = t.libelle; o.textContent = t.libelle; $('typo').appendChild(o); });
+
+  const EQUIPES = CFG.EQUIPES.map(e => e.nom);
+  const COUL_EQ = ['var(--equipe-1)', 'var(--equipe-2)', 'var(--equipe-3)'];
+  const SEUIL = CFG.SEUIL_ATTENTE_MIN;
+  const LIB_STATUT = { 'EN ATTENTE': 'En attente', 'A QUAI': 'À quai', 'OPERATION TERMINEE': 'Opération terminée' };
+
+  let tout = [], plusAncien = null, filtre = [], debut, fin, toutesLignes = false;
+
+  /* ---------- Dates (jours au format AAAA-MM-JJ, fuseau du site) ---------- */
+  const auj = () => partiesLocales(new Date().toISOString()).jour;
+  function decaler(jour, n) { const d = new Date(jour + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function joursEntre(a, b) { const r = []; for (let j = a; j <= b; j = decaler(j, 1)) r.push(j); return r; }
+  const jourCourt = (j) => j.slice(8, 10) + '/' + j.slice(5, 7);
+
+  function choisirPeriode(p) {
+    const a = auj();
+    if (p === 'mois') { debut = a.slice(0, 8) + '01'; fin = a; }
+    else { debut = decaler(a, -(Number(p) ? Number(p) - 1 : 0)); fin = a; }
+    $('du').value = debut; $('au').value = fin;
+    document.querySelectorAll('#periodes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === String(p))));
+    charger();
+  }
+
+  /* ---------- Chargement : pages de 200 lignes jusqu'à couvrir la période ---------- */
+  async function charger() {
+    $('contenu').classList.add('chargement');
+    try {
+      if (!plusAncien || plusAncien > debut) {
+        tout = []; let page = 1, suivant = true;
+        while (suivant && page <= 80) {
+          const r = await API.historique(page++);
+          tout = tout.concat(r.rows); suivant = r.suivant;
+          const dernier = r.rows[r.rows.length - 1];
+          if (dernier && partiesLocales(dernier.horodatage_arrivee).jour < debut) break;
+        }
+        plusAncien = suivant ? (tout.length ? partiesLocales(tout[tout.length - 1].horodatage_arrivee).jour : debut) : '0000-00-00';
+      }
+      calculer();
+    } catch (e) {
+      if (e.status === 401) { $('contenu').innerHTML = '<p class="vide">Code d\'accès requis : ouvrez d\'abord la <a href="pilotage.html">tour de contrôle</a> pour le saisir.</p>'; }
+      else $('contenu').innerHTML = '<p class="vide">Impossible de charger les données (' + esc(e.message) + '). Vérifiez la connexion puis rechargez la page.</p>';
+    }
+    $('contenu').classList.remove('chargement');
+  }
+
+  function calculer() {
+    const typo = $('typo').value;
+    filtre = tout.filter(r => r.horodatage_arrivee).map(r => Object.assign({}, r, { _jour: partiesLocales(r.horodatage_arrivee).jour, _heure: partiesLocales(r.horodatage_arrivee).heure, _eq: equipeDe(r.horodatage_arrivee) }))
+      .filter(r => r._jour >= debut && r._jour <= fin && (!typo || r.typologie === typo))
+      .sort((a, b) => new Date(b.horodatage_arrivee) - new Date(a.horodatage_arrivee));
+    rendre();
+  }
+
+  /* ---------- Rendu ---------- */
+  const moyenne = (t) => t.length ? t.reduce((s, x) => s + x, 0) / t.length : null;
+  const mediane = (t) => { if (!t.length) return null; const s = t.slice().sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const fmt1 = (x) => x == null ? '–' : Math.round(x).toLocaleString('fr-FR');
+  const pct = (x) => x == null ? '–' : Math.round(x * 100);
+
+  function rendre() {
+    const c = $('contenu');
+    if (!filtre.length) { c.innerHTML = '<p class="vide">Aucune arrivée sur cette période.</p>'; return; }
+    const jours = joursEntre(debut, fin);
+    const attentes = filtre.filter(r => r.horodatage_mise_a_quai).map(r => minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai));
+    const occs = filtre.filter(r => r.horodatage_mise_a_quai && r.horodatage_sortie).map(r => minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie));
+    const fluide = attentes.length ? attentes.filter(x => x < SEUIL).length / attentes.length : null;
+    const parEq = EQUIPES.map(e => filtre.filter(r => r._eq === e).length);
+    const nuit = filtre.length ? parEq[2] / filtre.length : null;
+
+    c.innerHTML =
+      '<section class="cles">' +
+        '<div class="phare"><div class="lib">Taux de fluidité : camions mis à quai en moins de ' + SEUIL + ' min</div>' +
+        '<div class="val">' + pct(fluide) + '<small>%</small></div>' +
+        '<div class="jauge"><i style="width:' + (fluide == null ? 0 : fluide * 100) + '%"></i></div>' +
+        '<p>' + attentes.filter(x => x < SEUIL).length + ' sur ' + attentes.length + ' mises à quai de la période</p></div>' +
+        '<div class="tuiles">' +
+          tuile('Arrivées', filtre.length.toLocaleString('fr-FR'), '', (filtre.length / jours.length).toFixed(1).replace('.', ',') + ' par jour en moyenne') +
+          tuile('Attente parking moyenne', fmt1(moyenne(attentes)), 'min', 'Médiane ' + fmt1(mediane(attentes)) + ' min') +
+          tuile('Occupation quai moyenne', fmt1(moyenne(occs)), 'min', 'Médiane ' + fmt1(mediane(occs)) + ' min') +
+          tuile('Part du flux de nuit', pct(nuit), '%', parEq[2] + ' arrivées entre ' + CFG.EQUIPES[2].debut + ' h et ' + CFG.EQUIPES[2].fin + ' h') +
+        '</div></section>' +
+      '<section class="graphes">' +
+        pan('large', 'Arrivées par jour et par équipe', 'Nombre de visites enregistrées, réparties selon l\'heure d\'arrivée', legendeEq(), 'g-jours') +
+        pan('', 'Arrivées par heure', 'Total de la période, par tranche horaire', legendeEq() + segbar(parEq), 'g-heures') +
+        pan('', 'Quais les plus utilisés', 'Nombre de mises à quai par quai', '', 'g-quais') +
+        pan('large', 'Attente parking et occupation quai par jour', 'Moyennes journalières en minutes. Ligne rouge : seuil d\'attente de ' + SEUIL + ' min',
+          '<div class="legende"><span><i class="ligne" style="background:var(--attente)"></i>Attente parking</span><span><i class="ligne" style="background:var(--occupation)"></i>Occupation quai</span></div>', 'g-temps') +
+        pan('', 'Causes des attentes de plus de ' + SEUIL + ' min', 'Motif choisi par l\'exploitation à la mise à quai, du plus fréquent au plus rare', '', 'g-causes') +
+        pan('', 'Performance par transporteur', 'Visites mises à quai sur la période, triées par nombre de passages', '', 'g-transporteurs') +
+      '</section>' +
+      '<section class="pan detail"><h2>Détail des visites</h2><p class="sous-titre">' + filtre.length + ' visites, de la plus récente à la plus ancienne</p><div class="tableau-wrap" id="detail"></div></section>';
+
+    dessiner();
+    rendreDetail();
+  }
+  const tuile = (lib, val, unite, sous) => '<div class="tuile"><div class="lib">' + lib + '</div><div class="val">' + val + (unite ? '<small>' + unite + '</small>' : '') + '</div><div class="sous">' + sous + '</div></div>';
+  const pan = (cls, titre, sous, extra, id) => '<div class="pan ' + cls + '"><h2>' + titre + '</h2><p class="sous-titre">' + sous + '</p>' + extra + '<div class="chart" id="' + id + '"></div></div>';
+  const legendeEq = () => '<div class="legende">' + CFG.EQUIPES.map((e, i) => '<span><i style="background:' + COUL_EQ[i] + '"></i>' + esc(e.nom) + ' (' + e.debut + ' h – ' + e.fin + ' h)</span>').join('') + '</div>';
+  function segbar(parEq) {
+    const tot = parEq.reduce((s, x) => s + x, 0) || 1;
+    return '<div class="segbar" role="img" aria-label="' + EQUIPES.map((e, i) => e + ' ' + Math.round(parEq[i] / tot * 100) + ' %').join(', ') + '">' +
+      parEq.map((n, i) => n ? '<div class="' + (i === 0 ? 'clair' : '') + '" style="flex:' + n + ';background:' + COUL_EQ[i] + '" title="' + esc(EQUIPES[i]) + ' : ' + n + ' arrivées">' + (n / tot > .09 ? Math.round(n / tot * 100) + ' %' : '') + '</div>' : '').join('') + '</div>';
+  }
+
+  /* ---------- Graphiques SVG ---------- */
+  function echelle(max) {
+    if (max <= 0) return { max: 1, pas: 1 };
+    const brut = max / 4, p10 = Math.pow(10, Math.floor(Math.log10(brut)));
+    const pas = [1, 2, 2.5, 5, 10].map(k => k * p10).find(k => k >= brut);
+    return { max: Math.ceil(max / pas) * pas, pas };
+  }
+  // Barre verticale : arrondi 4 px en haut, carrée à la base
+  function barre(x, y, w, h, coul, arrondi) {
+    if (h <= 0) return '';
+    const r = arrondi ? Math.min(4, h, w / 2) : 0;
+    return '<path class="marque" fill="' + coul + '" d="M' + x + ',' + (y + h) + 'V' + (y + r) + (r ? 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y : '') + 'H' + (x + w - r) + (r ? 'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) : '') + 'V' + (y + h) + 'Z"/>';
+  }
+  function axeY(W, H, g, e) {
+    let s = '';
+    for (let v = 0; v <= e.max + 1e-9; v += e.pas) {
+      const y = g.t + H - v / e.max * H;
+      s += '<line x1="' + g.l + '" x2="' + (W - g.r) + '" y1="' + y + '" y2="' + y + '" stroke="var(--grille)" stroke-width="1"/>' +
+        '<text x="' + (g.l - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + Math.round(v).toLocaleString('fr-FR') + '</text>';
+    }
+    return s;
+  }
+
+  function colonnesEmpilees() {
+    const el = $('g-jours'), W = el.clientWidth, Hc = 240, g = { l: 40, r: 10, t: 10, b: 26 }, H = Hc - g.t - g.b;
+    const jours = joursEntre(debut, fin);
+    const data = jours.map(j => EQUIPES.map(e => filtre.filter(r => r._jour === j && r._eq === e).length));
+    const e = echelle(Math.max(...data.map(d => d.reduce((s, x) => s + x, 0))));
+    const bande = (W - g.l - g.r) / jours.length, bw = Math.max(3, Math.min(24, bande * .62));
+    let s = axeY(W, H, g, e), hits = '';
+    const pasLib = Math.ceil(jours.length / Math.max(1, Math.floor((W - g.l) / 46)));
+    jours.forEach((j, i) => {
+      const x = g.l + i * bande + (bande - bw) / 2;
+      let y = g.t + H; const pile = data[i]; const dernier = pile.map((n, k) => n ? k : -1).filter(k => k >= 0).pop();
+      pile.forEach((n, k) => {
+        if (!n) return;
+        const h = n / e.max * H;
+        s += barre(x, y - h, bw, h - (k === dernier ? 0 : 2), COUL_EQ[k], k === dernier);
+        y -= h;
+      });
+      const tot = pile.reduce((a, b) => a + b, 0);
+      if (jours.length <= 16 && tot) s += '<text class="val" x="' + (x + bw / 2) + '" y="' + (y - 5) + '" text-anchor="middle">' + tot + '</text>';
+      if (i % pasLib === 0) s += '<text x="' + (x + bw / 2) + '" y="' + (Hc - 8) + '" text-anchor="middle">' + jourCourt(j) + '</text>';
+      hits += '<rect class="hit" tabindex="0" x="' + (g.l + i * bande) + '" y="' + g.t + '" width="' + bande + '" height="' + H + '" data-t="' + fmtDate(j + 'T12:00:00Z', { weekday: 'long', day: 'numeric', month: 'long' }) + '" data-v="' + pile.join(',') + '"/>';
+    });
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + Hc + '" role="img" aria-label="Arrivées par jour et par équipe">' + s + '<g class="hits">' + hits + '</g></svg>';
+    survol(el, (h) => [h.dataset.t, EQUIPES.map((n, k) => [n, h.dataset.v.split(',')[k], COUL_EQ[k]]).concat([['Total', h.dataset.v.split(',').reduce((a, b) => a + Number(b), 0)]])]);
+  }
+
+  function colonnesHeures() {
+    const el = $('g-heures'), W = el.clientWidth, Hc = 220, g = { l: 36, r: 6, t: 10, b: 24 }, H = Hc - g.t - g.b;
+    const data = Array.from({ length: 24 }, (_, h) => filtre.filter(r => r._heure === h).length);
+    const e = echelle(Math.max(...data));
+    const bande = (W - g.l - g.r) / 24, bw = Math.min(24, bande - 2);
+    let s = axeY(W, H, g, e), hits = '';
+    const nbJours = joursEntre(debut, fin).length;
+    data.forEach((n, h) => {
+      const x = g.l + h * bande + (bande - bw) / 2, hh = n / e.max * H;
+      const k = indexEquipeHeure(h);
+      s += barre(x, g.t + H - hh, bw, hh, COUL_EQ[k], true);
+      if (h % 3 === 0) s += '<text x="' + (x + bw / 2) + '" y="' + (Hc - 7) + '" text-anchor="middle">' + h + ' h</text>';
+      hits += '<rect class="hit" tabindex="0" x="' + (g.l + h * bande) + '" y="' + g.t + '" width="' + bande + '" height="' + H + '" data-t="' + h + ' h – ' + (h + 1) + ' h (' + EQUIPES[k] + ')" data-v="' + n + '" data-m="' + (n / nbJours).toFixed(1).replace('.', ',') + '"/>';
+    });
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + Hc + '" role="img" aria-label="Arrivées par heure">' + s + '<g>' + hits + '</g></svg>';
+    survol(el, (h) => [h.dataset.t, [['Arrivées', h.dataset.v], ['Moyenne par jour', h.dataset.m]]]);
+  }
+  function indexEquipeHeure(h) {
+    return CFG.EQUIPES.findIndex(e => e.debut < e.fin ? (h >= e.debut && h < e.fin) : (h >= e.debut || h < e.fin));
+  }
+
+  function barresQuais() {
+    const el = $('g-quais'), W = el.clientWidth;
+    const comptes = A.tousLesQuais().map(q => [q, filtre.filter(r => Number(r.quai) === q && r.horodatage_mise_a_quai).length]).sort((a, b) => b[1] - a[1]);
+    const max = Math.max(1, ...comptes.map(c => c[1]));
+    const lh = 24, g = { l: 92, r: 44 }, Hc = comptes.length * lh + 6, bw = 14;
+    let s = '', hits = '';
+    comptes.forEach(([q, n], i) => {
+      const y = 3 + i * lh, w = n / max * (W - g.l - g.r);
+      s += '<text x="0" y="' + (y + 15) + '" class="val">Quai ' + q + '</text><text x="50" y="' + (y + 15) + '">' + esc(celluleDe(q)) + '</text>';
+      if (w > 0) { const r = Math.min(4, w); s += '<path class="marque" fill="var(--barre)" d="M' + g.l + ',' + (y + 5) + 'H' + (g.l + w - r) + 'Q' + (g.l + w) + ',' + (y + 5) + ' ' + (g.l + w) + ',' + (y + 5 + r) + 'V' + (y + 5 + bw - r) + 'Q' + (g.l + w) + ',' + (y + 5 + bw) + ' ' + (g.l + w - r) + ',' + (y + 5 + bw) + 'H' + g.l + 'Z"/>'; }
+      s += '<text class="val" x="' + (g.l + w + 6) + '" y="' + (y + 16) + '">' + n + '</text>';
+      hits += '<rect class="hit" tabindex="0" x="0" y="' + y + '" width="' + W + '" height="' + lh + '" data-t="Quai ' + q + ' (cellule ' + esc(celluleDe(q)) + ')" data-v="' + n + '"/>';
+    });
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + Hc + '" role="img" aria-label="Mises à quai par quai">' + s + '<g>' + hits + '</g></svg>';
+    survol(el, (h) => [h.dataset.t, [['Mises à quai', h.dataset.v]]]);
+  }
+
+  function lignesTemps() {
+    const el = $('g-temps'), W = el.clientWidth, Hc = 250, g = { l: 40, r: 120, t: 14, b: 26 }, H = Hc - g.t - g.b;
+    const jours = joursEntre(debut, fin);
+    const att = jours.map(j => moyenne(filtre.filter(r => r._jour === j && r.horodatage_mise_a_quai).map(r => minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai))));
+    const occ = jours.map(j => moyenne(filtre.filter(r => r._jour === j && r.horodatage_sortie && r.horodatage_mise_a_quai).map(r => minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie))));
+    const e = echelle(Math.max(SEUIL, ...att.filter(x => x != null), ...occ.filter(x => x != null)));
+    const pasX = jours.length > 1 ? (W - g.l - g.r) / (jours.length - 1) : 0;
+    const X = (i) => g.l + (jours.length > 1 ? i * pasX : (W - g.l - g.r) / 2), Y = (v) => g.t + H - v / e.max * H;
+    let s = axeY(W, H, g, e);
+    s += '<line x1="' + g.l + '" x2="' + (W - g.r) + '" y1="' + Y(SEUIL) + '" y2="' + Y(SEUIL) + '" stroke="var(--rouge)" stroke-width="1"/><text x="' + (W - g.r + 6) + '" y="' + (Y(SEUIL) + 4) + '" style="fill:var(--rouge)">Seuil ' + SEUIL + ' min</text>';
+    const trace = (serie, coul, nom) => {
+      let d = '', pts = '', dernier = null;
+      serie.forEach((v, i) => { if (v == null) return; d += (d && serie[i - 1] != null ? 'L' : 'M') + X(i) + ',' + Y(v); dernier = [i, v]; if (jours.length <= 31) pts += '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="3.5" fill="' + coul + '" stroke="#fff" stroke-width="2"/>'; });
+      return '<path d="' + d + '" fill="none" stroke="' + coul + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' + pts +
+        (dernier ? '<circle cx="' + X(dernier[0]) + '" cy="' + Y(dernier[1]) + '" r="4.5" fill="' + coul + '" stroke="#fff" stroke-width="2"/>' : '');
+    };
+    s += trace(occ, 'var(--occupation)') + trace(att, 'var(--attente)');
+    // Étiquettes de fin de ligne, écartées si elles se chevauchent
+    const fins = [[att, 'Attente'], [occ, 'Occupation']].map(([serie, nom]) => { for (let i = serie.length - 1; i >= 0; i--) if (serie[i] != null) return { nom, v: serie[i], y: Y(serie[i]) }; return null; }).filter(Boolean);
+    if (fins.length === 2 && Math.abs(fins[0].y - fins[1].y) < 30) { const m = (fins[0].y + fins[1].y) / 2, haut = fins[0].y < fins[1].y ? 0 : 1; fins[haut].y = m - 15; fins[1 - haut].y = m + 15; }
+    fins.forEach(f => { s += '<text class="val" x="' + (W - g.r + 10) + '" y="' + (f.y + 4) + '">' + Math.round(f.v) + ' min</text><text x="' + (W - g.r + 52) + '" y="' + (f.y + 4) + '">' + f.nom + '</text>'; });
+    const pasLib = Math.ceil(jours.length / Math.max(1, Math.floor((W - g.l - g.r) / 46)));
+    jours.forEach((j, i) => { if (i % pasLib === 0) s += '<text x="' + X(i) + '" y="' + (Hc - 8) + '" text-anchor="middle">' + jourCourt(j) + '</text>'; });
+    s += '<line id="viseur" y1="' + g.t + '" y2="' + (g.t + H) + '" stroke="var(--axe)" stroke-width="1" visibility="hidden"/>';
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + Hc + '" role="img" aria-label="Attente et occupation moyennes par jour">' + s + '<rect class="hit" x="' + g.l + '" y="' + g.t + '" width="' + (W - g.l - g.r) + '" height="' + H + '"/></svg>';
+    const svg = el.querySelector('svg'), viseur = el.querySelector('#viseur'), zone = el.querySelector('.hit');
+    zone.addEventListener('pointermove', (ev) => {
+      const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width;
+      const i = Math.max(0, Math.min(jours.length - 1, Math.round((x - g.l) / (pasX || 1))));
+      viseur.setAttribute('x1', X(i)); viseur.setAttribute('x2', X(i)); viseur.setAttribute('visibility', 'visible');
+      bulle(ev.clientX, ev.clientY, fmtDate(jours[i] + 'T12:00:00Z', { weekday: 'long', day: 'numeric', month: 'long' }),
+        [['Attente parking', att[i] == null ? '–' : Math.round(att[i]) + ' min', 'var(--attente)'], ['Occupation quai', occ[i] == null ? '–' : Math.round(occ[i]) + ' min', 'var(--occupation)']]);
+    });
+    zone.addEventListener('pointerleave', () => { viseur.setAttribute('visibility', 'hidden'); $('bulle').hidden = true; });
+  }
+
+  function dessiner() { colonnesEmpilees(); colonnesHeures(); barresQuais(); lignesTemps(); causes(); transporteurs(); }
+
+  /* Pareto des causes d'attente : barres HTML triées, avec part et cumul */
+  function causes() {
+    const el = $('g-causes');
+    const mises = filtre.filter(r => r.horodatage_mise_a_quai);
+    const longues = mises.filter(r => minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai) > SEUIL);
+    if (!longues.length) { el.innerHTML = '<p class="vide-mini">Aucune attente de plus de ' + SEUIL + ' min sur la période.</p>'; return; }
+    const NR = 'Non renseigné', comptes = new Map();
+    longues.forEach(r => { const k = r.motif_attente || NR; comptes.set(k, (comptes.get(k) || 0) + 1); });
+    const liste = Array.from(comptes).sort((a, b) => (a[0] === NR) - (b[0] === NR) || b[1] - a[1]);
+    const max = Math.max(...liste.map(x => x[1])); let cumul = 0;
+    el.innerHTML = '<div class="pareto" role="list">' + liste.map(([m, n]) => {
+      cumul += n;
+      return '<div class="p-ligne' + (m === NR ? ' nr' : '') + '" role="listitem"><span class="p-lib">' + esc(m) + '</span>' +
+        '<span class="p-barre"><i style="width:' + (n / max * 100).toFixed(1) + '%"></i></span>' +
+        '<span class="p-val"><b>' + n + '</b>' + Math.round(n / longues.length * 100) + ' %</span>' +
+        '<span class="p-cum">' + Math.round(cumul / longues.length * 100) + ' % cumulé</span></div>';
+    }).join('') + '</div><p class="p-note">' + longues.length + ' attentes de plus de ' + SEUIL + ' min sur ' + mises.length + ' mises à quai (' + Math.round(longues.length / mises.length * 100) + ' %).</p>';
+  }
+
+  /* Classement des transporteurs */
+  function transporteurs() {
+    const el = $('g-transporteurs'), m = new Map();
+    filtre.filter(r => r.horodatage_mise_a_quai).forEach(r => {
+      if (!m.has(r.entreprise)) m.set(r.entreprise, []);
+      m.get(r.entreprise).push(r);
+    });
+    if (!m.size) { el.innerHTML = '<p class="vide-mini">Aucune mise à quai sur la période.</p>'; return; }
+    const lignes = Array.from(m, ([ent, L]) => {
+      const att = L.map(r => minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai));
+      const occ = L.filter(r => r.horodatage_sortie).map(r => minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie));
+      return { ent, n: L.length, att: moyenne(att), occ: moyenne(occ), fluide: att.filter(x => x < SEUIL).length / att.length, longues: att.filter(x => x > SEUIL).length };
+    }).sort((a, b) => b.n - a.n || a.ent.localeCompare(b.ent));
+    const maxAtt = Math.max(...lignes.map(l => l.att || 0), 1);
+    el.innerHTML = '<div class="t-wrap"><table><thead><tr><th>Transporteur</th><th class="n">Passages</th><th class="n">Attente moy.</th><th class="n">Occupation moy.</th><th class="n">Fluidité</th><th class="n">&gt; ' + SEUIL + ' min</th></tr></thead><tbody>' +
+      lignes.map(l => '<tr><td>' + esc(l.ent) + '</td><td class="n">' + l.n + '</td>' +
+        '<td class="n' + (l.att > SEUIL ? ' alerte' : '') + '">' + fmt1(l.att) + ' min<span class="t-barre" aria-hidden="true"><i style="width:' + ((l.att || 0) / maxAtt * 100).toFixed(1) + '%"></i></span></td>' +
+        '<td class="n">' + fmt1(l.occ) + ' min</td><td class="n">' + pct(l.fluide) + ' %</td><td class="n">' + l.longues + '</td></tr>').join('') +
+      '</tbody></table></div>';
+  }
+
+  /* ---------- Info-bulles ---------- */
+  function bulle(x, y, titre, lignes) {
+    const b = $('bulle');
+    b.innerHTML = '';
+    const t = document.createElement('div'); t.className = 't'; t.textContent = titre; b.appendChild(t);
+    lignes.forEach(([nom, val, coul]) => {
+      const r = document.createElement('div'); r.className = 'r';
+      const sp = document.createElement('span'); if (coul) { const i = document.createElement('i'); i.style.background = coul; sp.appendChild(i); }
+      sp.appendChild(document.createTextNode(nom)); const v = document.createElement('b'); v.textContent = val;
+      r.appendChild(sp); r.appendChild(v); b.appendChild(r);
+    });
+    b.hidden = false;
+    const w = b.offsetWidth, h = b.offsetHeight;
+    b.style.left = Math.min(window.innerWidth - w - 8, x + 14) + 'px';
+    b.style.top = Math.max(8, y - h - 12) + 'px';
+  }
+  function survol(el, contenu) {
+    el.querySelectorAll('.hit').forEach(h => {
+      const montrer = (ev) => { const c = contenu(h); const r = h.getBoundingClientRect(); bulle(ev.clientX || r.left + r.width / 2, ev.clientY || r.top, c[0], c[1]); };
+      h.addEventListener('pointermove', montrer); h.addEventListener('focus', montrer);
+      h.addEventListener('pointerleave', () => { $('bulle').hidden = true; }); h.addEventListener('blur', () => { $('bulle').hidden = true; });
+    });
+  }
+
+  /* ---------- Tableau détaillé et export ---------- */
+  function lignesExport() {
+    return filtre.map(r => {
+      const att = minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai), occ = minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie);
+      return {
+        'Date': fmtDate(r.horodatage_arrivee, { day: '2-digit', month: '2-digit', year: 'numeric' }), 'Heure arrivée': fmtHeure(r.horodatage_arrivee),
+        'Chauffeur': r.chauffeur, 'Entreprise': r.entreprise, 'Immatriculation': r.plaque || '', 'N° commande / RDV': r.commande || '',
+        'Typologie': r.typologie, 'Statut': LIB_STATUT[r.statut] || r.statut, 'Quai': r.quai || '',
+        'Cellule': r.quai ? celluleDe(r.quai) : '', 'Heure mise à quai': fmtHeure(r.horodatage_mise_a_quai), 'Heure sortie': fmtHeure(r.horodatage_sortie),
+        'Attente parking (min)': att == null ? '' : Math.round(att), "Motif d'attente": r.motif_attente || '', 'Occupation quai (min)': occ == null ? '' : Math.round(occ),
+        'Dernier rappel': fmtHeure(r.dernier_appel),
+        'Équipe': r._eq, 'Langue': r.langue || '', 'Canal': r.canal === 'borne' ? 'Tablette' : 'QR code', 'Consignes validées': r.consignes_ok ? 'Oui' : 'Non'
+      };
+    });
+  }
+  function rendreDetail() {
+    const L = lignesExport(), cols = Object.keys(L[0]);
+    const vis = toutesLignes ? L : L.slice(0, 150);
+    $('detail').innerHTML = '<table><thead><tr>' + cols.map(c => '<th' + (/\(min\)/.test(c) ? ' class="n"' : '') + '>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
+      vis.map(l => '<tr>' + cols.map(c => '<td' + (/\(min\)/.test(c) ? ' class="n' + (c.startsWith('Attente') && l[c] !== '' && l[c] > SEUIL ? ' depasse' : '') + '"' : '') + '>' + esc(l[c]) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+    if (L.length > vis.length) {
+      const b = document.createElement('button'); b.className = 'btn btn-sec plus'; b.type = 'button'; b.textContent = 'Afficher les ' + L.length + ' visites';
+      b.addEventListener('click', () => { toutesLignes = true; rendreDetail(); });
+      $('detail').after(b);
+    }
+  }
+  const nomFichier = (ext) => 'accueil-chauffeurs_' + CFG.SITE_CODE + '_' + debut + '_' + fin + '.' + ext;
+  function telecharger(blob, nom) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+  $('x-csv').addEventListener('click', () => {
+    const L = lignesExport(); if (!L.length) return;
+    const cols = Object.keys(L[0]), q = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+    const csv = '﻿' + [cols.map(q).join(';')].concat(L.map(l => cols.map(c => q(l[c])).join(';'))).join('\r\n');
+    telecharger(new Blob([csv], { type: 'text/csv;charset=utf-8' }), nomFichier('csv'));
+  });
+  $('x-xlsx').addEventListener('click', async () => {
+    const L = lignesExport(); if (!L.length) return;
+    if (!window.XLSX) {
+      $('x-xlsx').disabled = true;
+      await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); })
+        .catch(() => alert('Export Excel indisponible hors connexion : utilisez l\'export CSV.'));
+      $('x-xlsx').disabled = false;
+      if (!window.XLSX) return;
+    }
+    const ws = XLSX.utils.json_to_sheet(L), wb = XLSX.utils.book_new();
+    ws['!cols'] = Object.keys(L[0]).map(c => ({ wch: Math.max(10, c.length + 2) }));
+    XLSX.utils.book_append_sheet(wb, ws, 'Visites');
+    XLSX.writeFile(wb, nomFichier('xlsx'));
+  });
+
+  /* ---------- Événements ---------- */
+  document.querySelectorAll('#periodes button').forEach(b => b.addEventListener('click', () => choisirPeriode(b.dataset.p)));
+  const surDates = () => { if ($('du').value && $('au').value && $('du').value <= $('au').value) { debut = $('du').value; fin = $('au').value; document.querySelectorAll('#periodes button').forEach(b => b.setAttribute('aria-pressed', 'false')); toutesLignes = false; charger(); } };
+  $('du').addEventListener('change', surDates); $('au').addEventListener('change', surDates);
+  $('typo').addEventListener('change', () => { toutesLignes = false; calculer(); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (filtre.length) dessiner(); }, 150); });
+
+  choisirPeriode(7);
+  A.bandeauDemo({ onChange: () => { plusAncien = null; charger(); } });
+})();
+</script>
+</body>
+</html>
