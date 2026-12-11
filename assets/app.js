@@ -220,21 +220,23 @@
       });
       y += h + (ci < CFG.CELLULES.length - 1 ? GAP : 0);
     });
-    const yS = y + 12, hS = 46;
-    const salle = '<rect x="150" y="' + yS + '" width="' + (X_C2 - 150 - 8) + '" height="' + hS + '" rx="5" fill="#fff"/>' +
-      '<g transform="translate(160 ' + (yS + 11) + ') scale(1)" fill="none" stroke="#0F2B1E" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="6.5" r="3"/><path d="M6.5 21v-6a5.5 5.5 0 0 1 11 0v6"/></g>' +
-      '<text x="190" y="' + (yS + hS / 2 + 5) + '" font-size="14" font-weight="700" fill="#0F2B1E">' + esc(o.salle || "Salle d'attente") + '</text>';
-    const cour = '<rect x="' + X_C + '" y="6" width="' + (X_C2 - X_C) + '" height="' + (yS - 12) + '" rx="4" fill="#26302B"/>' +
-      '<path d="M' + ((X_C + X_C2) / 2) + ' 14V' + (yS - 14) + '" stroke="rgba(255,255,255,.25)" stroke-width="2" stroke-dasharray="8 8"/>';
+    // Salle d'attente sous la cellule HCB ; la route longe les quais et descend jusqu'en bas du plan
+    const yS = y + 12, hS = 46, XS1 = X_B, XS2 = X_D, yPorte = yS + hS / 2;
+    const nomSalle = o.salle || "Salle d'attente", fsSalle = nomSalle.length > 14 ? 12.5 : 14;
+    const H = yS + hS + (o.ici ? 26 : 8);
+    const salle = '<rect x="' + XS1 + '" y="' + yS + '" width="' + (XS2 - XS1) + '" height="' + hS + '" rx="5" fill="#fff"/>' +
+      '<g transform="translate(' + (XS1 + 10) + ' ' + (yS + 11) + ')" fill="none" stroke="#0F2B1E" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="6.5" r="3"/><path d="M6.5 21v-6a5.5 5.5 0 0 1 11 0v6"/></g>' +
+      '<text x="' + (XS1 + 38) + '" y="' + (yS + hS / 2 + 5) + '" font-size="' + fsSalle + '" font-weight="700" fill="#0F2B1E">' + esc(nomSalle) + '</text>';
+    const cour = '<rect x="' + X_C + '" y="6" width="' + (X_C2 - X_C) + '" height="' + (H - 12) + '" rx="4" fill="#26302B"/>' +
+      '<path d="M' + ((X_C + X_C2) / 2) + ' 14V' + (H - 14) + '" stroke="rgba(255,255,255,.25)" stroke-width="2" stroke-dasharray="8 8"/>';
     let route = '';
     if (o.route && yCible != null) {
       const xm = (X_C + X_C2) / 2 + 8;
-      route = '<path class="route" d="M' + (X_C2 - 20) + ' ' + yS + 'V' + (yS - 6) + 'H' + xm + 'V' + yCible + 'H' + (X_D2 + 9) + '" fill="none" stroke="#F7C600" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 12"/>' +
+      route = '<path class="route" d="M' + (XS2 + 4) + ' ' + yPorte + 'H' + xm + 'V' + yCible + 'H' + (X_D2 + 9) + '" fill="none" stroke="#F7C600" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 12"/>' +
         '<path d="M' + (X_D2 + 13) + ' ' + (yCible - 8) + 'L' + (X_D2 + 3) + ' ' + yCible + 'L' + (X_D2 + 13) + ' ' + (yCible + 8) + '" fill="none" stroke="#F7C600" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>' +
-        (o.ici ? '<g transform="translate(' + (X_C2 - 20) + ' ' + (yS + hS + 11) + ')"><circle r="6" fill="#C61F19" stroke="#fff" stroke-width="2.5"/></g>' +
-          '<text x="' + (X_C2 - 32) + '" y="' + (yS + hS + 15.5) + '" text-anchor="end" font-size="12.5" font-weight="700" fill="#fff">' + esc(o.ici) + '</text>' : '');
+        (o.ici ? '<circle cx="' + XS2 + '" cy="' + yPorte + '" r="6" fill="#C61F19" stroke="#fff" stroke-width="2.5"/>' +
+          '<text x="' + XS2 + '" y="' + (yS + hS + 16) + '" text-anchor="end" font-size="12.5" font-weight="700" fill="#fff">' + esc(o.ici) + '</text>' : '');
     }
-    const H = yS + hS + (o.ici ? 26 : 8);
     return '<svg class="plan-site" viewBox="0 0 ' + (X_C2 + 6) + ' ' + H + '" role="img" aria-label="' + esc((o.salle || "Salle d'attente") + (o.quai ? ' → ' + o.quai : '')) + '">' +
       '<g font-family="Barlow, \'Fira Sans Condensed\', sans-serif">' + cour + cellules + portes + salle + route + '</g></svg>';
   }
