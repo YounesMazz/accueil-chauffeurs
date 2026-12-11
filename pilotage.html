@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tour de contrôle des quais</title>
-<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/base.css?v=2.1">
 <style>
   body { background: var(--papier); min-height: 100vh; }
 
@@ -228,8 +228,8 @@
 <div id="toast-zone"></div>
 <div class="modale" id="modale" hidden role="dialog" aria-modal="true" aria-labelledby="m-titre"></div>
 
-<script src="config.js"></script>
-<script src="assets/app.js"></script>
+<script src="config.js?v=2.1"></script>
+<script src="assets/app.js?v=2.1"></script>
 <script>
 (function () {
   'use strict';
@@ -269,8 +269,13 @@
 
   /* ---------- Chargement ---------- */
   async function charger() {
+    let d;
+    try { d = await API.tableau(); }
+    catch (e) {
+      if (e.status === 401) return verrouiller();
+      return toast('Serveur injoignable' + (e.status ? ' (erreur ' + e.status + ')' : '') + ', nouvel essai dans quelques secondes.', null, true);
+    }
     try {
-      const d = await API.tableau();
       rows = d.rows;
       const ids = new Set(rows.map(r => r.id));
       if (connus) {
@@ -281,8 +286,9 @@
       connus = ids; charge = true;
       rendre();
     } catch (e) {
-      if (e.status === 401) return verrouiller();
-      toast('Connexion au serveur perdue, nouvel essai dans quelques secondes.', null, true);
+      console.error('Affichage', e);
+      const t = Number(store.get('acn_recharge') || 0);
+      if (Date.now() - t > 300000) { store.set('acn_recharge', String(Date.now())); toast('Nouvelle version détectée, rechargement de la page…'); setTimeout(() => location.reload(), 2500); }
     }
   }
 

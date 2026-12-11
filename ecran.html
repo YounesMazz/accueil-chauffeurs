@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Écran accueil chauffeurs</title>
-<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/base.css?v=2.1">
 <style>
   /* Écran passif 16:9 : tout est dimensionné en vh pour s'adapter à n'importe quelle TV. */
   html, body { height: 100%; overflow: hidden; }
@@ -145,11 +145,11 @@
 </div>
 <section class="test-voix" id="test-voix" hidden></section>
 
-<script src="config.js"></script>
-<script src="assets/i18n.js"></script>
-<script src="assets/qrcode.js"></script>
-<script src="assets/app.js"></script>
-<script src="assets/voix.js"></script>
+<script src="config.js?v=2.1"></script>
+<script src="assets/i18n.js?v=2.1"></script>
+<script src="assets/qrcode.js?v=2.1"></script>
+<script src="assets/app.js?v=2.1"></script>
+<script src="assets/voix.js?v=2.1"></script>
 <script>
 (function () {
   'use strict';
@@ -237,8 +237,15 @@
   }
 
   async function charger() {
+    let d;
+    try { d = await API.tableau(); }
+    catch (e) {
+      $('hors-ligne').hidden = false;
+      $('hors-ligne').textContent = 'Serveur injoignable' + (e.status ? ' (erreur ' + e.status + ')' : '') + ' — nouvel essai automatique';
+      return;
+    }
+    $('hors-ligne').hidden = true;
     try {
-      const d = await API.tableau();
       rows = d.rows;
       // Repère les chauffeurs qui viennent d'être appelés pour les faire clignoter 30 s
       rows.forEach(r => {
@@ -248,12 +255,15 @@
       });
       for (const [id, t] of nouveaux) if (Date.now() - t > 30000) nouveaux.delete(id);
       window.ANNONCES.suivre(rows);
-      $('hors-ligne').hidden = true;
       rendreListe();
-    } catch (e) {
-      $('hors-ligne').hidden = false;
-      $('hors-ligne').textContent = 'Connexion perdue — nouvel essai automatique';
-    }
+    } catch (e) { erreurAffichage(e); }
+  }
+  // Erreur d'affichage (souvent une ancienne version d'un fichier gardée en cache après une mise à jour) :
+  // l'écran se recharge tout seul, au plus une fois toutes les 5 minutes.
+  function erreurAffichage(e) {
+    console.error('Affichage', e);
+    const t = Number(store.get('acn_recharge') || 0);
+    if (Date.now() - t > 300000) { store.set('acn_recharge', String(Date.now())); setTimeout(() => location.reload(), 3000); }
   }
 
   // Rotation : langue des libellés + page de la liste

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F4430">
 <title>Accueil chauffeurs — enregistrement</title>
-<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/base.css?v=2.1">
 <style>
   html, body { height: 100%; }
   body.borne { background: var(--papier); display: flex; flex-direction: column; min-height: 100dvh; }
@@ -96,8 +96,7 @@
   .champ .lib i { font-style: normal; font-weight: 500; color: var(--texte-3); }
   .champ.petit input { height: 60px; font-size: 22px; }
   #in-plaque { text-transform: uppercase; letter-spacing: .04em; }
-  .file-envoi { position: fixed; left: 12px; bottom: 96px; z-index: 11; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: #FFF3D6; color: #7A5200; font-size: 13px; font-weight: 700; }
-  .file-envoi .ico { width: 16px; height: 16px; }
+
 
   /* ---------- Consignes de mise à quai ---------- */
   .consignes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -148,8 +147,7 @@
   .suivi .rang { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 6px; }
   .suivi .rang span { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 9px; background: rgba(255,255,255,.12); font-weight: 700; font-size: 17px; }
   .suivi .rang .ico { width: 18px; height: 18px; }
-  .suivi .hl { grid-column: 1 / -1; display: flex; gap: 10px; align-items: flex-start; margin-top: 6px; padding: 10px 12px; border-radius: 9px; background: #FFF3D6; color: #5C3D00; font-weight: 600; font-size: 16px; opacity: 1; }
-  .suivi .hl .ico { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+
   .plaque { grid-row: 1 / span 2; grid-column: 2; min-width: 116px; padding: 8px 14px 10px; border-radius: 12px; text-align: center; background: rgba(255,255,255,.1); color: #fff; }
   .plaque small { display: block; font-size: 14px; font-weight: 600; opacity: .85; }
   .plaque b { display: block; font-family: var(--f-titre); font-weight: 700; font-size: 84px; line-height: .95; }
@@ -184,15 +182,14 @@
   <div class="progression" id="progression"><span id="etape-txt"></span><div class="barre"><i id="etape-barre"></i></div></div>
 </header>
 <main id="vue" aria-live="polite"></main>
-<div class="file-envoi" id="file-envoi" hidden></div>
 <footer class="actions" id="actions"><div class="actions-int">
   <button type="button" class="btn btn-sec" id="btn-retour"></button>
   <button type="button" class="btn btn-pri" id="btn-suivant"></button>
 </div></footer>
 
-<script src="config.js"></script>
-<script src="assets/i18n.js"></script>
-<script src="assets/app.js"></script>
+<script src="config.js?v=2.1"></script>
+<script src="assets/i18n.js?v=2.1"></script>
+<script src="assets/app.js?v=2.1"></script>
 <script>
 (function () {
   'use strict';
@@ -353,7 +350,6 @@
     } else {
       $('nouvel').addEventListener('click', () => { store.del('acn_visite'); reinitialiser(); });
       const suivre = async () => {
-        if (!v.id) return; // enregistrement pas encore transmis (pas de réseau)
         try {
           const r = await API.visite(v.id, v.jeton);
           const avant = etat({ statut: v.statut, quai: v.quai });
@@ -388,7 +384,6 @@
     el.innerHTML = '<div class="etat">' + icone(txt[2]) + '<span>' + esc(txt[0]) + '</span></div>' +
       '<div class="plaque"><small>' + esc(T.e_quai) + '</small><b>' + (quai ? esc(quai) : '–') + '</b>' + (quai ? '<em>' + esc(celluleDe(quai)) + '</em>' : '') + '</div>' +
       '<p>' + esc(txt[1]) + '</p>' +
-      (!v.id && !KIOSQUE ? '<p class="hl">' + icone('cloudOff') + '<span>' + esc(T.hors_ligne) + '</span></p>' : '') +
       (e === 'attente' && v.rang ? '<div class="rang"><span>' + icone('hourglass') + esc(tpl(T.rang, { n: v.rang })) + '</span>' +
         (v.estime ? '<span>' + esc(tpl(T.estime, { m: v.estime })) + '</span>' : '') + '</div>' : '');
   }
@@ -435,56 +430,18 @@
       chauffeur: normaliserNom(s.nom), entreprise: normaliserEntreprise(s.entreprise), typologie: t.libelle,
       langue: s.langue, canal: KIOSQUE ? 'borne' : 'qr', consignes_ok: t.consignes ? s.consignes : false,
       plaque: t.consignes ? normaliserPlaque(s.plaque) : '', commande: t.consignes ? normaliserCommande(s.commande) : '',
-      arrivee_client: new Date().toISOString(), cle: CLE, website: ($('in-site') || {}).value || ''
+      cle: CLE, website: ($('in-site') || {}).value || ''
     };
-    const base = { nom: payload.chauffeur, langue: s.langue, statut: STATUT.ATTENTE, quai: null, enregistre: Date.now() };
     try {
       const r = await API.enregistrer(payload);
-      s.visite = Object.assign(base, { id: r.id, jeton: r.jeton, arrivee: r.horodatage_arrivee });
+      s.visite = { id: r.id, jeton: r.jeton, arrivee: r.horodatage_arrivee, nom: payload.chauffeur, langue: s.langue, statut: STATUT.ATTENTE, quai: null, enregistre: Date.now() };
     } catch (e) {
-      if (!(e.status === 0 || e.status >= 500)) { s.envoi = false; s.erreur = true; return rendre(); }
-      // Pas de réseau (ou serveur indisponible) : l'arrivée est gardée sur l'appareil et envoyée dès que possible
-      const cleLocale = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-      ecrireFile(lireFile().concat([{ cleLocale, payload }]));
-      s.visite = Object.assign(base, { id: null, jeton: null, arrivee: payload.arrivee_client, cleLocale });
-      majIndicateur();
+      s.envoi = false; s.erreur = true; return rendre();
     }
     if (!KIOSQUE) store.set('acn_visite', JSON.stringify(s.visite));
     s.envoi = false; s.etape = 'fin'; rendre();
   }
 
-  /* ---------- File d'envoi hors connexion ---------- */
-  const CLE_FILE = 'acn_envois';
-  function lireFile() { try { return JSON.parse(store.get(CLE_FILE) || '[]'); } catch (e) { return []; } }
-  function ecrireFile(f) { if (f.length) store.set(CLE_FILE, JSON.stringify(f)); else store.del(CLE_FILE); }
-  function majIndicateur() {
-    const n = lireFile().length, el = $('file-envoi');
-    el.hidden = !n;
-    el.innerHTML = icone('cloudOff') + '<span>' + n + '</span>';
-    el.title = n + ' enregistrement(s) en attente d\'envoi';
-  }
-  let envoiEnCours = false;
-  async function viderFile() {
-    if (envoiEnCours || !lireFile().length) return majIndicateur();
-    envoiEnCours = true;
-    for (const it of lireFile()) {
-      try {
-        const r = await API.enregistrer(it.payload);
-        ecrireFile(lireFile().filter(x => x.cleLocale !== it.cleLocale));
-        if (s.visite && s.visite.cleLocale === it.cleLocale) {
-          Object.assign(s.visite, { id: r.id, jeton: r.jeton, arrivee: r.horodatage_arrivee });
-          if (!KIOSQUE) { store.set('acn_visite', JSON.stringify(s.visite)); if (s.etape === 'fin') rendre(); }
-        }
-      } catch (e) {
-        if (e.status === 0 || e.status >= 500) break; // toujours pas de réseau : on réessaiera
-        ecrireFile(lireFile().filter(x => x.cleLocale !== it.cleLocale)); // refus définitif (clé, données)
-      }
-    }
-    envoiEnCours = false;
-    majIndicateur();
-  }
-  setInterval(viderFile, 15000);
-  window.addEventListener('online', viderFile);
   function reinitialiser() { s = nouvelEtat(); T = I18N.fr; document.documentElement.lang = 'fr'; rendre(); }
 
   $('btn-retour').addEventListener('click', retour);
@@ -509,8 +466,8 @@
       }
     } catch (e) { /* visite illisible : on repart de zéro */ }
   }
+  store.del('acn_envois'); // file d'envoi hors ligne de la version 2.0, supprimée
   rendre();
-  viderFile();
   window.ACN.bandeauDemo({ discret: true });
 })();
 </script>

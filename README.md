@@ -5,7 +5,7 @@ conforme au cahier des charges « Module Accueil Chauffeurs Numérique » (v1.0,
 
 | Page | Pour qui | Rôle |
 |---|---|---|
-| `index.html` | Chauffeurs (QR code ou tablette) | Enregistrement en 12 langues (immatriculation et n° de commande facultatifs), validation des consignes de mise à quai, position dans la file et attente estimée, suivi du quai en direct sur le téléphone, fonctionnement sans réseau |
+| `index.html` | Chauffeurs (QR code ou tablette) | Enregistrement en 12 langues (immatriculation et n° de commande facultatifs), validation des consignes de mise à quai, position dans la file et attente estimée, suivi du quai en direct sur le téléphone |
 | `ecran.html` | Salle d'attente (TV) | Titre et colonnes en anglais ; pour chaque chauffeur, drapeau et statut dans sa langue ; N° de quai ; consignes qui tournent dans les 12 langues ; annonces vocales dans la langue du chauffeur ; QR code d'enregistrement |
 | `pilotage.html` | Caristes, chefs d'équipe | File d'attente avec chronos et alerte à 30 min, plan des 12 quais (Roue 1–6, HCB 7–12), quai conseillé, rappel vocal, alerte au-delà d'1 h à quai, motif d'attente, « clés reçues », fin d'opération, annulation |
 | `kpi.html` | Responsables | Taux de fluidité, attente parking, occupation quai, flux par jour, par heure et par équipe 3x8, quais les plus utilisés, causes des attentes (Pareto), performance par transporteur, export Excel / CSV |
@@ -131,9 +131,8 @@ Avec `CLE` = la valeur de `CHECKIN_KEY` :
 - **Motif d'attente.** Si un chauffeur a attendu plus de 30 min, « Clés reçues » demande la cause (liste `MOTIFS_ATTENTE`
   dans `config.js`). Le motif peut être corrigé depuis « Terminés aujourd'hui ». La page Indicateurs en tire le Pareto des causes.
 - **Performance par transporteur.** Passages, attente et occupation moyennes, fluidité et nombre d'attentes longues.
-- **Borne sans réseau.** Si le Wi-Fi tombe, l'enregistrement est gardé sur la tablette ou le téléphone (pastille orange
-  avec un nuage barré) puis envoyé dès le retour du réseau, avec l'heure réelle d'arrivée (jusqu'à 2 h de retard).
-  La page doit déjà être ouverte : c'est le cas d'une tablette en kiosque.
+- **Mise à jour sans accroc.** Les pages chargent leurs fichiers avec un numéro de version (`?v=…`), et un écran qui détecte
+  un mélange d'anciens et de nouveaux fichiers se recharge tout seul.
 
 ### Passer de la version 1 à la version 2
 
