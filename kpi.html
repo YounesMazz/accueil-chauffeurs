@@ -93,6 +93,25 @@
   .bulle .r b { font-variant-numeric: tabular-nums; color: var(--texte); }
 
   .detail { margin-top: 14px; }
+
+  /* Causes des attentes longues (Pareto) */
+  .pareto { display: grid; gap: 9px; margin-top: 4px; }
+  .p-ligne { display: grid; grid-template-columns: minmax(130px, 1.1fr) minmax(0, 2fr) 76px 92px; gap: 12px; align-items: center; font-size: 14px; }
+  .p-lib { font-weight: 600; }
+  .p-barre { height: 14px; border-radius: 4px; background: var(--grille); overflow: hidden; }
+  .p-barre i { display: block; height: 100%; background: var(--barre); border-radius: 0 4px 4px 0; }
+  .p-ligne.nr .p-lib { color: var(--texte-2); font-weight: 500; }
+  .p-ligne.nr .p-barre i { background: #9AA59D; }
+  .p-val { text-align: right; font-variant-numeric: tabular-nums; color: var(--texte-2); }
+  .p-val b { color: var(--texte); margin-right: 4px; }
+  .p-cum { text-align: right; font-size: 12.5px; color: var(--texte-3); font-variant-numeric: tabular-nums; }
+  .p-note, .vide-mini { margin: 12px 0 0; font-size: 13.5px; color: var(--texte-2); }
+
+  /* Performance par transporteur */
+  .t-wrap { overflow: auto; max-height: 420px; }
+  .t-barre { display: inline-block; width: 46px; height: 8px; border-radius: 4px; background: var(--grille); vertical-align: middle; margin-left: 8px; overflow: hidden; }
+  .t-barre i { display: block; height: 100%; background: var(--attente); border-radius: 0 4px 4px 0; }
+  td.alerte { color: var(--rouge); font-weight: 700; }
   .tableau-wrap { overflow: auto; max-height: 520px; border: 1px solid var(--ligne); border-radius: 8px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th { position: sticky; top: 0; background: #F6F8F6; text-align: left; font-weight: 600; color: var(--texte-2); padding: 9px 12px; border-bottom: 1px solid var(--ligne); white-space: nowrap; }
@@ -234,6 +253,8 @@
         pan('', 'Quais les plus utilisés', 'Nombre de mises à quai par quai', '', 'g-quais') +
         pan('large', 'Attente parking et occupation quai par jour', 'Moyennes journalières en minutes. Ligne rouge : seuil d\'attente de ' + SEUIL + ' min',
           '<div class="legende"><span><i class="ligne" style="background:var(--attente)"></i>Attente parking</span><span><i class="ligne" style="background:var(--occupation)"></i>Occupation quai</span></div>', 'g-temps') +
+        pan('', 'Causes des attentes de plus de ' + SEUIL + ' min', 'Motif choisi par l\'exploitation à la mise à quai, du plus fréquent au plus rare', '', 'g-causes') +
+        pan('', 'Performance par transporteur', 'Visites mises à quai sur la période, triées par nombre de passages', '', 'g-transporteurs') +
       '</section>' +
       '<section class="pan detail"><h2>Détail des visites</h2><p class="sous-titre">' + filtre.length + ' visites, de la plus récente à la plus ancienne</p><div class="tableau-wrap" id="detail"></div></section>';
 
@@ -372,7 +393,47 @@
     zone.addEventListener('pointerleave', () => { viseur.setAttribute('visibility', 'hidden'); $('bulle').hidden = true; });
   }
 
-  function dessiner() { colonnesEmpilees(); colonnesHeures(); barresQuais(); lignesTemps(); }
+  function dessiner() { colonnesEmpilees(); colonnesHeures(); barresQuais(); lignesTemps(); causes(); transporteurs(); }
+
+  /* Pareto des causes d'attente : barres HTML triées, avec part et cumul */
+  function causes() {
+    const el = $('g-causes');
+    const mises = filtre.filter(r => r.horodatage_mise_a_quai);
+    const longues = mises.filter(r => minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai) > SEUIL);
+    if (!longues.length) { el.innerHTML = '<p class="vide-mini">Aucune attente de plus de ' + SEUIL + ' min sur la période.</p>'; return; }
+    const NR = 'Non renseigné', comptes = new Map();
+    longues.forEach(r => { const k = r.motif_attente || NR; comptes.set(k, (comptes.get(k) || 0) + 1); });
+    const liste = Array.from(comptes).sort((a, b) => (a[0] === NR) - (b[0] === NR) || b[1] - a[1]);
+    const max = Math.max(...liste.map(x => x[1])); let cumul = 0;
+    el.innerHTML = '<div class="pareto" role="list">' + liste.map(([m, n]) => {
+      cumul += n;
+      return '<div class="p-ligne' + (m === NR ? ' nr' : '') + '" role="listitem"><span class="p-lib">' + esc(m) + '</span>' +
+        '<span class="p-barre"><i style="width:' + (n / max * 100).toFixed(1) + '%"></i></span>' +
+        '<span class="p-val"><b>' + n + '</b>' + Math.round(n / longues.length * 100) + ' %</span>' +
+        '<span class="p-cum">' + Math.round(cumul / longues.length * 100) + ' % cumulé</span></div>';
+    }).join('') + '</div><p class="p-note">' + longues.length + ' attentes de plus de ' + SEUIL + ' min sur ' + mises.length + ' mises à quai (' + Math.round(longues.length / mises.length * 100) + ' %).</p>';
+  }
+
+  /* Classement des transporteurs */
+  function transporteurs() {
+    const el = $('g-transporteurs'), m = new Map();
+    filtre.filter(r => r.horodatage_mise_a_quai).forEach(r => {
+      if (!m.has(r.entreprise)) m.set(r.entreprise, []);
+      m.get(r.entreprise).push(r);
+    });
+    if (!m.size) { el.innerHTML = '<p class="vide-mini">Aucune mise à quai sur la période.</p>'; return; }
+    const lignes = Array.from(m, ([ent, L]) => {
+      const att = L.map(r => minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai));
+      const occ = L.filter(r => r.horodatage_sortie).map(r => minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie));
+      return { ent, n: L.length, att: moyenne(att), occ: moyenne(occ), fluide: att.filter(x => x < SEUIL).length / att.length, longues: att.filter(x => x > SEUIL).length };
+    }).sort((a, b) => b.n - a.n || a.ent.localeCompare(b.ent));
+    const maxAtt = Math.max(...lignes.map(l => l.att || 0), 1);
+    el.innerHTML = '<div class="t-wrap"><table><thead><tr><th>Transporteur</th><th class="n">Passages</th><th class="n">Attente moy.</th><th class="n">Occupation moy.</th><th class="n">Fluidité</th><th class="n">&gt; ' + SEUIL + ' min</th></tr></thead><tbody>' +
+      lignes.map(l => '<tr><td>' + esc(l.ent) + '</td><td class="n">' + l.n + '</td>' +
+        '<td class="n' + (l.att > SEUIL ? ' alerte' : '') + '">' + fmt1(l.att) + ' min<span class="t-barre" aria-hidden="true"><i style="width:' + ((l.att || 0) / maxAtt * 100).toFixed(1) + '%"></i></span></td>' +
+        '<td class="n">' + fmt1(l.occ) + ' min</td><td class="n">' + pct(l.fluide) + ' %</td><td class="n">' + l.longues + '</td></tr>').join('') +
+      '</tbody></table></div>';
+  }
 
   /* ---------- Info-bulles ---------- */
   function bulle(x, y, titre, lignes) {
@@ -404,9 +465,11 @@
       const att = minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai), occ = minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie);
       return {
         'Date': fmtDate(r.horodatage_arrivee, { day: '2-digit', month: '2-digit', year: 'numeric' }), 'Heure arrivée': fmtHeure(r.horodatage_arrivee),
-        'Chauffeur': r.chauffeur, 'Entreprise': r.entreprise, 'Typologie': r.typologie, 'Statut': LIB_STATUT[r.statut] || r.statut, 'Quai': r.quai || '',
+        'Chauffeur': r.chauffeur, 'Entreprise': r.entreprise, 'Immatriculation': r.plaque || '', 'N° commande / RDV': r.commande || '',
+        'Typologie': r.typologie, 'Statut': LIB_STATUT[r.statut] || r.statut, 'Quai': r.quai || '',
         'Cellule': r.quai ? celluleDe(r.quai) : '', 'Heure mise à quai': fmtHeure(r.horodatage_mise_a_quai), 'Heure sortie': fmtHeure(r.horodatage_sortie),
-        'Attente parking (min)': att == null ? '' : Math.round(att), 'Occupation quai (min)': occ == null ? '' : Math.round(occ),
+        'Attente parking (min)': att == null ? '' : Math.round(att), "Motif d'attente": r.motif_attente || '', 'Occupation quai (min)': occ == null ? '' : Math.round(occ),
+        'Dernier rappel': fmtHeure(r.dernier_appel),
         'Équipe': r._eq, 'Langue': r.langue || '', 'Canal': r.canal === 'borne' ? 'Tablette' : 'QR code', 'Consignes validées': r.consignes_ok ? 'Oui' : 'Non'
       };
     });

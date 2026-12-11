@@ -90,6 +90,14 @@
   }
   .champ input:focus { outline: none; border-color: var(--vert-panneau); box-shadow: 0 0 0 4px rgba(20,90,59,.18); }
   .champ input::placeholder { color: #9AA79F; font-weight: 500; }
+  .champs-sup { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 6px; }
+  @media (max-width: 640px) { .champs-sup { grid-template-columns: 1fr; gap: 0; } }
+  .champ .lib { display: block; margin: 0 0 6px 2px; font-size: 16px; font-weight: 600; color: var(--texte-2); }
+  .champ .lib i { font-style: normal; font-weight: 500; color: var(--texte-3); }
+  .champ.petit input { height: 60px; font-size: 22px; }
+  #in-plaque { text-transform: uppercase; letter-spacing: .04em; }
+  .file-envoi { position: fixed; left: 12px; bottom: 96px; z-index: 11; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: #FFF3D6; color: #7A5200; font-size: 13px; font-weight: 700; }
+  .file-envoi .ico { width: 16px; height: 16px; }
 
   /* ---------- Consignes de mise à quai ---------- */
   .consignes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -137,6 +145,11 @@
   .suivi .etat { display: flex; align-items: center; gap: 10px; font-family: var(--f-titre); font-weight: 600; font-size: clamp(26px, 5.5vw, 38px); line-height: 1.05; }
   .suivi .etat .ico { width: 34px; height: 34px; flex: none; }
   .suivi p { grid-column: 1; margin: 0; font-size: 18px; line-height: 1.35; opacity: .92; }
+  .suivi .rang { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 6px; }
+  .suivi .rang span { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 9px; background: rgba(255,255,255,.12); font-weight: 700; font-size: 17px; }
+  .suivi .rang .ico { width: 18px; height: 18px; }
+  .suivi .hl { grid-column: 1 / -1; display: flex; gap: 10px; align-items: flex-start; margin-top: 6px; padding: 10px 12px; border-radius: 9px; background: #FFF3D6; color: #5C3D00; font-weight: 600; font-size: 16px; opacity: 1; }
+  .suivi .hl .ico { width: 20px; height: 20px; flex: none; margin-top: 1px; }
   .plaque { grid-row: 1 / span 2; grid-column: 2; min-width: 116px; padding: 8px 14px 10px; border-radius: 12px; text-align: center; background: rgba(255,255,255,.1); color: #fff; }
   .plaque small { display: block; font-size: 14px; font-weight: 600; opacity: .85; }
   .plaque b { display: block; font-family: var(--f-titre); font-weight: 700; font-size: 84px; line-height: .95; }
@@ -171,6 +184,7 @@
   <div class="progression" id="progression"><span id="etape-txt"></span><div class="barre"><i id="etape-barre"></i></div></div>
 </header>
 <main id="vue" aria-live="polite"></main>
+<div class="file-envoi" id="file-envoi" hidden></div>
 <footer class="actions" id="actions"><div class="actions-int">
   <button type="button" class="btn btn-sec" id="btn-retour"></button>
   <button type="button" class="btn btn-pri" id="btn-suivant"></button>
@@ -182,7 +196,7 @@
 <script>
 (function () {
   'use strict';
-  const { CFG, STATUT, API, icone, picto, PICTOS_CONSIGNES, drapeau, esc, tpl, fmtHeure, normaliserNom, normaliserEntreprise, store, etat, celluleDe } = window.ACN;
+  const { CFG, STATUT, API, icone, picto, PICTOS_CONSIGNES, drapeau, esc, tpl, fmtHeure, normaliserNom, normaliserEntreprise, normaliserPlaque, normaliserCommande, store, etat, celluleDe } = window.ACN;
   const I18N = window.I18N;
   const params = new URLSearchParams(location.search);
   const KIOSQUE = params.has('kiosque') || params.get('mode') === 'borne';
@@ -197,7 +211,7 @@
   let s = nouvelEtat();
   let T = I18N.fr;
   let minuteurs = [];
-  function nouvelEtat() { return { etape: 'langue', langue: null, type: null, entreprise: '', autre: false, nom: '', consignes: false, erreur: false, envoi: false, visite: null }; }
+  function nouvelEtat() { return { etape: 'langue', langue: null, type: null, entreprise: '', autre: false, nom: '', plaque: '', commande: '', consignes: false, erreur: false, envoi: false, visite: null }; }
   function nettoyer() { minuteurs.forEach(clearInterval); minuteurs.forEach(clearTimeout); minuteurs = []; }
 
   const typeChoisi = () => CFG.TYPOLOGIES.find(t => t.cle === s.type);
@@ -285,12 +299,28 @@
   }
 
   function vueNom() {
+    const sup = typeChoisi() && typeChoisi().consignes; // camion : immatriculation et n° de commande facultatifs
     vue.innerHTML = '<h1 class="q">' + esc(T.q_nom) + '</h1>' +
       '<label class="champ"><span class="sr-only">' + esc(T.ph_nom) + '</span><input id="in-nom" type="text" maxlength="60" autocomplete="name" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="' + esc(T.ph_nom) + '"></label>' +
+      (sup ? '<div class="champs-sup">' +
+        '<label class="champ petit"><span class="lib">' + esc(T.lb_plaque) + ' <i>(' + esc(T.facultatif) + ')</i></span><input id="in-plaque" type="text" maxlength="15" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next"></label>' +
+        '<label class="champ petit"><span class="lib">' + esc(T.lb_commande) + ' <i>(' + esc(T.facultatif) + ')</i></span><input id="in-commande" type="text" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next"></label>' +
+        '</div>' : '') +
       '<input class="hp" id="in-site" tabindex="-1" autocomplete="off" aria-hidden="true">' + blocErreur();
     const inp = $('in-nom'); inp.value = s.nom;
     inp.addEventListener('input', () => { s.nom = inp.value; actions(); });
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && nomValide()) suivant(); });
+    const champs = [inp, $('in-plaque'), $('in-commande')].filter(Boolean);
+    if (sup) {
+      $('in-plaque').value = s.plaque; $('in-commande').value = s.commande;
+      $('in-plaque').addEventListener('input', (e) => { s.plaque = e.target.value; });
+      $('in-commande').addEventListener('input', (e) => { s.commande = e.target.value; });
+    }
+    // Entrée : champ suivant, puis étape suivante
+    champs.forEach((c, i) => c.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      if (champs[i + 1]) champs[i + 1].focus(); else if (nomValide()) suivant();
+    }));
     setTimeout(() => inp.focus(), 60);
   }
 
@@ -313,7 +343,7 @@
       (KIOSQUE
         ? '<div class="compte"><i id="compte"></i></div><p class="compte-txt" id="compte-txt"></p>'
         : '<button type="button" class="lien" id="nouvel">' + esc(T.nouvel) + '</button>');
-    peindreSuivi(v.statut || STATUT.ATTENTE, v.quai, false);
+    peindreSuivi(v.statut || STATUT.ATTENTE, v.quai, false, v);
     if (KIOSQUE) {
       const total = CFG.BORNE_RETOUR_ACCUEIL_S; let reste = total;
       const barre = $('compte'); barre.style.transition = 'transform ' + total + 's linear';
@@ -323,15 +353,19 @@
     } else {
       $('nouvel').addEventListener('click', () => { store.del('acn_visite'); reinitialiser(); });
       const suivre = async () => {
+        if (!v.id) return; // enregistrement pas encore transmis (pas de réseau)
         try {
           const r = await API.visite(v.id, v.jeton);
           const avant = etat({ statut: v.statut, quai: v.quai });
-          v.statut = r.statut; v.quai = r.quai;
+          const rappel = v.suivi && r.dernier_appel && r.dernier_appel !== v.dernier_appel;
+          const infos = r.rang !== v.rang || r.estime !== v.estime;
+          Object.assign(v, { statut: r.statut, quai: r.quai, rang: r.rang, estime: r.estime, dernier_appel: r.dernier_appel, suivi: true });
           store.set('acn_visite', JSON.stringify(v));
           const apres = etat(r);
-          if (apres !== avant) {
-            peindreSuivi(r.statut, r.quai, apres === 'appel');
-            if (apres === 'appel' && navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+          if (apres !== avant || infos || rappel) {
+            const appel = apres === 'appel' && (apres !== avant || rappel);
+            peindreSuivi(r.statut, r.quai, appel, v);
+            if (appel && navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
           }
         } catch (e) { if (e.status === 404) { store.del('acn_visite'); } }
       };
@@ -340,7 +374,8 @@
     }
   }
 
-  function peindreSuivi(statut, quai, flash) {
+  function peindreSuivi(statut, quai, flash, v) {
+    v = v || {};
     const el = $('suivi'); if (!el) return;
     const e = etat({ statut, quai });
     const txt = {
@@ -352,7 +387,10 @@
     el.className = 'suivi ' + e + (flash ? ' flash' : '') + (KIOSQUE ? ' kiosque' : '');
     el.innerHTML = '<div class="etat">' + icone(txt[2]) + '<span>' + esc(txt[0]) + '</span></div>' +
       '<div class="plaque"><small>' + esc(T.e_quai) + '</small><b>' + (quai ? esc(quai) : '–') + '</b>' + (quai ? '<em>' + esc(celluleDe(quai)) + '</em>' : '') + '</div>' +
-      '<p>' + esc(txt[1]) + '</p>';
+      '<p>' + esc(txt[1]) + '</p>' +
+      (!v.id && !KIOSQUE ? '<p class="hl">' + icone('cloudOff') + '<span>' + esc(T.hors_ligne) + '</span></p>' : '') +
+      (e === 'attente' && v.rang ? '<div class="rang"><span>' + icone('hourglass') + esc(tpl(T.rang, { n: v.rang })) + '</span>' +
+        (v.estime ? '<span>' + esc(tpl(T.estime, { m: v.estime })) + '</span>' : '') + '</div>' : '');
   }
 
   /* ---------- Navigation ---------- */
@@ -393,19 +431,60 @@
     if (s.envoi) return;
     s.envoi = true; s.erreur = false; actions();
     const t = typeChoisi();
+    const payload = {
+      chauffeur: normaliserNom(s.nom), entreprise: normaliserEntreprise(s.entreprise), typologie: t.libelle,
+      langue: s.langue, canal: KIOSQUE ? 'borne' : 'qr', consignes_ok: t.consignes ? s.consignes : false,
+      plaque: t.consignes ? normaliserPlaque(s.plaque) : '', commande: t.consignes ? normaliserCommande(s.commande) : '',
+      arrivee_client: new Date().toISOString(), cle: CLE, website: ($('in-site') || {}).value || ''
+    };
+    const base = { nom: payload.chauffeur, langue: s.langue, statut: STATUT.ATTENTE, quai: null, enregistre: Date.now() };
     try {
-      const r = await API.enregistrer({
-        chauffeur: normaliserNom(s.nom), entreprise: normaliserEntreprise(s.entreprise), typologie: t.libelle,
-        langue: s.langue, canal: KIOSQUE ? 'borne' : 'qr', consignes_ok: t.consignes ? s.consignes : false,
-        cle: CLE, website: ($('in-site') || {}).value || ''
-      });
-      s.visite = { id: r.id, jeton: r.jeton, arrivee: r.horodatage_arrivee, nom: normaliserNom(s.nom), langue: s.langue, statut: STATUT.ATTENTE, quai: null, enregistre: Date.now() };
-      if (!KIOSQUE) store.set('acn_visite', JSON.stringify(s.visite));
-      s.envoi = false; s.etape = 'fin'; rendre();
+      const r = await API.enregistrer(payload);
+      s.visite = Object.assign(base, { id: r.id, jeton: r.jeton, arrivee: r.horodatage_arrivee });
     } catch (e) {
-      s.envoi = false; s.erreur = true; rendre();
+      if (!(e.status === 0 || e.status >= 500)) { s.envoi = false; s.erreur = true; return rendre(); }
+      // Pas de réseau (ou serveur indisponible) : l'arrivée est gardée sur l'appareil et envoyée dès que possible
+      const cleLocale = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      ecrireFile(lireFile().concat([{ cleLocale, payload }]));
+      s.visite = Object.assign(base, { id: null, jeton: null, arrivee: payload.arrivee_client, cleLocale });
+      majIndicateur();
     }
+    if (!KIOSQUE) store.set('acn_visite', JSON.stringify(s.visite));
+    s.envoi = false; s.etape = 'fin'; rendre();
   }
+
+  /* ---------- File d'envoi hors connexion ---------- */
+  const CLE_FILE = 'acn_envois';
+  function lireFile() { try { return JSON.parse(store.get(CLE_FILE) || '[]'); } catch (e) { return []; } }
+  function ecrireFile(f) { if (f.length) store.set(CLE_FILE, JSON.stringify(f)); else store.del(CLE_FILE); }
+  function majIndicateur() {
+    const n = lireFile().length, el = $('file-envoi');
+    el.hidden = !n;
+    el.innerHTML = icone('cloudOff') + '<span>' + n + '</span>';
+    el.title = n + ' enregistrement(s) en attente d\'envoi';
+  }
+  let envoiEnCours = false;
+  async function viderFile() {
+    if (envoiEnCours || !lireFile().length) return majIndicateur();
+    envoiEnCours = true;
+    for (const it of lireFile()) {
+      try {
+        const r = await API.enregistrer(it.payload);
+        ecrireFile(lireFile().filter(x => x.cleLocale !== it.cleLocale));
+        if (s.visite && s.visite.cleLocale === it.cleLocale) {
+          Object.assign(s.visite, { id: r.id, jeton: r.jeton, arrivee: r.horodatage_arrivee });
+          if (!KIOSQUE) { store.set('acn_visite', JSON.stringify(s.visite)); if (s.etape === 'fin') rendre(); }
+        }
+      } catch (e) {
+        if (e.status === 0 || e.status >= 500) break; // toujours pas de réseau : on réessaiera
+        ecrireFile(lireFile().filter(x => x.cleLocale !== it.cleLocale)); // refus définitif (clé, données)
+      }
+    }
+    envoiEnCours = false;
+    majIndicateur();
+  }
+  setInterval(viderFile, 15000);
+  window.addEventListener('online', viderFile);
   function reinitialiser() { s = nouvelEtat(); T = I18N.fr; document.documentElement.lang = 'fr'; rendre(); }
 
   $('btn-retour').addEventListener('click', retour);
@@ -431,6 +510,7 @@
     } catch (e) { /* visite illisible : on repart de zéro */ }
   }
   rendre();
+  viderFile();
   window.ACN.bandeauDemo({ discret: true });
 })();
 </script>

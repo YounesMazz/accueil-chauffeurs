@@ -23,6 +23,15 @@ window.APP_CONFIG = {
   // Alerte d'attente parking (minutes) — sert aussi au taux de fluidité
   SEUIL_ATTENTE_MIN: 30,
 
+  // Au-delà de ce délai à quai, la remorque passe en orange sur le plan de la tour de contrôle
+  SEUIL_OCCUPATION_MIN: 60,
+
+  // Quai conseillé : 'moins_utilise' (le quai libre le moins utilisé aujourd'hui) ou 'premier_libre'
+  SUGGESTION_QUAI: 'moins_utilise',
+
+  // Motifs proposés quand un chauffeur a attendu plus que SEUIL_ATTENTE_MIN avant sa mise à quai
+  MOTIFS_ATTENTE: ['Quai occupé', 'Manque de personnel', 'Marchandise pas prête', 'Documents manquants', 'Arrivée hors créneau', 'Autre'],
+
   // Les lignes « Opération terminée » disparaissent de l'écran d'accueil après ce délai
   MASQUER_TERMINEES_APRES_MIN: 15,
 

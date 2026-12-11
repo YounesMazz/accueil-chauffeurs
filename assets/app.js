@@ -95,6 +95,24 @@
     return s.slice(0, 60);
   }
   const normaliserEntreprise = (s) => String(s || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 60);
+  const normaliserPlaque = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9 -]/g, '').replace(/\s+/g, ' ').trim().slice(0, 15);
+  const normaliserCommande = (s) => String(s || '').replace(/[\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
+
+  /* Position dans la file et attente estimée (même calcul que le Worker).
+     Seules les visites qui attendent un quai comptent ; la cadence est l'écart moyen
+     entre les attributions de quai des 3 dernières heures. */
+  function fileAttente(rows, nowMs) {
+    const types = new Set(CFG.TYPOLOGIES.filter(t => t.consignes).map(t => t.libelle));
+    const file = rows.filter(r => r.statut === STATUT.ATTENTE && !r.quai && types.has(r.typologie) && r.horodatage_arrivee)
+      .sort((a, b) => Date.parse(a.horodatage_arrivee) - Date.parse(b.horodatage_arrivee));
+    const attributions = rows.map(r => r.horodatage_affectation).filter(Boolean).map(Date.parse)
+      .filter(t => t <= nowMs && nowMs - t < 3 * 3600e3).sort((a, b) => a - b);
+    let cadence = null;
+    if (attributions.length >= 3) cadence = Math.min(45, Math.max(3, (attributions[attributions.length - 1] - attributions[0]) / 60000 / (attributions.length - 1)));
+    const m = new Map();
+    file.forEach((r, i) => m.set(r.id, { rang: i + 1, estime: cadence ? Math.max(5, Math.round((i + 1) * cadence / 5) * 5) : null }));
+    return m;
+  }
 
   /* ---------- Icônes (traits 24 px) ---------- */
   const P = {
@@ -126,7 +144,10 @@
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
     more: '<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>',
-    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>'
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    cloudOff: '<path d="M3 3l18 18"/><path d="M8.5 6.3A5.5 5.5 0 0 1 17.5 10H18a3.5 3.5 0 0 1 2.4 6"/><path d="M6 9.5A4 4 0 0 0 7 17.5h10"/>',
+    star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'
   };
   const icone = (nom, cls) => '<svg class="ico ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[nom] || '') + '</svg>';
   const ICONE_ETAT = { attente: 'hourglass', appel: 'go', quai: 'dock', fin: 'check' };
@@ -210,7 +231,7 @@
   /* =====================================================================
      API — mode démo (localStorage, mêmes règles que le Worker)
      ===================================================================== */
-  const CLE_DEMO = 'acn_demo_v1';
+  const CLE_DEMO = 'acn_demo_v2';
   const pause = (ms) => new Promise(r => setTimeout(r, ms));
   const demo = {
     lire() {
@@ -231,7 +252,10 @@
     async enregistrer(p) {
       await pause(350);
       if (p.website) throw erreur('Refusé', 400);
-      const db = this.lire(), t = new Date().toISOString();
+      const db = this.lire();
+      let t = new Date().toISOString();
+      const tc = Date.parse(p.arrivee_client || '');
+      if (Number.isFinite(tc) && Date.now() - tc > 30e3 && Date.now() - tc < 2 * 3600e3) t = new Date(tc).toISOString();
       const chauffeur = normaliserNom(p.chauffeur), entreprise = normaliserEntreprise(p.entreprise);
       if (chauffeur.length < 2 || !entreprise) throw erreur('Champs manquants', 400);
       const doublon = db.rows.find(r => r.statut === STATUT.ATTENTE && r.chauffeur.toLowerCase() === chauffeur.toLowerCase() && r.entreprise === entreprise && Date.now() - new Date(r.horodatage_arrivee) < 15 * 60e3);
@@ -240,16 +264,18 @@
         id: ++db.dernierId, chauffeur, entreprise, typologie: p.typologie, statut: STATUT.ATTENTE, quai: null,
         langue: p.langue, canal: p.canal, consignes_ok: !!p.consignes_ok, horodatage_arrivee: t,
         horodatage_affectation: null, horodatage_mise_a_quai: null, horodatage_sortie: null,
-        code_site: CFG.SITE_CODE, jeton: Math.random().toString(36).slice(2, 12)
+        code_site: CFG.SITE_CODE, plaque: normaliserPlaque(p.plaque), commande: normaliserCommande(p.commande),
+        motif_attente: '', dernier_appel: null, jeton: Math.random().toString(36).slice(2, 12)
       };
       db.rows.push(row); this.ecrire(db);
       return { id: row.id, jeton: row.jeton, horodatage_arrivee: t };
     },
     async visite(id, jeton) {
       await pause(80);
-      const r = this.lire().rows.find(x => String(x.id) === String(id));
+      const rows = this.lire().rows, r = rows.find(x => String(x.id) === String(id));
       if (!r || r.jeton !== jeton) throw erreur('Visite introuvable', 404);
-      return { statut: r.statut, quai: r.quai, horodatage_arrivee: r.horodatage_arrivee };
+      const f = fileAttente(rows, Date.now()).get(r.id) || {};
+      return { statut: r.statut, quai: r.quai, horodatage_arrivee: r.horodatage_arrivee, dernier_appel: r.dernier_appel, rang: f.rang || null, estime: f.estime || null };
     },
     async maj(id, patch) {
       await pause(120);
@@ -261,7 +287,14 @@
         const pris = quaisPris(db.rows, id).get(Number(quaiVise));
         if (pris) throw erreur('Le quai ' + quaiVise + ' est déjà pris par ' + pris.chauffeur + '.', 409);
       }
-      Object.assign(r, transition(r, patch, new Date().toISOString()));
+      const now = new Date().toISOString(), ch = transition(r, patch, now);
+      if ('motif' in patch) ch.motif_attente = String(patch.motif || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (patch.rappel) {
+        const st = ch.statut || r.statut, q = ('quai' in ch) ? ch.quai : r.quai;
+        if (st !== STATUT.ATTENTE || !q) throw erreur('Seul un chauffeur appelé à quai peut être rappelé.', 400);
+        ch.dernier_appel = now;
+      }
+      Object.assign(r, ch);
       this.ecrire(db);
       return { row: this.publique(r) };
     },
@@ -284,7 +317,8 @@
         id: ++db.dernierId, chauffeur: ch[0], entreprise: tirage(rnd, ENTREPRISES_DEMO), typologie: 'Transporteur',
         statut: STATUT.ATTENTE, quai: null, langue: ch[1], canal: rnd() < .7 ? 'qr' : 'borne', consignes_ok: true,
         horodatage_arrivee: new Date().toISOString(), horodatage_affectation: null, horodatage_mise_a_quai: null,
-        horodatage_sortie: null, code_site: CFG.SITE_CODE, jeton: Math.random().toString(36).slice(2, 12)
+        horodatage_sortie: null, code_site: CFG.SITE_CODE, plaque: plaqueDemo(rnd, ch[1]), commande: rnd() < .6 ? commandeDemo(rnd) : '',
+        motif_attente: '', dernier_appel: null, jeton: Math.random().toString(36).slice(2, 12)
       });
       this.ecrire(db);
     },
@@ -316,6 +350,21 @@
     for (const p of pairs) { x -= p[1]; if (x <= 0) return p[0]; }
     return pairs[pairs.length - 1][0];
   }
+  // Immatriculations fictives au format du pays du chauffeur
+  function plaqueDemo(rnd, langue) {
+    const L = () => 'ABCDEFGHJKLMNPRSTVWXYZ'[Math.floor(rnd() * 22)], N = () => Math.floor(rnd() * 10);
+    const f = {
+      fr: () => L() + L() + '-' + N() + N() + N() + '-' + L() + L(), pl: () => 'W' + L() + ' ' + N() + N() + N() + N() + N(),
+      ro: () => 'B ' + N() + N() + N() + ' ' + L() + L() + L(), lt: () => L() + L() + L() + ' ' + N() + N() + N(),
+      de: () => 'M ' + L() + L() + ' ' + N() + N() + N() + N(), it: () => L() + L() + ' ' + N() + N() + N() + ' ' + L() + L(),
+      es: () => N() + N() + N() + N() + ' ' + L() + L() + L(), bg: () => 'CA ' + N() + N() + N() + N() + ' ' + L() + L(),
+      tr: () => '34 ' + L() + L() + L() + ' ' + N() + N() + N(), ru: () => 'A' + N() + N() + N() + 'BC 77',
+      pt: () => L() + L() + '-' + N() + N() + '-' + L() + L(), en: () => L() + L() + N() + N() + ' ' + L() + L() + L()
+    };
+    return (f[langue] || f.fr)();
+  }
+  const commandeDemo = (rnd) => rnd() < .5 ? 'CMD' + String(Math.floor(rnd() * 900000) + 100000) : 'RDV-' + String(Math.floor(rnd() * 90000) + 10000);
+  const MOTIFS_DEMO = [['Quai occupé', 40], ['Manque de personnel', 22], ['Marchandise pas prête', 15], ['Documents manquants', 10], ['Arrivée hors créneau', 8], ['Autre', 5]];
   function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function genererDemo(t0) {
     const rnd = mulberry32(Math.floor(t0 / 3600e3));
@@ -326,11 +375,13 @@
     const types = [['Transporteur', 88], ['Autre fournisseur', 4], ['Prestataire maintenance', 3], ['Collaborateur interne', 3], ['Client', 1], ['Relations publiques', 1]];
     const nouvelle = (o) => {
       const ch = CHAUFFEURS_DEMO[Math.floor(rnd() * CHAUFFEURS_DEMO.length)];
+      const langue = o.langue || ch[1];
       return Object.assign({
         id: ++id, chauffeur: ch[0], entreprise: tirage(rnd, ENTREPRISES_DEMO), typologie: 'Transporteur', statut: STATUT.FIN,
         quai: null, langue: ch[1], canal: rnd() < .72 ? 'qr' : 'borne', consignes_ok: true, horodatage_arrivee: null,
         horodatage_affectation: null, horodatage_mise_a_quai: null, horodatage_sortie: null,
-        code_site: CFG.SITE_CODE, jeton: Math.random().toString(36).slice(2, 12)
+        code_site: CFG.SITE_CODE, plaque: plaqueDemo(rnd, langue), commande: rnd() < .6 ? commandeDemo(rnd) : '',
+        motif_attente: '', dernier_appel: null, jeton: Math.random().toString(36).slice(2, 12)
       }, o);
     };
     // Historique : 21 jours, visites terminées
@@ -344,14 +395,17 @@
         if (arr > t0 - 2.5 * 3600e3) continue;
         const typ = tirage(rnd, types);
         const surQuai = typ === 'Transporteur' || typ === 'Autre fournisseur';
-        const attente = Math.min(115, Math.max(3, Math.exp(Math.log(17) + .62 * gauss())));
-        const occ = Math.min(160, Math.max(12, Math.exp(Math.log(41) + .38 * gauss())));
+        const ent = tirage(rnd, ENTREPRISES_DEMO);
+        const lent = ent === 'SACHS TRANS' || ent === 'NORD FRET' ? 1.35 : ent === 'XPO' ? .85 : 1;
+        const attente = Math.min(115, Math.max(3, lent * Math.exp(Math.log(17) + .62 * gauss())));
+        const occ = Math.min(160, Math.max(12, lent * Math.exp(Math.log(41) + .38 * gauss())));
         if (surQuai) {
           const mise = arr + attente * 60e3;
-          rows.push(nouvelle({ typologie: typ, quai: tirage(rnd, POIDS_QUAI), horodatage_arrivee: iso(arr),
-            horodatage_affectation: iso(mise - Math.min(attente, 4 + rnd() * 6) * 60e3), horodatage_mise_a_quai: iso(mise), horodatage_sortie: iso(mise + occ * 60e3) }));
+          rows.push(nouvelle({ typologie: typ, entreprise: ent, quai: tirage(rnd, POIDS_QUAI), horodatage_arrivee: iso(arr),
+            horodatage_affectation: iso(mise - Math.min(attente, 4 + rnd() * 6) * 60e3), horodatage_mise_a_quai: iso(mise), horodatage_sortie: iso(mise + occ * 60e3),
+            motif_attente: attente > CFG.SEUIL_ATTENTE_MIN && rnd() > .12 ? tirage(rnd, MOTIFS_DEMO) : '' }));
         } else {
-          rows.push(nouvelle({ typologie: typ, entreprise: typ === 'Collaborateur interne' ? 'BILS-DEROO' : 'SERVITEC', consignes_ok: false,
+          rows.push(nouvelle({ typologie: typ, entreprise: typ === 'Collaborateur interne' ? 'BILS-DEROO' : 'SERVITEC', consignes_ok: false, plaque: '', commande: '',
             horodatage_arrivee: iso(arr), horodatage_sortie: iso(arr + (20 + rnd() * 70) * 60e3) }));
         }
       }
@@ -360,14 +414,14 @@
     const m = (min) => iso(t0 - min * 60e3);
     const live = [
       { statut: STATUT.QUAI, quai: 2, horodatage_arrivee: m(96), horodatage_affectation: m(80), horodatage_mise_a_quai: m(74) },
-      { statut: STATUT.QUAI, quai: 5, horodatage_arrivee: m(88), horodatage_affectation: m(70), horodatage_mise_a_quai: m(63) },
+      { statut: STATUT.QUAI, quai: 5, horodatage_arrivee: m(95), horodatage_affectation: m(58), horodatage_mise_a_quai: m(52), motif_attente: 'Quai occupé' },
       { statut: STATUT.QUAI, quai: 8, horodatage_arrivee: m(60), horodatage_affectation: m(46), horodatage_mise_a_quai: m(41) },
       { statut: STATUT.QUAI, quai: 9, horodatage_arrivee: m(41), horodatage_affectation: m(26), horodatage_mise_a_quai: m(22) },
       { statut: STATUT.QUAI, quai: 11, horodatage_arrivee: m(25), horodatage_affectation: m(12), horodatage_mise_a_quai: m(8) },
       { statut: STATUT.ATTENTE, quai: 4, horodatage_arrivee: m(16), horodatage_affectation: m(2) },
       { statut: STATUT.ATTENTE, horodatage_arrivee: m(37) },
       { statut: STATUT.ATTENTE, horodatage_arrivee: m(12) },
-      { statut: STATUT.ATTENTE, horodatage_arrivee: m(4), typologie: 'Prestataire maintenance', entreprise: 'SERVITEC', consignes_ok: false },
+      { statut: STATUT.ATTENTE, horodatage_arrivee: m(4), typologie: 'Prestataire maintenance', entreprise: 'SERVITEC', consignes_ok: false, plaque: '', commande: '' },
       { statut: STATUT.FIN, quai: 7, horodatage_arrivee: m(110), horodatage_affectation: m(95), horodatage_mise_a_quai: m(90), horodatage_sortie: m(6) },
       { statut: STATUT.FIN, quai: 3, horodatage_arrivee: m(130), horodatage_affectation: m(112), horodatage_mise_a_quai: m(105), horodatage_sortie: m(22) }
     ];
@@ -412,6 +466,7 @@
   window.ACN = {
     CFG, STATUT, ORDRE, store, maintenant, fmtHeure, fmtDate, minutesEntre, minutesDepuis, duree, partiesLocales, equipeDe,
     etat, celluleDe, tousLesQuais, typologie, quaisPris, transition, normaliserNom, normaliserEntreprise,
+    normaliserPlaque, normaliserCommande, fileAttente, CLE_DEMO,
     icone, ICONE_ETAT, picto, PICTOS_CONSIGNES, drapeau, esc, tpl, API, bandeauDemo
   };
 })();

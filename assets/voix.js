@@ -99,11 +99,13 @@
     rows.forEach(r => {
       const e = etat(r), s = suivis.get(r.id);
       if (!s) {
-        suivis.set(r.id, { e, q: r.quai, t, n: 0 });
+        suivis.set(r.id, { e, q: r.quai, t, n: 0, da: r.dernier_appel || null });
         if (!premier && e === 'appel') annoncer(r, 'appel');
         return;
       }
-      if (e === 'appel' && (s.e !== 'appel' || s.q !== r.quai)) { annoncer(r, 'appel'); s.t = t; s.n = 0; }
+      const rappel = e === 'appel' && r.dernier_appel && r.dernier_appel !== s.da; // bouton « Rappeler » de la tour de contrôle
+      s.da = r.dernier_appel || null;
+      if (e === 'appel' && (s.e !== 'appel' || s.q !== r.quai || rappel)) { annoncer(r, 'appel'); s.t = t; s.n = 0; }
       else if (e === 'appel' && P.rappel_min > 0 && s.n < P.rappels_max && t - s.t > P.rappel_min * 60e3) { annoncer(r, 'appel'); s.t = t; s.n++; }
       else if (e === 'fin' && s.e !== 'fin' && P.annoncer_fin) annoncer(r, 'fin');
       s.e = e; s.q = r.quai;

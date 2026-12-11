@@ -5,10 +5,10 @@ conforme au cahier des charges « Module Accueil Chauffeurs Numérique » (v1.0,
 
 | Page | Pour qui | Rôle |
 |---|---|---|
-| `index.html` | Chauffeurs (QR code ou tablette) | Enregistrement en 12 langues, validation des consignes de mise à quai, suivi du quai en direct sur le téléphone |
-| `ecran.html` | Salle d'attente (TV) | Nom, entreprise, statut en couleur, N° de quai ; libellés et consignes qui tournent dans les 12 langues ; annonces vocales dans la langue du chauffeur ; QR code d'enregistrement |
-| `pilotage.html` | Caristes, chefs d'équipe | File d'attente avec chronos et alerte à 30 min, plan des 12 quais (Roue 1–6, HCB 7–12), attribution, « clés reçues », fin d'opération, annulation |
-| `kpi.html` | Responsables | Taux de fluidité, attente parking, occupation quai, flux par jour, par heure et par équipe 3x8, quais les plus utilisés, export Excel / CSV |
+| `index.html` | Chauffeurs (QR code ou tablette) | Enregistrement en 12 langues (immatriculation et n° de commande facultatifs), validation des consignes de mise à quai, position dans la file et attente estimée, suivi du quai en direct sur le téléphone, fonctionnement sans réseau |
+| `ecran.html` | Salle d'attente (TV) | Titre et colonnes en anglais ; pour chaque chauffeur, drapeau et statut dans sa langue ; N° de quai ; consignes qui tournent dans les 12 langues ; annonces vocales dans la langue du chauffeur ; QR code d'enregistrement |
+| `pilotage.html` | Caristes, chefs d'équipe | File d'attente avec chronos et alerte à 30 min, plan des 12 quais (Roue 1–6, HCB 7–12), quai conseillé, rappel vocal, alerte au-delà d'1 h à quai, motif d'attente, « clés reçues », fin d'opération, annulation |
+| `kpi.html` | Responsables | Taux de fluidité, attente parking, occupation quai, flux par jour, par heure et par équipe 3x8, quais les plus utilisés, causes des attentes (Pareto), performance par transporteur, export Excel / CSV |
 | `affiche.html` | Impression | Affiche A4 avec le nouveau QR code et les consignes |
 | `presentation.html` | Démonstration | Page d'accueil qui présente le circuit et ouvre chaque écran |
 | `worker/worker.js` | Cloudflare | Proxy sécurisé vers Baserow (même principe que `checklist-engins-proxy`) |
@@ -57,6 +57,10 @@ Dans la base Pingflow, créez une table **Accueil chauffeurs** avec exactement c
 | `horodatage_sortie` | Date avec l'heure |
 | `code_site` | Texte sur une ligne (`LAMBRES1`) |
 | `jeton` | Texte sur une ligne (sert au suivi sur le téléphone du chauffeur, à masquer dans les vues partagées) |
+| `plaque` | Texte sur une ligne (immatriculation, facultative) |
+| `commande` | Texte sur une ligne (n° de commande ou de rendez-vous, facultatif) |
+| `motif_attente` | Texte sur une ligne (cause d'une attente de plus de 30 min) |
+| `dernier_appel` | Date avec l'heure (dernier « Rappeler » de la tour de contrôle) |
 
 Les statuts et typologies sont en texte simple (pas en « sélection unique ») pour que l'API puisse écrire
 les valeurs directement. Notez l'**ID de la table** (visible dans l'URL Baserow ou dans la doc API de la base).
@@ -76,7 +80,7 @@ les valeurs directement. Notez l'**ID de la table** (visible dans l'URL Baserow 
 | `QUAIS` | Texte | `1-12` |
 | `BASEROW_TOKEN` | **Secret** | le même token Baserow que pour les check-lists engins |
 | `PIN` | **Secret** | code de la tour de contrôle et des indicateurs |
-| `CHECKIN_KEY` | **Secret** | une clé au choix, par exemple `lambres-7Q2x` (voir plus bas) |
+| `CHECKIN_KEY` | **Secret** | une clé au choix, lettres et chiffres uniquement (voir plus bas) |
 
 4. Test : `https://accueil-chauffeurs.<votre-compte>.workers.dev/board` doit répondre `{"now":"…","rows":[]}`.
 
@@ -112,13 +116,41 @@ Avec `CLE` = la valeur de `CHECKIN_KEY` :
 
 ---
 
+## Fonctions de la version 2
+
+- **Position dans la file et attente estimée.** Sur la TV et sur le téléphone : « Position 3 dans la file, attente estimée : environ 25 min ».
+  Seuls les camions (transporteurs et autres fournisseurs) comptent. L'estimation multiplie la position par l'écart moyen entre
+  les attributions de quai des 3 dernières heures ; elle n'apparaît qu'à partir de 3 attributions.
+- **Immatriculation et n° de commande.** Deux champs facultatifs sur la borne pour les camions. L'immatriculation s'affiche
+  en mini-plaque dans la tour de contrôle et sur le plan des quais.
+- **Rappeler.** Bouton haut-parleur sur un chauffeur appelé : la TV refait l'annonce vocale et son téléphone vibre à nouveau.
+- **Quai conseillé.** Un clic attribue le quai libre le moins utilisé de la journée (`SUGGESTION_QUAI` dans `config.js`,
+  ou `premier_libre`). « Autre quai » ouvre le choix manuel.
+- **Alerte d'occupation longue.** Au-delà de `SEUIL_OCCUPATION_MIN` (60 min), la remorque passe en orange sur le plan,
+  et l'en-tête indique « dont N > 1 h ».
+- **Motif d'attente.** Si un chauffeur a attendu plus de 30 min, « Clés reçues » demande la cause (liste `MOTIFS_ATTENTE`
+  dans `config.js`). Le motif peut être corrigé depuis « Terminés aujourd'hui ». La page Indicateurs en tire le Pareto des causes.
+- **Performance par transporteur.** Passages, attente et occupation moyennes, fluidité et nombre d'attentes longues.
+- **Borne sans réseau.** Si le Wi-Fi tombe, l'enregistrement est gardé sur la tablette ou le téléphone (pastille orange
+  avec un nuage barré) puis envoyé dès le retour du réseau, avec l'heure réelle d'arrivée (jusqu'à 2 h de retard).
+  La page doit déjà être ouverte : c'est le cas d'une tablette en kiosque.
+
+### Passer de la version 1 à la version 2
+
+1. **Baserow** : ajoutez les 4 champs `plaque`, `commande`, `motif_attente` (texte sur une ligne) et `dernier_appel` (date avec l'heure).
+2. **Cloudflare** : remplacez le code du Worker par le nouveau `worker/worker.js`, puis Déployer. Les variables ne changent pas.
+3. **GitHub** : redéposez tous les fichiers du dossier (ils remplacent les anciens), en gardant `config.js` qui contient déjà l'adresse du Worker.
+4. Rechargez les écrans, tablettes et postes avec Ctrl+F5.
+
+---
+
 ## Annonces vocales (écran de la salle d'attente)
 
 Quand un quai est attribué, l'écran joue un carillon puis annonce, **dans la langue choisie par le chauffeur sur la borne** :
 « Piotr Kowalski. Proszę podjechać do rampy 4. Po podstawieniu pod rampę proszę oddać klucze w biurze recepcji. »
 La ligne du chauffeur s'entoure de jaune pendant l'annonce.
 
-- Chaque annonce est dite 2 fois. Si le chauffeur n'est toujours pas à quai au bout de 3 min, elle est répétée (2 rappels au plus).
+- Chaque annonce est dite 2 fois. Si le chauffeur n'est toujours pas à quai au bout de 10 min, elle est répétée (2 rappels au plus).
 - En fin d'opération : « Opération terminée. Récupérez vos clés au bureau d'accueil. »
 - Réglages dans `config.js`, bloc `VOIX` (répétitions, rappels, annonce de fin, langue de secours, débit).
 - Deux écrans dans la même salle : ajoutez `?voix=0` à l'adresse de l'un des deux pour ne pas entendre l'annonce en double.
@@ -142,7 +174,7 @@ Si le bouton n'apparaît plus au démarrage, le son est autorisé.
 - L'enregistrement chauffeur exige la clé `CHECKIN_KEY` contenue dans le QR code : un robot qui trouve
   l'adresse GitHub ne peut pas remplir la table. Un champ piège anti-robot et un contrôle des valeurs complètent le dispositif.
 - Un chauffeur qui valide deux fois dans les 15 min ne crée pas de doublon.
-- Données collectées : nom, entreprise, type de visite, langue et horaires. Aucun téléphone, aucune plaque.
+- Données collectées : nom, entreprise, type de visite, langue, horaires, et si le chauffeur les donne, immatriculation et n° de commande. Aucun numéro de téléphone.
   À prévoir avec le référent RGPD : une mention d'information à l'accueil et une durée de conservation
   (par exemple, suppression des lignes de plus de 12 mois dans Baserow).
 

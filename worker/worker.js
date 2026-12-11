@@ -18,9 +18,9 @@
  * Routes :
  *   GET  /board                 visites en cours + terminées < 24 h (public, sans jeton)
  *   POST /checkin               enregistrement d'un chauffeur (borne / QR)
- *   GET  /visit?id=&t=          suivi d'une visite par le chauffeur (jeton obligatoire)
+ *   GET  /visit?id=&t=          suivi d'une visite par le chauffeur (jeton obligatoire) : statut, quai, position, attente estimée
  *   GET  /auth                  vérification du PIN            (X-Pin)
- *   POST /update {id,statut?,quai?}                            (X-Pin)
+ *   POST /update {id,statut?,quai?,motif?,rappel?}             (X-Pin)
  *   POST /delete {id}                                          (X-Pin)
  *   GET  /history?page=N        historique, 200 lignes/page    (X-Pin)
  */
@@ -30,6 +30,8 @@ const ORDRE = { 'EN ATTENTE': 0, 'A QUAI': 1, 'OPERATION TERMINEE': 2 };
 const TYPOLOGIES = ['Transporteur', 'Collaborateur interne', 'Client', 'Prestataire maintenance', 'Autre fournisseur', 'Relations publiques'];
 const LANGUES = ['fr', 'en', 'es', 'it', 'pl', 'de', 'pt', 'ro', 'lt', 'bg', 'tr', 'ru'];
 const CANAUX = ['qr', 'borne'];
+// Visites qui attendent un quai (elles comptent pour la position dans la file)
+const TYPES_QUAI = ['Transporteur', 'Autre fournisseur'];
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; this.expose = true; }
@@ -129,6 +131,10 @@ function normaliser(r) {
     horodatage_mise_a_quai: d(r.horodatage_mise_a_quai),
     horodatage_sortie: d(r.horodatage_sortie),
     code_site: r.code_site || '',
+    plaque: r.plaque || '',
+    commande: r.commande || '',
+    motif_attente: r.motif_attente || '',
+    dernier_appel: d(r.dernier_appel),
     jeton: r.jeton || ''
   };
 }
@@ -180,6 +186,22 @@ function normaliserNom(s) {
   return s.slice(0, 60);
 }
 const normaliserEntreprise = (s) => String(s || '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 60);
+const normaliserPlaque = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9 -]/g, '').replace(/\s+/g, ' ').trim().slice(0, 15);
+const normaliserCommande = (s) => String(s || '').replace(/[\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
+
+/* Position dans la file et attente estimée (même calcul que assets/app.js).
+   Cadence = écart moyen entre les attributions de quai des 3 dernières heures. */
+function fileAttente(rows, nowMs) {
+  const file = rows.filter(r => r.statut === STATUT.ATTENTE && !r.quai && TYPES_QUAI.includes(r.typologie) && r.horodatage_arrivee)
+    .sort((a, b) => Date.parse(a.horodatage_arrivee) - Date.parse(b.horodatage_arrivee));
+  const attributions = rows.map(r => r.horodatage_affectation).filter(Boolean).map(Date.parse)
+    .filter(t => t <= nowMs && nowMs - t < 3 * 3600e3).sort((a, b) => a - b);
+  let cadence = null;
+  if (attributions.length >= 3) cadence = Math.min(45, Math.max(3, (attributions[attributions.length - 1] - attributions[0]) / 60000 / (attributions.length - 1)));
+  const m = new Map();
+  file.forEach((r, i) => m.set(r.id, { rang: i + 1, estime: cadence ? Math.max(5, Math.round((i + 1) * cadence / 5) * 5) : null }));
+  return m;
+}
 
 /* ---------------- Routes ---------------- */
 async function tableau(env) {
@@ -197,6 +219,11 @@ async function enregistrer(b, env) {
   if (!TYPOLOGIES.includes(b.typologie)) throw new HttpError(400, 'Typologie inconnue');
   const langue = LANGUES.includes(b.langue) ? b.langue : 'fr';
   const canal = CANAUX.includes(b.canal) ? b.canal : 'qr';
+  const plaque = normaliserPlaque(b.plaque), commande = normaliserCommande(b.commande);
+  // Enregistrement fait hors connexion puis envoyé plus tard : on garde l'heure réelle d'arrivée (2 h maximum)
+  let arrivee = new Date().toISOString();
+  const tc = Date.parse(b.arrivee_client || '');
+  if (Number.isFinite(tc) && Date.now() - tc > 30e3 && Date.now() - tc < 2 * 3600e3) arrivee = new Date(tc).toISOString();
 
   // Même chauffeur, même entreprise, déjà en attente depuis moins de 15 min : on renvoie la visite existante
   const doublon = (await lignesRecentes(env, true)).find(r => r.statut === STATUT.ATTENTE &&
@@ -204,23 +231,27 @@ async function enregistrer(b, env) {
     r.horodatage_arrivee && Date.now() - Date.parse(r.horodatage_arrivee) < 15 * 60e3);
   if (doublon) return { id: doublon.id, jeton: doublon.jeton, horodatage_arrivee: doublon.horodatage_arrivee, existant: true };
 
-  const now = new Date().toISOString();
   const jeton = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
-  const cree = await baserow(env, 'POST', '?user_field_names=true', {
+  const ligne = {
     chauffeur, entreprise, typologie: b.typologie, statut: STATUT.ATTENTE, langue, canal,
-    consignes_ok: !!b.consignes_ok, horodatage_arrivee: now, code_site: site(env), jeton
-  });
+    consignes_ok: !!b.consignes_ok, horodatage_arrivee: arrivee, code_site: site(env), jeton
+  };
+  if (plaque) ligne.plaque = plaque;
+  if (commande) ligne.commande = commande;
+  const cree = await baserow(env, 'POST', '?user_field_names=true', ligne);
   invalider();
-  return { id: cree.id, jeton, horodatage_arrivee: now };
+  return { id: cree.id, jeton, horodatage_arrivee: arrivee };
 }
 
 async function visite(url, env) {
   const id = parseInt(url.searchParams.get('id'), 10), t = url.searchParams.get('t') || '';
   if (!id || !t) throw new HttpError(400, 'Paramètres manquants');
-  let r = (await lignesRecentes(env)).find(x => x.id === id);
+  const lignes = await lignesRecentes(env);
+  let r = lignes.find(x => x.id === id);
   if (!r) r = normaliser(await baserow(env, 'GET', id + '/?user_field_names=true'));
   if (!r.jeton || r.jeton !== t) throw new HttpError(404, 'Visite introuvable');
-  return { statut: r.statut, quai: r.quai, horodatage_arrivee: r.horodatage_arrivee };
+  const f = fileAttente(lignes, Date.now()).get(r.id) || {};
+  return { statut: r.statut, quai: r.quai, horodatage_arrivee: r.horodatage_arrivee, dernier_appel: r.dernier_appel, rang: f.rang || null, estime: f.estime || null };
 }
 
 async function mettreAJour(b, env) {
@@ -244,7 +275,16 @@ async function mettreAJour(b, env) {
     const pris = (await lignesRecentes(env, true)).find(r => r.id !== id && r.statut !== STATUT.FIN && r.quai === quaiVise);
     if (pris) throw new HttpError(409, 'Le quai ' + quaiVise + ' est déjà pris par ' + pris.chauffeur + '.');
   }
-  const changements = transition(row, patch, new Date().toISOString());
+  const now = new Date().toISOString();
+  const changements = transition(row, patch, now);
+  // Motif d'attente (choisi par l'exploitation quand l'attente a dépassé le seuil)
+  if ('motif' in b) changements.motif_attente = String(b.motif || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  // « Rappeler » : relance l'annonce vocale et la vibration du téléphone d'un chauffeur appelé
+  if (b.rappel) {
+    const st = changements.statut || row.statut, q = ('quai' in changements) ? changements.quai : row.quai;
+    if (st !== STATUT.ATTENTE || !q) throw new HttpError(400, "Seul un chauffeur appelé à quai peut être rappelé.");
+    changements.dernier_appel = now;
+  }
   if (!Object.keys(changements).length) return { row: publique(row) };
   const maj = normaliser(await baserow(env, 'PATCH', id + '/?user_field_names=true', changements));
   invalider();
