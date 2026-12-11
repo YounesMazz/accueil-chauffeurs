@@ -33,7 +33,7 @@ window.APP_CONFIG = {
   MOTIFS_ATTENTE: ['Quai occupé', 'Manque de personnel', 'Marchandise pas prête', 'Documents manquants', 'Arrivée hors créneau', 'Autre'],
 
   // Les lignes « Opération terminée » disparaissent de l'écran d'accueil après ce délai
-  MASQUER_TERMINEES_APRES_MIN: 15,
+  MASQUER_TERMINEES_APRES_MIN: 5,
 
   // Équipes 3x8 (heure de début incluse, heure de fin exclue)
   EQUIPES: [
