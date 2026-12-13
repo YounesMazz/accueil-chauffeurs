@@ -10,6 +10,8 @@
   // statut A QUAI tant qu'il est bloqué, OPERATION TERMINEE une fois remis en service.
   const TYPO_HS = 'Quai hors service';
   const estHS = (r) => !!r && r.typologie === TYPO_HS;
+  // Camion = transporteur ou autre fournisseur : il passe par un quai. Les autres visiteurs sont seulement « accueillis » puis « partis ».
+  const estCamion = (r) => !!r && !estHS(r) && !!(CFG.TYPOLOGIES.find(t => t.libelle === r.typologie) || CFG.TYPOLOGIES[0]).consignes;
 
   /* ---------- Stockage local tolérant (certains navigateurs le bloquent) ---------- */
   const memoire = {};
@@ -78,9 +80,11 @@
     if ('statut' in patch && patch.statut !== row.statut) {
       const de = ORDRE[row.statut], vers = ORDRE[patch.statut];
       if (vers === undefined) throw erreur('Statut inconnu', 400);
-      if (vers === 1 && !quaiFinal) throw erreur("Attribuez d'abord un quai.", 400);
+      // Visiteur : A QUAI veut dire « accueilli » (pas de quai) ; l'heure d'accueil va dans horodatage_mise_a_quai
+      const visiteur = !estCamion(row) && !estHS(row);
+      if (vers === 1 && !quaiFinal && !visiteur) throw erreur("Attribuez d'abord un quai.", 400);
       out.statut = patch.statut;
-      if (vers >= 1 && quaiFinal && !row.horodatage_mise_a_quai) out.horodatage_mise_a_quai = nowIso;
+      if (!row.horodatage_mise_a_quai && ((vers >= 1 && quaiFinal) || (vers === 1 && visiteur))) out.horodatage_mise_a_quai = nowIso;
       if (vers === 2 && !row.horodatage_sortie) out.horodatage_sortie = nowIso;
       if (vers < de) {
         if (vers < 2) out.horodatage_sortie = null;
@@ -298,6 +302,7 @@
     historique(page) { return this.appel('/history?page=' + page, { pin: API.pin() }); },
     bloquer(quai, motif) { return this.appel('/block', { method: 'POST', body: { quai, motif }, pin: API.pin() }); },
     avis(id, jeton, note) { return this.appel('/feedback', { method: 'POST', body: { id, t: jeton, note } }); },
+    partir(id, jeton) { return this.appel('/leave', { method: 'POST', body: { id, t: jeton } }); },
     async verifierPin(pin) { try { await this.appel('/auth', { pin }); return true; } catch (e) { if (e.status === 401) return false; throw e; } }
   };
 
@@ -354,6 +359,7 @@
       await pause(120);
       const db = this.lire(), r = db.rows.find(x => x.id === id);
       if (!r) throw erreur('Visite introuvable (déjà supprimée ?)', 404);
+      if (!estCamion(r) && !estHS(r) && patch.quai) throw erreur('Un visiteur ne reçoit pas de quai.', 400);
       if (estHS(r) && (('quai' in patch) || patch.statut === STATUT.ATTENTE || patch.rappel)) throw erreur('Un quai hors service peut seulement être remis en service.', 400);
       const quaiVise = ('quai' in patch) ? patch.quai : r.quai;
       const reouverture = r.statut === STATUT.FIN && patch.statut && patch.statut !== STATUT.FIN;
@@ -398,6 +404,14 @@
       };
       db.rows.push(row); this.ecrire(db);
       return { row: this.publique(row) };
+    },
+    async partir(id, jeton) {
+      await pause(120);
+      const db = this.lire(), r = db.rows.find(x => String(x.id) === String(id));
+      if (!r || r.jeton !== jeton) throw erreur('Visite introuvable', 404);
+      if (estCamion(r)) throw erreur('Réservé aux visiteurs : la sortie d\'un camion est enregistrée par l\'exploitation.', 400);
+      if (r.statut !== STATUT.FIN) { Object.assign(r, transition(r, { statut: STATUT.FIN }, new Date().toISOString())); this.ecrire(db); }
+      return { ok: true, statut: r.statut };
     },
     async avis(id, jeton, note) {
       await pause(120);
@@ -493,7 +507,8 @@
       { statut: STATUT.ATTENTE, quai: 4, horodatage_arrivee: m(16), horodatage_affectation: m(2) },
       { statut: STATUT.ATTENTE, horodatage_arrivee: m(37) },
       { statut: STATUT.ATTENTE, horodatage_arrivee: m(12) },
-      { statut: STATUT.ATTENTE, horodatage_arrivee: m(4), typologie: 'Prestataire maintenance', entreprise: 'SERVITEC', consignes_ok: false, plaque: '', commande: '' },
+      { statut: STATUT.ATTENTE, horodatage_arrivee: m(4), typologie: 'Prestataire maintenance', entreprise: 'SERVITEC', chauffeur: 'Marc Duriez', langue: 'fr', consignes_ok: false, plaque: '', commande: '' },
+      { statut: STATUT.QUAI, horodatage_arrivee: m(70), horodatage_mise_a_quai: m(63), typologie: 'Client', entreprise: 'RENAULT', chauffeur: 'Sophie Lemaire', langue: 'fr', consignes_ok: false, plaque: '', commande: '' },
       { statut: STATUT.FIN, quai: 7, horodatage_arrivee: m(110), horodatage_affectation: m(95), horodatage_mise_a_quai: m(90), horodatage_sortie: m(6) },
       { statut: STATUT.FIN, quai: 3, horodatage_arrivee: m(130), horodatage_affectation: m(112), horodatage_mise_a_quai: m(105), horodatage_sortie: m(22), avis: 3 },
       { statut: STATUT.QUAI, quai: 12, typologie: TYPO_HS, chauffeur: TYPO_HS, entreprise: '', langue: '', canal: 'pilotage', consignes_ok: false, plaque: '', commande: '', jeton: '',
@@ -549,7 +564,7 @@
             motif_attente: attente > CFG.SEUIL_ATTENTE_MIN && rnd() > .12 ? tirage(rnd, attente > 50 ? [['Quai occupé', 60], ['Manque de personnel', 25], ['Autre', 5]] : MOTIFS_DEMO) : '' }));
         } else {
           rows.push(nouvelle({ typologie: typ, entreprise: typ === 'Collaborateur interne' ? 'BILS-DEROO' : 'SERVITEC', consignes_ok: false, plaque: '', commande: '',
-            horodatage_arrivee: iso(arr), horodatage_sortie: iso(arr + (20 + rnd() * 70) * 60e3) }));
+            horodatage_arrivee: iso(arr), horodatage_mise_a_quai: iso(arr + (2 + rnd() * 9) * 60e3), horodatage_sortie: iso(arr + (25 + rnd() * 120) * 60e3) }));
         }
       }
     }
@@ -569,7 +584,7 @@
     memoriserPin(p) { store.set('acn_pin', p); },
     oublierPin() { store.del('acn_pin'); }
   });
-  ['tableau', 'enregistrer', 'visite', 'maj', 'supprimer', 'historique', 'verifierPin', 'bloquer', 'avis'].forEach(k => {
+  ['tableau', 'enregistrer', 'visite', 'maj', 'supprimer', 'historique', 'verifierPin', 'bloquer', 'avis', 'partir'].forEach(k => {
     API[k] = (...a) => (API.demo ? demo : distant)[k](...a);
   });
   API.demoOutils = demo;
@@ -594,7 +609,7 @@
   window.ACN = {
     CFG, STATUT, ORDRE, store, maintenant, fmtHeure, fmtDate, minutesEntre, minutesDepuis, duree, partiesLocales, equipeDe,
     etat, celluleDe, tousLesQuais, typologie, quaisPris, transition, normaliserNom, normaliserEntreprise,
-    normaliserPlaque, normaliserCommande, fileAttente, CLE_DEMO, planSite, flap, mouvementReduit, TYPO_HS, estHS,
+    normaliserPlaque, normaliserCommande, fileAttente, CLE_DEMO, planSite, flap, mouvementReduit, TYPO_HS, estHS, estCamion,
     icone, ICONE_ETAT, picto, PICTOS_CONSIGNES, drapeau, esc, tpl, API, bandeauDemo
   };
 })();

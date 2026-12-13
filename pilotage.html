@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tour de contrôle des quais</title>
-<link rel="stylesheet" href="assets/base.css?v=2.3">
+<link rel="stylesheet" href="assets/base.css?v=2.4">
 <style>
   body { background: var(--papier); min-height: 100vh; }
 
@@ -169,6 +169,16 @@
   body.glisse-en-cours .porte.survol:not(.p-libre) .emplacement { box-shadow: inset 0 0 0 3px #FF6B60; border-radius: 8px; }
   body.glisse-en-cours .porte.p-libre .libre::after { content: ' : déposez ici'; }
 
+  /* Visiteurs accueillis, encore sur le site */
+  .t-vis { margin-top: 22px; }
+  .carte.vis { padding: 10px 12px; gap: 8px; }
+  .carte.vis .c-haut { align-items: center; }
+  .carte.vis .c-id span { font-size: 13px; }
+  .carte.vis .depuis { margin-left: auto; text-align: right; font-size: 13px; color: var(--texte-2); white-space: nowrap; }
+  .carte.vis .depuis b { display: block; font-size: 15px; color: var(--texte); }
+  .vide-vis { font-size: 14px; color: var(--texte-3); padding: 4px 2px; }
+
+  .sous-type { display: block; font-size: 12px; color: var(--texte-2); }
   .conseil-tag { position: absolute; right: 52px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--jaune); pointer-events: none; }
   .conseil-tag .ico { width: 14px; height: 14px; }
   .poser.conseil { border-color: var(--jaune); color: #FFE27A; background: rgba(247,198,0,.12); }
@@ -276,6 +286,8 @@
   <section aria-labelledby="t-file">
     <h2 id="t-file">File d'attente <span class="nb" id="nb-file"></span></h2>
     <div class="file-liste" id="file"></div>
+    <h2 id="t-vis" class="t-vis">Visiteurs sur le site <span class="nb" id="nb-vis"></span></h2>
+    <div class="file-liste" id="visiteurs"></div>
   </section>
   <section aria-labelledby="t-plan">
     <div class="plan-tete"><h2 id="t-plan">Plan des quais</h2><p class="aide" id="aide"></p></div>
@@ -307,13 +319,13 @@
 <div id="toast-zone"></div>
 <div class="modale" id="modale" hidden role="dialog" aria-modal="true" aria-labelledby="m-titre"></div>
 
-<script src="config.js?v=2.3"></script>
-<script src="assets/app.js?v=2.3"></script>
+<script src="config.js?v=2.4"></script>
+<script src="assets/app.js?v=2.4"></script>
 <script>
 (function () {
   'use strict';
   const A = window.ACN;
-  const { CFG, STATUT, API, icone, esc, etat, fmtHeure, minutesDepuis, minutesEntre, duree, partiesLocales, maintenant, quaisPris, typologie, store, estHS } = A;
+  const { CFG, STATUT, API, icone, esc, etat, fmtHeure, minutesDepuis, minutesEntre, duree, partiesLocales, maintenant, quaisPris, typologie, store, estHS, estCamion } = A;
   const $ = (id) => document.getElementById(id);
 
   $('marque').innerHTML = icone('tower');
@@ -444,7 +456,10 @@
     setTimeout(() => { const f = m.querySelector('[data-motif]'); if (f) f.focus(); }, 30);
   }
   function cloturer(row) { agir(row, { statut: STATUT.FIN }, 'Visite de ' + prenom(row) + ' clôturée.'); }
-  function rouvrir(row) { agir(row, { statut: row.quai ? STATUT.QUAI : STATUT.ATTENTE }, 'Visite de ' + prenom(row) + ' rouverte.'); }
+  function rouvrir(row) { agir(row, { statut: row.quai || (!estCamion(row) && row.horodatage_mise_a_quai) ? STATUT.QUAI : STATUT.ATTENTE }, 'Visite de ' + prenom(row) + ' rouverte.'); }
+  function accueillir(row) { agir(row, { statut: STATUT.QUAI }, prenom(row) + ' accueilli, dans le registre des présents jusqu\'à son départ.'); }
+  function partir(row) { agir(row, { statut: STATUT.FIN }, 'Départ de ' + prenom(row) + ' enregistré.'); }
+  function alaccueil(row) { agir(row, { statut: STATUT.ATTENTE }, prenom(row) + ' remis en attente à l\'accueil.'); }
   async function supprimer(row) {
     etatUI.menu = null; etatUI.confirmerSuppr = null;
     try { await API.supprimer(row.id); rows = rows.filter(r => r.id !== row.id); rendre(); toast('Enregistrement de ' + prenom(row) + ' supprimé.'); }
@@ -465,6 +480,7 @@
       .sort((a, b) => new Date(b.horodatage_sortie) - new Date(a.horodatage_sortie));
     rendreIndicateurs(file, enCours, pris, finis, aujourdhui);
     rendreFile(file, pris);
+    rendreVisiteurs(enCours.filter(r => !estCamion(r) && r.statut === STATUT.QUAI));
     rendrePlan(pris);
     rendreTermines(finis);
     const n = file.filter(r => !r.quai).length;
@@ -476,14 +492,15 @@
     const max = attentes.length ? Math.max(...attentes) : 0;
     const total = A.tousLesQuais().length;
     const nbHS = Array.from(pris.values()).filter(estHS).length;
-    const misesDuJour = rows.filter(r => !estHS(r) && r.horodatage_mise_a_quai && partiesLocales(r.horodatage_mise_a_quai).jour === jour);
+    const misesDuJour = rows.filter(r => estCamion(r) && r.horodatage_mise_a_quai && partiesLocales(r.horodatage_mise_a_quai).jour === jour);
     const moy = misesDuJour.length ? misesDuJour.reduce((s, r) => s + minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai), 0) / misesDuJour.length : null;
-    const longs = enCours.filter(r => r.statut === STATUT.QUAI && minutesDepuis(r.horodatage_mise_a_quai) > CFG.SEUIL_OCCUPATION_MIN).length;
+    const aQuai = enCours.filter(r => r.statut === STATUT.QUAI && estCamion(r));
+    const longs = aQuai.filter(r => minutesDepuis(r.horodatage_mise_a_quai) > CFG.SEUIL_OCCUPATION_MIN).length;
     const bloc = (label, val, unite, rouge) => '<div class="' + (rouge ? 'rouge' : '') + '"><dt>' + label + '</dt><dd>' + val + (unite ? '<small' + (/orange/.test(unite) ? ' class="orange"' : '') + '>' + unite.replace(/<\/?span[^>]*>/g, '') + '</small>' : '') + '</dd></div>';
     $('indic').innerHTML =
       bloc('En attente', file.length) +
       bloc('Plus longue attente', file.length ? Math.floor(max) : '–', file.length ? 'min' : '', max > CFG.SEUIL_ATTENTE_MIN) +
-      bloc('À quai', enCours.filter(r => r.statut === STATUT.QUAI).length, longs ? '<span class="orange">dont ' + longs + ' > ' + SEUIL_OCC_TXT + '</span>' : '') +
+      bloc('À quai', aQuai.length, longs ? '<span class="orange">dont ' + longs + ' > ' + SEUIL_OCC_TXT + '</span>' : '') +
       bloc('Quais libres', (total - pris.size), '/ ' + total + (nbHS ? ', ' + nbHS + ' hors service' : '')) +
       bloc('Terminés aujourd\'hui', finis.length) +
       bloc('Attente moyenne du jour', moy == null ? '–' : Math.round(moy), moy == null ? '' : 'min', moy > CFG.SEUIL_ATTENTE_MIN);
@@ -515,13 +532,31 @@
     return '<div class="menu" role="menu">' +
       (row.quai ? '<button type="button" role="menuitem" data-act="changer" data-id="' + row.id + '">' + icone('edit') + 'Changer de quai</button>' +
                   '<button type="button" role="menuitem" data-act="retirer" data-id="' + row.id + '">' + icone('undo') + 'Retirer le quai</button>'
-                : typologie(row.typologie).consignes ? '' : '<button type="button" role="menuitem" data-act="placer" data-id="' + row.id + '">' + icone('go') + 'Attribuer un quai</button>') +
-      '<button type="button" role="menuitem" data-act="cloturer" data-id="' + row.id + '">' + icone('check') + 'Clôturer sans mise à quai</button>' +
+                : '') +
+      '<button type="button" role="menuitem" data-act="cloturer" data-id="' + row.id + '">' + icone('check') + (estCamion(row) ? 'Clôturer sans mise à quai' : 'Parti sans être accueilli') + '</button>' +
       '<button type="button" role="menuitem" class="danger" data-act="suppr" data-id="' + row.id + '">' + icone('trash') + (conf ? 'Confirmer la suppression' : 'Supprimer (doublon, erreur)') + '</button></div>';
   }
 
+  function rendreVisiteurs(L) {
+    $('nb-vis').textContent = L.length ? L.length + (L.length > 1 ? ' personnes' : ' personne') : '';
+    if (!L.length) { $('visiteurs').innerHTML = '<p class="vide-vis">Aucun visiteur accueilli en ce moment.</p>'; return; }
+    L.sort((a, b) => new Date(a.horodatage_mise_a_quai) - new Date(b.horodatage_mise_a_quai));
+    $('visiteurs').innerHTML = L.map(r => {
+      const t = typologie(r.typologie), conf = etatUI.confirmerSuppr === r.id;
+      return '<article class="carte vis"><div class="c-haut"><span class="c-type" title="' + esc(r.typologie) + '">' + icone(t.icone) + '</span>' +
+        '<div class="c-id"><b>' + esc(r.chauffeur) + '</b><span>' + esc(r.entreprise) + ', ' + esc(r.typologie.toLowerCase()) + '</span></div>' +
+        '<div class="depuis"><b>' + duree(minutesDepuis(r.horodatage_mise_a_quai)) + '</b>accueilli à ' + fmtHeure(r.horodatage_mise_a_quai) + '</div></div>' +
+        '<div class="c-actions"><button type="button" class="btn btn-pri" data-act="partir" data-id="' + r.id + '">' + icone('back') + 'Parti</button>' +
+        '<button type="button" class="btn btn-sec btn-ico" data-act="menu" data-menu="v' + r.id + '" aria-label="Autres actions">' + icone('more') + '</button></div>' +
+        (etatUI.menu === 'v' + r.id ? '<div class="menu" role="menu">' +
+          '<button type="button" role="menuitem" data-act="alaccueil" data-id="' + r.id + '">' + icone('undo') + 'Remettre en attente à l\'accueil</button>' +
+          '<button type="button" role="menuitem" class="danger" data-act="suppr" data-id="' + r.id + '">' + icone('trash') + (conf ? 'Confirmer la suppression' : 'Supprimer (doublon, erreur)') + '</button></div>' : '') +
+        '</article>';
+    }).join('');
+  }
+
   function rendreFile(file, pris) {
-    $('nb-file').textContent = file.length ? file.length + (file.length > 1 ? ' chauffeurs' : ' chauffeur') : '';
+    $('nb-file').textContent = file.length ? file.length + (file.length > 1 ? ' personnes' : ' personne') : '';
     if (!file.length) {
       $('file').innerHTML = '<div class="vide-file"><b>Personne en attente</b>Les nouvelles arrivées apparaissent ici automatiquement.</div>';
       return;
@@ -552,7 +587,7 @@
               ? (conseil ? '<button type="button" class="btn btn-pri" data-act="poser" data-id="' + r.id + '" data-q="' + conseil + '" title="Quai libre le moins utilisé aujourd\'hui">' + icone('star') + 'Quai ' + conseil + ' conseillé</button>'
                          : '<button type="button" class="btn btn-pri" disabled>Aucun quai libre</button>') +
                 '<button type="button" class="btn btn-sec" data-act="placer" data-id="' + r.id + '">Autre quai</button>'
-              : '<button type="button" class="btn btn-pri" data-act="cloturer" data-id="' + r.id + '">' + icone('check') + 'Pris en charge</button>') +
+              : '<button type="button" class="btn btn-pri" data-act="accueillir" data-id="' + r.id + '" title="La personne a été accueillie : elle reste dans le registre des présents jusqu\'à son départ">' + icone('people') + 'Accueilli</button>') +
         '<button type="button" class="btn btn-sec btn-ico" data-act="menu" data-menu="f' + r.id + '" aria-label="Autres actions">' + icone('more') + '</button></div>' +
         (etatUI.placement === r.id ? boutonsQuais(r, pris) : '') +
         menuFile(r) + '</article>';
@@ -611,9 +646,10 @@
     if (!finis.length) { $('termines').innerHTML = '<p class="vide-tab">Aucune visite terminée depuis minuit.</p>'; return; }
     $('termines').innerHTML = '<table><thead><tr><th>Sortie</th><th>Chauffeur</th><th>Entreprise</th><th>Immatriculation</th><th>Quai</th><th>Arrivée</th><th class="n">Attente parking</th><th>Motif d\'attente</th><th class="n">Occupation quai</th><th></th></tr></thead><tbody>' +
       finis.map(r => {
-        const att = minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai), occ = minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie);
-        const depasse = att > CFG.SEUIL_ATTENTE_MIN;
-        return '<tr><td>' + fmtHeure(r.horodatage_sortie) + '</td><td>' + esc(r.chauffeur) + '</td><td>' + esc(r.entreprise) + '</td>' +
+        const camion = estCamion(r);
+        const att = minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai), occ = camion ? minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie) : null;
+        const depasse = camion && att > CFG.SEUIL_ATTENTE_MIN;
+        return '<tr><td>' + fmtHeure(r.horodatage_sortie) + '</td><td>' + esc(r.chauffeur) + (camion ? '' : '<span class="sous-type">' + esc(r.typologie) + '</span>') + '</td><td>' + esc(r.entreprise) + '</td>' +
           '<td>' + (plaqueHtml(r) || '–') + '</td>' +
           '<td>' + (r.quai ? '<span class="q">' + esc(r.quai) + '</span>' : '–') + '</td><td>' + fmtHeure(r.horodatage_arrivee) + '</td>' +
           '<td class="n' + (depasse ? ' depasse' : '') + '">' + (att == null ? '–' : duree(att)) + '</td>' +
@@ -647,6 +683,9 @@
       case 'attente': return remettreAttente(row);
       case 'cloturer': return cloturer(row);
       case 'rouvrir': return rouvrir(row);
+      case 'accueillir': return accueillir(row);
+      case 'partir': return partir(row);
+      case 'alaccueil': return alaccueil(row);
       case 'suppr':
         if (etatUI.confirmerSuppr === row.id) return supprimer(row);
         etatUI.confirmerSuppr = row.id; return rendre();

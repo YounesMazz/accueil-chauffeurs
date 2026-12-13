@@ -24,6 +24,7 @@
  *   POST /delete {id}                                          (X-Pin)
  *   GET  /history?page=N        historique, 200 lignes/page    (X-Pin)
  *   POST /block {quai,motif}    met un quai hors service       (X-Pin) — remise en service : /update {id, statut:'OPERATION TERMINEE'}
+ *   POST /leave {id,t}          un visiteur (pas un camion) signale son départ depuis son téléphone (jeton obligatoire)
  *   POST /feedback {id,t,note}  avis du chauffeur en fin de visite, note 1 à 3 (jeton obligatoire, champ Baserow « avis »)
  */
 
@@ -36,6 +37,8 @@ const CANAUX = ['qr', 'borne'];
 const TYPES_QUAI = ['Transporteur', 'Autre fournisseur'];
 // Quai hors service : ligne de la même table, statut A QUAI tant qu'il est bloqué
 const TYPO_HS = 'Quai hors service';
+// Visiteur (collaborateur, client, prestataire…) : pas de quai ; A QUAI veut dire « accueilli », l'heure va dans horodatage_mise_a_quai
+const estVisiteur = (r) => !TYPES_QUAI.includes(r.typologie) && r.typologie !== TYPO_HS;
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; this.expose = true; }
@@ -58,6 +61,7 @@ export default {
         case 'GET /history': verifierPin(req, env); return json(await historique(url, env), 200, cors);
         case 'POST /block': verifierPin(req, env); return json(await bloquer(await lireCorps(req), env), 200, cors);
         case 'POST /feedback': return json(await avis(await lireCorps(req), env), 200, cors);
+        case 'POST /leave': return json(await partir(await lireCorps(req), env), 200, cors);
         case 'GET /': return json({ service: 'Accueil chauffeurs', ok: true }, 200, cors);
         default: return json({ erreur: 'Route inconnue' }, 404, cors);
       }
@@ -173,9 +177,10 @@ function transition(row, patch, nowIso) {
   }
   if ('statut' in patch && patch.statut !== row.statut) {
     const de = ORDRE[row.statut], vers = ORDRE[patch.statut];
-    if (vers === 1 && !quaiFinal) throw new HttpError(400, "Attribuez d'abord un quai.");
+    const visiteur = estVisiteur(row);
+    if (vers === 1 && !quaiFinal && !visiteur) throw new HttpError(400, "Attribuez d'abord un quai.");
     out.statut = patch.statut;
-    if (vers >= 1 && quaiFinal && !row.horodatage_mise_a_quai) out.horodatage_mise_a_quai = nowIso;
+    if (!row.horodatage_mise_a_quai && ((vers >= 1 && quaiFinal) || (vers === 1 && visiteur))) out.horodatage_mise_a_quai = nowIso;
     if (vers === 2 && !row.horodatage_sortie) out.horodatage_sortie = nowIso;
     if (vers < de) {
       if (vers < 2) out.horodatage_sortie = null;
@@ -275,6 +280,7 @@ async function mettreAJour(b, env) {
     patch.quai = q;
   }
   const row = normaliser(await baserow(env, 'GET', id + '/?user_field_names=true'));
+  if (estVisiteur(row) && patch.quai) throw new HttpError(400, 'Un visiteur ne reçoit pas de quai.');
   if (row.typologie === TYPO_HS && ('quai' in patch || patch.statut === STATUT.ATTENTE || b.rappel))
     throw new HttpError(400, 'Un quai hors service peut seulement être remis en service.');
   // Le quai visé doit être libre : nouvelle attribution, ou visite terminée que l'on rouvre
@@ -313,6 +319,18 @@ async function bloquer(b, env) {
   });
   invalider();
   return { row: publique(normaliser(cree)) };
+}
+
+async function partir(b, env) {
+  const id = parseInt(b.id, 10), t = String(b.t || '');
+  if (!id || !t) throw new HttpError(400, 'Paramètres manquants');
+  const r = normaliser(await baserow(env, 'GET', id + '/?user_field_names=true'));
+  if (!r.jeton || r.jeton !== t) throw new HttpError(404, 'Visite introuvable');
+  if (!estVisiteur(r)) throw new HttpError(400, "Réservé aux visiteurs : la sortie d'un camion est enregistrée par l'exploitation.");
+  if (r.statut === STATUT.FIN) return { ok: true, statut: r.statut };
+  const maj = normaliser(await baserow(env, 'PATCH', id + '/?user_field_names=true', transition(r, { statut: STATUT.FIN }, new Date().toISOString())));
+  invalider();
+  return { ok: true, statut: maj.statut };
 }
 
 async function avis(b, env) {

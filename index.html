@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F4430">
 <title>Accueil chauffeurs — enregistrement</title>
-<link rel="stylesheet" href="assets/base.css?v=2.3">
+<link rel="stylesheet" href="assets/base.css?v=2.4">
 <style>
   html, body { height: 100%; }
   body.borne { background: var(--papier); display: flex; flex-direction: column; min-height: 100dvh; }
@@ -217,6 +217,14 @@
   .avis.fait { animation: monte-merci .4s ease-out both; }
   .suivi.quai .plaque { background: #fff; color: var(--bleu); }
   .suivi.fin { background: var(--vert-ok); }
+  /* Visiteur : pas de plaque de quai */
+  .suivi.sans-quai { grid-template-columns: 1fr; }
+  .suivi.sans-quai p { grid-column: 1; }
+  .suivi.accueil { background: var(--vert-panneau); }
+  .btn-partir { justify-self: start; margin-top: 8px; display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 20px; border-radius: 12px;
+    border: 2px solid rgba(255,255,255,.85); background: transparent; color: inherit; font-size: 18px; font-weight: 700; }
+  .btn-partir .ico { width: 22px; height: 22px; }
+  .btn-partir:disabled { opacity: .5; }
   .suivi.fin .plaque, .suivi.kiosque .plaque, .suivi.kiosque p { display: none; }
   .suivi.fin .etat, .suivi.fin p { grid-column: 1 / -1; }
 
@@ -249,9 +257,9 @@
   <button type="button" class="btn btn-pri" id="btn-suivant"></button>
 </div></footer>
 
-<script src="config.js?v=2.3"></script>
-<script src="assets/i18n.js?v=2.3"></script>
-<script src="assets/app.js?v=2.3"></script>
+<script src="config.js?v=2.4"></script>
+<script src="assets/i18n.js?v=2.4"></script>
+<script src="assets/app.js?v=2.4"></script>
 <script>
 (function () {
   'use strict';
@@ -447,6 +455,7 @@
   function peindreSuivi(statut, quai, flash, v) {
     v = v || {};
     const el = $('suivi'); if (!el) return;
+    if (v.camion === false) return peindreVisiteur(statut, v);
     const e = etat({ statut, quai });
     const txt = {
       attente: [T.st_attente_titre, T.st_attente_txt, 'hourglass'],
@@ -463,6 +472,23 @@
       (e === 'appel' && quai && !KIOSQUE ? '<figure class="carte" style="margin:8px 0 0">' + planSite({ quai, route: true, salle: T.salle_attente }) + '<figcaption>' + esc(T.salle_attente) + ' → ' + esc(T.e_quai) + ' ' + esc(quai) + '</figcaption></figure>' : '');
     const zone = $('avis');
     if (zone) { if (e === 'fin' && v.id && v.jeton) peindreAvis(v); else zone.hidden = true; }
+  }
+
+  /* Visiteur (collaborateur, client, prestataire…) : pas de quai, on attend l'accueil puis on signale son départ */
+  function peindreVisiteur(statut, v) {
+    const el = $('suivi');
+    const e = statut === STATUT.FIN ? 'fin' : statut === STATUT.QUAI ? 'accueil' : 'attente';
+    const txt = { attente: [T.v_attente_titre, T.v_attente_txt, 'hourglass'], accueil: [T.v_accueil_titre, T.v_accueil_txt, 'people'], fin: [T.v_fin_titre, T.v_fin_txt, 'check'] }[e];
+    el.className = 'suivi sans-quai ' + e + (KIOSQUE ? ' kiosque' : '');
+    el.innerHTML = '<div class="etat">' + icone(txt[2]) + '<span>' + esc(txt[0]) + '</span></div><p>' + esc(e === 'attente' && KIOSQUE ? T.v_attente_txt : txt[1]) + '</p>' +
+      (e !== 'fin' && !KIOSQUE && v.id && v.jeton ? '<button type="button" class="btn-partir" id="partir">' + icone('back') + esc(T.v_partir) + '</button>' : '');
+    const b = $('partir');
+    if (b) b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await API.partir(v.id, v.jeton); v.statut = STATUT.FIN; v.fini = Date.now(); store.set('acn_visite', JSON.stringify(v)); peindreVisiteur(STATUT.FIN, v); }
+      catch (err) { b.disabled = false; }
+    });
+    const zone = $('avis'); if (zone) zone.hidden = true;
   }
 
   /* Avis en 3 visages, proposé sur le téléphone une fois la visite terminée */
@@ -535,7 +561,7 @@
     };
     try {
       const r = await API.enregistrer(payload);
-      s.visite = { id: r.id, jeton: r.jeton, arrivee: r.horodatage_arrivee, nom: payload.chauffeur, langue: s.langue, statut: STATUT.ATTENTE, quai: null, enregistre: Date.now() };
+      s.visite = { id: r.id, jeton: r.jeton, arrivee: r.horodatage_arrivee, nom: payload.chauffeur, langue: s.langue, statut: STATUT.ATTENTE, quai: null, enregistre: Date.now(), camion: !!t.consignes };
     } catch (e) {
       s.envoi = false; s.erreur = true; return rendre();
     }
@@ -588,7 +614,7 @@
     try {
       const v = JSON.parse(store.get('acn_visite') || 'null');
       // Visite terminée depuis moins de 30 min et sans avis : on la rouvre pour laisser donner l'avis
-      const avisEnAttente = v && v.statut === STATUT.FIN && !v.avis && v.fini && Date.now() - v.fini < 30 * 60e3;
+      const avisEnAttente = v && v.camion !== false && v.statut === STATUT.FIN && !v.avis && v.fini && Date.now() - v.fini < 30 * 60e3;
       if (v && Date.now() - v.enregistre < 14 * 3600e3 && (v.statut !== STATUT.FIN || avisEnAttente)) {
         s.langue = v.langue; s.visite = v; s.etape = 'fin';
       }

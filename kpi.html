@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Indicateurs — accueil chauffeurs</title>
-<link rel="stylesheet" href="assets/base.css?v=2.3">
+<link rel="stylesheet" href="assets/base.css?v=2.4">
 <style>
   .viz-root {
     --surface-1: #FFFFFF;
@@ -176,13 +176,13 @@
 </main>
 <div class="bulle" id="bulle" hidden></div>
 
-<script src="config.js?v=2.3"></script>
-<script src="assets/app.js?v=2.3"></script>
+<script src="config.js?v=2.4"></script>
+<script src="assets/app.js?v=2.4"></script>
 <script>
 (function () {
   'use strict';
   const A = window.ACN;
-  const { CFG, API, icone, esc, partiesLocales, equipeDe, minutesEntre, fmtHeure, fmtDate, duree, celluleDe, estHS } = A;
+  const { CFG, API, icone, esc, partiesLocales, equipeDe, minutesEntre, fmtHeure, fmtDate, duree, celluleDe, estHS, estCamion } = A;
   const $ = (id) => document.getElementById(id);
   $('marque').innerHTML = icone('chart');
   $('site').textContent = CFG.SITE_NOM;
@@ -199,7 +199,8 @@
   const LIB_AVIS = { 3: 'Bien', 2: 'Moyen', 1: 'Pas bien' };
   const LIB_STATUT = { 'EN ATTENTE': 'En attente', 'A QUAI': 'À quai', 'OPERATION TERMINEE': 'Opération terminée' };
 
-  let tout = [], plusAncien = null, filtre = [], debut, fin, toutesLignes = false;
+  let tout = [], plusAncien = null, filtre = [], camions = [], debut, fin, toutesLignes = false;
+  // camions : visites des transporteurs et fournisseurs (les seules qui passent par un quai)
 
   /* ---------- Dates (jours au format AAAA-MM-JJ, fuseau du site) ---------- */
   const auj = () => partiesLocales(new Date().toISOString()).jour;
@@ -256,8 +257,9 @@
     const c = $('contenu');
     if (!filtre.length) { c.innerHTML = '<p class="vide">Aucune arrivée sur cette période.</p>'; return; }
     const jours = joursEntre(debut, fin);
-    const attentes = filtre.filter(r => r.horodatage_mise_a_quai).map(r => minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai));
-    const occs = filtre.filter(r => r.horodatage_mise_a_quai && r.horodatage_sortie).map(r => minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie));
+    camions = filtre.filter(estCamion);
+    const attentes = camions.filter(r => r.horodatage_mise_a_quai).map(r => minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai));
+    const occs = camions.filter(r => r.horodatage_mise_a_quai && r.horodatage_sortie).map(r => minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie));
     const fluide = attentes.length ? attentes.filter(x => x < SEUIL).length / attentes.length : null;
     const parEq = EQUIPES.map(e => filtre.filter(r => r._eq === e).length);
     const nuit = filtre.length ? parEq[2] / filtre.length : null;
@@ -380,7 +382,7 @@
 
   function barresQuais() {
     const el = $('g-quais'), W = el.clientWidth;
-    const comptes = A.tousLesQuais().map(q => [q, filtre.filter(r => Number(r.quai) === q && r.horodatage_mise_a_quai).length]).sort((a, b) => b[1] - a[1]);
+    const comptes = A.tousLesQuais().map(q => [q, camions.filter(r => Number(r.quai) === q && r.horodatage_mise_a_quai).length]).sort((a, b) => b[1] - a[1]);
     const max = Math.max(1, ...comptes.map(c => c[1]));
     const lh = 24, g = { l: 92, r: 44 }, Hc = comptes.length * lh + 6, bw = 14;
     let s = '', hits = '';
@@ -398,8 +400,8 @@
   function lignesTemps() {
     const el = $('g-temps'), W = el.clientWidth, Hc = 250, g = { l: 40, r: 120, t: 14, b: 26 }, H = Hc - g.t - g.b;
     const jours = joursEntre(debut, fin);
-    const att = jours.map(j => moyenne(filtre.filter(r => r._jour === j && r.horodatage_mise_a_quai).map(r => minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai))));
-    const occ = jours.map(j => moyenne(filtre.filter(r => r._jour === j && r.horodatage_sortie && r.horodatage_mise_a_quai).map(r => minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie))));
+    const att = jours.map(j => moyenne(camions.filter(r => r._jour === j && r.horodatage_mise_a_quai).map(r => minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai))));
+    const occ = jours.map(j => moyenne(camions.filter(r => r._jour === j && r.horodatage_sortie && r.horodatage_mise_a_quai).map(r => minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie))));
     const e = echelle(Math.max(SEUIL, ...att.filter(x => x != null), ...occ.filter(x => x != null)));
     const pasX = jours.length > 1 ? (W - g.l - g.r) / (jours.length - 1) : 0;
     const X = (i) => g.l + (jours.length > 1 ? i * pasX : (W - g.l - g.r) / 2), Y = (v) => g.t + H - v / e.max * H;
@@ -541,7 +543,7 @@
   /* Pareto des causes d'attente : barres HTML triées, avec part et cumul */
   function causes() {
     const el = $('g-causes');
-    const mises = filtre.filter(r => r.horodatage_mise_a_quai);
+    const mises = camions.filter(r => r.horodatage_mise_a_quai);
     const longues = mises.filter(r => minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai) >= SEUIL);
     if (!longues.length) { el.innerHTML = '<p class="vide-mini">Aucune attente de ' + SEUIL + ' min ou plus sur la période.</p>'; return; }
     const NR = 'Non renseigné', comptes = new Map();
@@ -580,7 +582,7 @@
   /* Classement des transporteurs */
   function transporteurs() {
     const el = $('g-transporteurs'), m = new Map();
-    filtre.filter(r => r.horodatage_mise_a_quai).forEach(r => {
+    camions.filter(r => r.horodatage_mise_a_quai).forEach(r => {
       if (!m.has(r.entreprise)) m.set(r.entreprise, []);
       m.get(r.entreprise).push(r);
     });
@@ -628,7 +630,7 @@
   /* ---------- Tableau détaillé et export ---------- */
   function lignesExport() {
     return filtre.map(r => {
-      const att = minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai), occ = minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie);
+      const att = minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai), occ = estCamion(r) ? minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie) : null;
       return {
         'Date': fmtDate(r.horodatage_arrivee, { day: '2-digit', month: '2-digit', year: 'numeric' }), 'Heure arrivée': fmtHeure(r.horodatage_arrivee),
         'Chauffeur': r.chauffeur, 'Entreprise': r.entreprise, 'Immatriculation': r.plaque || '', 'N° commande / RDV': r.commande || '',

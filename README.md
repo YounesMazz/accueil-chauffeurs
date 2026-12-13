@@ -211,6 +211,26 @@ Seul GitHub change : **ni Baserow, ni le Worker.**
 
 ---
 
+## Nouveautés de la version 2.4
+
+- **Visiteurs : accueillis puis partis.** Collaborateurs internes, clients, prestataires et relations publiques ne passent pas
+  par un quai. Dans la tour de contrôle, « Accueilli » les sort de la file d'attente et les range dans « Visiteurs sur le site »
+  (heure d'accueil, durée) ; « Parti » enregistre leur sortie. Tant qu'ils ne sont pas partis, ils restent dans le registre
+  des présents. Ceux qui se sont enregistrés par QR code ont sur leur téléphone un bouton « Je quitte le site ».
+  Dans Baserow : statut `A QUAI` sans quai = accueilli, l'heure d'accueil est dans `horodatage_mise_a_quai`.
+  Les indicateurs de quai (attente, occupation, fluidité, transporteurs, causes) ne comptent que les camions.
+- **Écran TV :** nouvelle colonne **Type** (pictogramme + type de visite dans la langue de la personne). Les visiteurs n'y
+  apparaissent que tant qu'ils attendent à l'accueil. **Les annonces vocales ne concernent que les camions**
+  (transporteurs et autres fournisseurs).
+
+### Passer de la version 2.3 à la version 2.4
+
+1. **Cloudflare** : remplacez le code du Worker par le nouveau `worker/worker.js`, puis Déployer (nouvelle route `/leave`). Baserow ne change pas.
+2. **GitHub** : redéposez les pages et les fichiers `assets/` (ou tout le dossier).
+3. Rechargez les écrans, tablettes et postes avec Ctrl+F5.
+
+---
+
 ## Annonces vocales (écran de la salle d'attente)
 
 Quand un quai est attribué, l'écran joue un carillon puis annonce, **dans la langue choisie par le chauffeur sur la borne** :

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Registre des présents — accueil chauffeurs</title>
-<link rel="stylesheet" href="assets/base.css?v=2.3">
+<link rel="stylesheet" href="assets/base.css?v=2.4">
 <style>
   body { background: var(--papier); }
   .tete { background: var(--vert-tableau); color: #fff; padding: 12px 18px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
@@ -116,9 +116,9 @@
   <div id="liste"></div>
 </main>
 
-<script src="config.js?v=2.3"></script>
-<script src="assets/i18n.js?v=2.3"></script>
-<script src="assets/app.js?v=2.3"></script>
+<script src="config.js?v=2.4"></script>
+<script src="assets/i18n.js?v=2.4"></script>
+<script src="assets/app.js?v=2.4"></script>
 <script>
 (function () {
   'use strict';
@@ -171,9 +171,10 @@
         '<span class="sous">' + esc(r.typologie) + (LANGUE_FR[r.langue] ? ', parle ' + LANGUE_FR[r.langue] : '') + '</span></td>' +
       '<td class="c-ent">' + esc(r.entreprise || '–') + '</td>' +
       '<td class="c-pl">' + (r.plaque ? '<span class="pl">' + esc(r.plaque) + '</span>' : '–') + '</td>' +
-      '<td>' + (t.consignes || e !== 'attente'
+      '<td>' + (t.consignes
         ? '<span class="ou ' + o[2] + '">' + icone(o[0]) + esc(o[1]) + (r.quai && e !== 'attente' ? esc(r.quai) : '') + '</span>'
-        : '<span class="ou">' + icone(t.icone) + 'Sur le site</span>') + '</td>' +
+        : e === 'attente' ? '<span class="ou">' + icone('hourglass') + 'À l\'accueil</span>'
+        : '<span class="ou">' + icone('people') + 'Accueilli à ' + fmtHeure(r.horodatage_mise_a_quai) + '</span>') + '</td>' +
       '<td>' + fmtHeure(r.horodatage_arrivee) + '<span class="sous">depuis ' + duree(minutesDepuis(r.horodatage_arrivee)) + '</span>' +
         (h > VIEUX_H ? '<span class="vieux">' + icone('alert') + 'Vérifier : peut-être reparti</span>' : '') + '</td></tr>';
   }
