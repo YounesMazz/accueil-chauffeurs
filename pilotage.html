@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tour de contrôle des quais</title>
-<link rel="stylesheet" href="assets/base.css?v=2.4">
+<link rel="stylesheet" href="assets/base.css?v=2.5">
 <style>
   body { background: var(--papier); min-height: 100vh; }
 
@@ -58,6 +58,21 @@
   .chrono b { font-family: var(--f-titre); font-weight: 700; font-size: 30px; font-variant-numeric: tabular-nums; }
   .chrono small { display: block; font-size: 12px; color: var(--texte-3); font-weight: 600; margin-top: 2px; }
   .carte.alerte .chrono b { color: var(--rouge); }
+  /* Anneau d'attente : se remplit jusqu'au seuil (30 min), vert puis orange puis rouge */
+  .anneau { position: relative; flex: none; width: 58px; height: 58px; display: grid; place-content: center; text-align: center; line-height: 1; }
+  .anneau svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .anneau .fond { fill: none; stroke: var(--ligne); stroke-width: 5; }
+  .anneau .val { fill: none; stroke-width: 5; stroke-linecap: round; transition: stroke-dasharray .8s ease, stroke .4s ease; }
+  .anneau b { font-family: var(--f-titre); font-weight: 700; font-size: 21px; font-variant-numeric: tabular-nums; }
+  .anneau small { font-size: 10.5px; font-weight: 600; color: var(--texte-3); }
+  .anneau.depasse b { color: var(--rouge); }
+  .anneau.depasse svg { animation: pouls-anneau 1.6s ease-in-out infinite; }
+  @keyframes pouls-anneau { 50% { filter: drop-shadow(0 0 4px rgba(198,31,25,.55)); } }
+  body.sombre .anneau.depasse b { color: #FF8A80; }
+  @media (prefers-reduced-motion: reduce) { .anneau.depasse svg { animation: none; } }
+  /* Ticket du jour devant le nom */
+  .tk { font-style: normal; display: inline-grid; place-items: center; min-width: 26px; height: 21px; padding: 0 6px; margin-right: 7px; border-radius: 6px; vertical-align: 2px;
+    background: var(--jaune); color: var(--jaune-encre); font-family: var(--f-titre); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .c-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0 44px; }
   .puce { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--papier); color: var(--texte-2); font-size: 12.5px; font-weight: 600; }
   .puce .ico { width: 14px; height: 14px; }
@@ -319,8 +334,8 @@
 <div id="toast-zone"></div>
 <div class="modale" id="modale" hidden role="dialog" aria-modal="true" aria-labelledby="m-titre"></div>
 
-<script src="config.js?v=2.4"></script>
-<script src="assets/app.js?v=2.4"></script>
+<script src="config.js?v=2.5"></script>
+<script src="assets/app.js?v=2.5"></script>
 <script>
 (function () {
   'use strict';
@@ -537,6 +552,14 @@
       '<button type="button" role="menuitem" class="danger" data-act="suppr" data-id="' + row.id + '">' + icone('trash') + (conf ? 'Confirmer la suppression' : 'Supprimer (doublon, erreur)') + '</button></div>';
   }
 
+  const tk = (r) => r.ticket ? '<i class="tk" title="Ticket du jour">' + esc(r.ticket) + '</i>' : '';
+  function anneau(att) {
+    const S = CFG.SEUIL_ATTENTE_MIN, c = 2 * Math.PI * 20, part = Math.min(1, att / S);
+    const coul = att >= S ? '#C61F19' : att >= S * 2 / 3 ? '#D97706' : '#23864F';
+    return '<div class="anneau' + (att >= S ? ' depasse' : '') + '" title="' + Math.floor(att) + ' min d\'attente (seuil ' + S + ' min)">' +
+      '<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="fond" cx="24" cy="24" r="20"/><circle class="val" cx="24" cy="24" r="20" stroke="' + coul + '" stroke-dasharray="' + (part * c).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>' +
+      '<b>' + Math.floor(att) + '</b><small>min</small></div>';
+  }
   function rendreVisiteurs(L) {
     $('nb-vis').textContent = L.length ? L.length + (L.length > 1 ? ' personnes' : ' personne') : '';
     if (!L.length) { $('visiteurs').innerHTML = '<p class="vide-vis">Aucun visiteur accueilli en ce moment.</p>'; return; }
@@ -544,7 +567,7 @@
     $('visiteurs').innerHTML = L.map(r => {
       const t = typologie(r.typologie), conf = etatUI.confirmerSuppr === r.id;
       return '<article class="carte vis"><div class="c-haut"><span class="c-type" title="' + esc(r.typologie) + '">' + icone(t.icone) + '</span>' +
-        '<div class="c-id"><b>' + esc(r.chauffeur) + '</b><span>' + esc(r.entreprise) + ', ' + esc(r.typologie.toLowerCase()) + '</span></div>' +
+        '<div class="c-id"><b>' + tk(r) + esc(r.chauffeur) + '</b><span>' + esc(r.entreprise) + ', ' + esc(r.typologie.toLowerCase()) + '</span></div>' +
         '<div class="depuis"><b>' + duree(minutesDepuis(r.horodatage_mise_a_quai)) + '</b>accueilli à ' + fmtHeure(r.horodatage_mise_a_quai) + '</div></div>' +
         '<div class="c-actions"><button type="button" class="btn btn-pri" data-act="partir" data-id="' + r.id + '">' + icone('back') + 'Parti</button>' +
         '<button type="button" class="btn btn-sec btn-ico" data-act="menu" data-menu="v' + r.id + '" aria-label="Autres actions">' + icone('more') + '</button></div>' +
@@ -569,8 +592,8 @@
       return '<article class="' + cls + '"' + (surQuai ? ' data-glisser="' + r.id + '"' : '') + '>' +
         '<div class="c-haut">' + (surQuai ? '<span class="poignee" title="Glisser sur un quai" aria-hidden="true">' + icone('grip') + '</span>' : '') +
         '<span class="c-type" title="' + esc(r.typologie) + '">' + icone(t.icone) + '</span>' +
-        '<div class="c-id"><b>' + esc(r.chauffeur) + '</b><span>' + esc(r.entreprise) + '</span></div>' +
-        '<div class="chrono"><b>' + Math.floor(att) + '</b><small>min d\'attente</small></div></div>' +
+        '<div class="c-id"><b>' + tk(r) + esc(r.chauffeur) + '</b><span>' + esc(r.entreprise) + '</span></div>' +
+        anneau(att) + '</div>' +
         '<div class="c-meta"><span class="puce">' + icone('hourglass') + 'Arrivé ' + fmtHeure(r.horodatage_arrivee) + '</span>' + plaqueHtml(r) +
         (r.commande ? '<span class="puce" title="N° de commande ou de rendez-vous">' + icone('brief') + esc(r.commande) + '</span>' : '') +
         (r.quai && r.dernier_appel ? '<span class="puce">' + icone('soundOn') + 'Rappelé à ' + fmtHeure(r.dernier_appel) + '</span>' : '') +
@@ -649,7 +672,7 @@
         const camion = estCamion(r);
         const att = minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai), occ = camion ? minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie) : null;
         const depasse = camion && att > CFG.SEUIL_ATTENTE_MIN;
-        return '<tr><td>' + fmtHeure(r.horodatage_sortie) + '</td><td>' + esc(r.chauffeur) + (camion ? '' : '<span class="sous-type">' + esc(r.typologie) + '</span>') + '</td><td>' + esc(r.entreprise) + '</td>' +
+        return '<tr><td>' + fmtHeure(r.horodatage_sortie) + '</td><td>' + tk(r) + esc(r.chauffeur) + (camion ? '' : '<span class="sous-type">' + esc(r.typologie) + '</span>') + '</td><td>' + esc(r.entreprise) + '</td>' +
           '<td>' + (plaqueHtml(r) || '–') + '</td>' +
           '<td>' + (r.quai ? '<span class="q">' + esc(r.quai) + '</span>' : '–') + '</td><td>' + fmtHeure(r.horodatage_arrivee) + '</td>' +
           '<td class="n' + (depasse ? ' depasse' : '') + '">' + (att == null ? '–' : duree(att)) + '</td>' +

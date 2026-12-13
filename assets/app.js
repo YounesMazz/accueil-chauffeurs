@@ -11,6 +11,17 @@
   const TYPO_HS = 'Quai hors service';
   const estHS = (r) => !!r && r.typologie === TYPO_HS;
   // Camion = transporteur ou autre fournisseur : il passe par un quai. Les autres visiteurs sont seulement « accueillis » puis « partis ».
+  // Nom abrégé pour l'écran public : « Piotr Kowalski » → « Piotr K. »
+  function nomCourt(nom) {
+    const m = String(nom || '').trim().split(/\s+/);
+    return m.length < 2 ? m[0] || '' : m[0] + ' ' + m[m.length - 1].charAt(0).toUpperCase() + '.';
+  }
+  // Jour calendaire du site, pour le ticket du jour
+  const jourDe = (iso) => new Intl.DateTimeFormat('fr-CA', { timeZone: CFG.FUSEAU || 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+  function prochainTicket(rows, iso) {
+    const j = jourDe(iso), L = rows.filter(r => !estHS(r) && r.horodatage_arrivee && jourDe(r.horodatage_arrivee) === j);
+    return Math.max(L.length, ...L.map(r => r.ticket || 0)) + 1;
+  }
   const estCamion = (r) => !!r && !estHS(r) && !!(CFG.TYPOLOGIES.find(t => t.libelle === r.typologie) || CFG.TYPOLOGIES[0]).consignes;
 
   /* ---------- Stockage local tolérant (certains navigateurs le bloquent) ---------- */
@@ -173,15 +184,15 @@
     cale: '<circle cx="32" cy="32" r="31" fill="#1F5FAE"/><circle cx="32" cy="32" r="29.2" fill="none" stroke="#fff" stroke-width="1.6"/>' +
       '<rect x="9" y="14" width="39" height="12" rx="1.5" fill="#fff"/><rect x="9" y="27.5" width="39" height="2.2" fill="#fff"/>' +
       '<circle cx="22" cy="37" r="8" fill="#1F5FAE" stroke="#fff" stroke-width="4.2"/><circle cx="22" cy="37" r="2.4" fill="#fff"/>' +
-      '<path d="M30.6 46.5L34.2 38L45.5 46.5z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>' +
+      '<g class="mv-cale"><path d="M30.6 46.5L34.2 38L45.5 46.5z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></g>' +
       '<path d="M11 48.3h42" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>',
     cles: '<circle cx="32" cy="32" r="31" fill="#1F5FAE"/><circle cx="32" cy="32" r="29.2" fill="none" stroke="#fff" stroke-width="1.6"/>' +
-      '<circle cx="21" cy="32" r="7.5" fill="none" stroke="#fff" stroke-width="4.5"/><rect x="28" y="29.5" width="23" height="5" rx="1" fill="#fff"/>' +
-      '<rect x="40" y="33" width="4.2" height="7" fill="#fff"/><rect x="46.5" y="33" width="4.2" height="9" fill="#fff"/>',
+      '<g class="mv-cle"><circle cx="21" cy="32" r="7.5" fill="none" stroke="#fff" stroke-width="4.5"/><rect x="28" y="29.5" width="23" height="5" rx="1" fill="#fff"/>' +
+      '<rect x="40" y="33" width="4.2" height="7" fill="#fff"/><rect x="46.5" y="33" width="4.2" height="9" fill="#fff"/></g>',
     cabine: '<circle cx="32" cy="32" r="31" fill="#fff"/><circle cx="32" cy="32" r="27" fill="none" stroke="#C61F19" stroke-width="6"/>' +
       '<path d="M17 44V26.5a3 3 0 0 1 3-3h13.5l9.5 10.5V44z" fill="#1d1d1b"/><path d="M21 27.5h11l6.2 6.8H21z" fill="#fff"/>' +
       '<circle cx="27.5" cy="31" r="2.6" fill="#1d1d1b"/><circle cx="36" cy="44.5" r="4" fill="#1d1d1b" stroke="#fff" stroke-width="1.5"/>' +
-      '<path d="M13.5 13.5l37 37" stroke="#C61F19" stroke-width="6"/>',
+      '<path class="mv-barre" pathLength="1" d="M13.5 13.5l37 37" stroke="#C61F19" stroke-width="6"/>',
     danger: '<path d="M32 5L61 56H3z" fill="#C61F19"/><path d="M32 15.5L52 50.5H12z" fill="#fff"/>' +
       '<path d="M32 26v12" stroke="#1d1d1b" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="45" r="3" fill="#1d1d1b"/>'
   };
@@ -309,7 +320,7 @@
   /* =====================================================================
      API — mode démo (localStorage, mêmes règles que le Worker)
      ===================================================================== */
-  const CLE_DEMO = 'acn_demo_v2';
+  const CLE_DEMO = 'acn_demo_v3';
   const pause = (ms) => new Promise(r => setTimeout(r, ms));
   const demo = {
     lire() {
@@ -337,23 +348,24 @@
       const chauffeur = normaliserNom(p.chauffeur), entreprise = normaliserEntreprise(p.entreprise);
       if (chauffeur.length < 2 || !entreprise) throw erreur('Champs manquants', 400);
       const doublon = db.rows.find(r => r.statut === STATUT.ATTENTE && r.chauffeur.toLowerCase() === chauffeur.toLowerCase() && r.entreprise === entreprise && Date.now() - new Date(r.horodatage_arrivee) < 15 * 60e3);
-      if (doublon) return { id: doublon.id, jeton: doublon.jeton, horodatage_arrivee: doublon.horodatage_arrivee };
+      if (doublon) return { id: doublon.id, jeton: doublon.jeton, horodatage_arrivee: doublon.horodatage_arrivee, ticket: doublon.ticket };
+      const ticket = prochainTicket(db.rows, t);
       const row = {
         id: ++db.dernierId, chauffeur, entreprise, typologie: p.typologie, statut: STATUT.ATTENTE, quai: null,
         langue: p.langue, canal: p.canal, consignes_ok: !!p.consignes_ok, horodatage_arrivee: t,
         horodatage_affectation: null, horodatage_mise_a_quai: null, horodatage_sortie: null,
         code_site: CFG.SITE_CODE, plaque: normaliserPlaque(p.plaque), commande: normaliserCommande(p.commande),
-        motif_attente: '', dernier_appel: null, avis: null, jeton: Math.random().toString(36).slice(2, 12)
+        motif_attente: '', dernier_appel: null, avis: null, ticket, jeton: Math.random().toString(36).slice(2, 12)
       };
       db.rows.push(row); this.ecrire(db);
-      return { id: row.id, jeton: row.jeton, horodatage_arrivee: t };
+      return { id: row.id, jeton: row.jeton, horodatage_arrivee: t, ticket };
     },
     async visite(id, jeton) {
       await pause(80);
       const rows = this.lire().rows, r = rows.find(x => String(x.id) === String(id));
       if (!r || r.jeton !== jeton) throw erreur('Visite introuvable', 404);
       const f = fileAttente(rows, Date.now()).get(r.id) || {};
-      return { statut: r.statut, quai: r.quai, horodatage_arrivee: r.horodatage_arrivee, dernier_appel: r.dernier_appel, avis: r.avis || null, rang: f.rang || null, estime: f.estime || null };
+      return { statut: r.statut, quai: r.quai, horodatage_arrivee: r.horodatage_arrivee, dernier_appel: r.dernier_appel, avis: r.avis || null, ticket: r.ticket || null, rang: f.rang || null, estime: f.estime || null };
     },
     async maj(id, patch) {
       await pause(120);
@@ -426,6 +438,7 @@
     simulerArrivee() {
       const db = this.lire(), rnd = Math.random, ch = CHAUFFEURS_DEMO[Math.floor(rnd() * CHAUFFEURS_DEMO.length)];
       db.rows.push({
+        ticket: prochainTicket(db.rows, new Date().toISOString()),
         id: ++db.dernierId, chauffeur: ch[0], entreprise: tirage(rnd, ENTREPRISES_DEMO), typologie: 'Transporteur',
         statut: STATUT.ATTENTE, quai: null, langue: ch[1], canal: rnd() < .7 ? 'qr' : 'borne', consignes_ok: true,
         horodatage_arrivee: new Date().toISOString(), horodatage_affectation: null, horodatage_mise_a_quai: null,
@@ -574,6 +587,12 @@
       deja.add(ch[0]);
       rows.push(nouvelle(Object.assign({ chauffeur: ch[0], langue: ch[1] }, o)));
     });
+    // Tickets du jour : numérotés dans l'ordre d'arrivée, chaque jour (les quais hors service ne comptent pas)
+    const parJour = new Map();
+    rows.filter(r => !estHS(r)).sort((a, b) => new Date(a.horodatage_arrivee) - new Date(b.horodatage_arrivee)).forEach(r => {
+      const j = jourDe(r.horodatage_arrivee), n = (parJour.get(j) || 0) + 1;
+      parJour.set(j, n); r.ticket = n;
+    });
     return { genere: t0, dernierId: id, rows };
   }
 
@@ -609,7 +628,7 @@
   window.ACN = {
     CFG, STATUT, ORDRE, store, maintenant, fmtHeure, fmtDate, minutesEntre, minutesDepuis, duree, partiesLocales, equipeDe,
     etat, celluleDe, tousLesQuais, typologie, quaisPris, transition, normaliserNom, normaliserEntreprise,
-    normaliserPlaque, normaliserCommande, fileAttente, CLE_DEMO, planSite, flap, mouvementReduit, TYPO_HS, estHS, estCamion,
+    normaliserPlaque, normaliserCommande, fileAttente, CLE_DEMO, planSite, flap, mouvementReduit, TYPO_HS, estHS, estCamion, nomCourt,
     icone, ICONE_ETAT, picto, PICTOS_CONSIGNES, drapeau, esc, tpl, API, bandeauDemo
   };
 })();

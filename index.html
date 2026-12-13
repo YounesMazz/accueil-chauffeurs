@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F4430">
 <title>Accueil chauffeurs — enregistrement</title>
-<link rel="stylesheet" href="assets/base.css?v=2.4">
+<link rel="stylesheet" href="assets/base.css?v=2.5">
 <style>
   html, body { height: 100%; }
   body.borne { background: var(--papier); display: flex; flex-direction: column; min-height: 100dvh; }
@@ -107,6 +107,60 @@
   .consignes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   .consignes li { display: flex; align-items: center; gap: 16px; padding: 12px 16px 12px 12px; background: var(--surface); border-radius: var(--r-m); border: 1px solid var(--ligne); font-size: clamp(18px, 3.4vw, 23px); font-weight: 600; line-height: 1.2; }
   .consignes .picto { width: clamp(58px, 11vw, 78px); height: auto; flex: none; }
+  /* Consignes animées : la cale glisse sous la roue, la clé passe de main en main, l'interdiction se trace */
+  .consignes li { animation: li-entre .5s cubic-bezier(.2,.8,.2,1) both; }
+  .consignes li:nth-child(2) { animation-delay: .12s; } .consignes li:nth-child(3) { animation-delay: .24s; }
+  @keyframes li-entre { from { opacity: 0; transform: translateX(24px); } }
+  .consignes .mv-cale { animation: mv-cale 3.6s ease-in-out infinite; }
+  .consignes .mv-cle { transform-box: fill-box; transform-origin: center; animation: mv-cle 3.6s ease-in-out .5s infinite; }
+  .consignes .mv-barre { stroke-dasharray: 1; animation: mv-barre 3.6s ease-out 1s infinite; }
+  @keyframes mv-cale { 0%, 12% { transform: translateX(12px); opacity: 0; } 32%, 100% { transform: none; opacity: 1; } }
+  @keyframes mv-cle { 0%, 100% { transform: translateX(-3px) rotate(-14deg); } 30%, 70% { transform: translateX(4px) rotate(0); } }
+  @keyframes mv-barre { 0%, 8% { stroke-dashoffset: 1; } 30%, 100% { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { .consignes li, .consignes .mv-cale, .consignes .mv-cle, .consignes .mv-barre { animation: none; } }
+
+  /* Confirmation en forme de ticket : talon jaune avec le numéro du jour, ligne perforée */
+  .merci.ticket { display: grid; grid-template-columns: auto 1fr; gap: 0; align-items: stretch; border-radius: 16px; overflow: hidden;
+    background: var(--surface); box-shadow: 0 10px 26px rgba(16,36,26,.14); animation: imprime .6s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes imprime { from { clip-path: inset(0 0 100% 0); transform: translateY(-12px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+  .tk-talon { position: relative; display: grid; place-content: center; justify-items: center; gap: 2px; min-width: 112px; padding: 16px 18px;
+    background: var(--jaune); color: var(--jaune-encre); border-right: 3px dashed rgba(26,22,0,.35); }
+  .tk-talon::before, .tk-talon::after { content: ''; position: absolute; right: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--papier); }
+  .tk-talon::before { top: -10px; } .tk-talon::after { bottom: -10px; }
+  .tk-talon small { font-size: 13px; font-weight: 700; letter-spacing: .06em; opacity: .75; }
+  .tk-talon b { font-family: var(--f-titre); font-weight: 700; font-size: 58px; line-height: .9; font-variant-numeric: tabular-nums; }
+  .tk-corps { display: grid; align-content: center; gap: 6px; padding: 16px 18px 16px 22px; min-width: 0; }
+  .tk-ok { display: flex; align-items: center; gap: 12px; }
+  .merci.ticket .rond { width: 44px; height: 44px; }
+  .merci.ticket .rond .ico { width: 26px; height: 26px; }
+  .merci.ticket h1 { font-size: clamp(26px, 6vw, 38px); margin: 0; }
+  .merci.ticket p { font-size: 16px; }
+  .tk-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 14px; font-weight: 600; color: var(--texte-2); }
+  .tk-meta span { padding: 3px 8px; border-radius: 6px; background: var(--papier); }
+  @media (prefers-reduced-motion: reduce) { .merci.ticket { animation: none; } }
+
+  /* Téléphone réglé en mode sombre (pas la tablette de l'accueil) */
+  @media (prefers-color-scheme: dark) {
+    html:not(.kiosque) body.borne {
+      --papier: #0E1C15; --surface: #15271E; --ligne: #263A30; --ligne-forte: #3B5246;
+      --texte: #E2EAE5; --texte-2: #A7B6AD; --texte-3: #7F9087; --vert-encre: #D7E8DD;
+      color-scheme: dark; color: var(--texte);
+    }
+    html:not(.kiosque) .tuile .pastille { color: #8FD3AC; }
+    html:not(.kiosque) .tuile[aria-pressed="true"] { background: #1B3326; border-color: #63CF93; box-shadow: inset 0 0 0 1px #63CF93; }
+    html:not(.kiosque) .tuile[aria-pressed="true"] .pastille { background: #2C7A51; color: #fff; }
+    html:not(.kiosque) .engagement .case { background: var(--papier); }
+    html:not(.kiosque) .btn-pri:disabled { background: #2B3A32; color: #6F8076; }
+    html:not(.kiosque) .visages button { background: var(--papier); }
+    html:not(.kiosque) .visages .n3 .ico { color: #63CF93; } html:not(.kiosque) .visages .n2 .ico { color: #A7B6AD; } html:not(.kiosque) .visages .n1 .ico { color: #FF8A65; }
+    html:not(.kiosque) .avis.fait.n3 .ico { color: #63CF93; } html:not(.kiosque) .avis.fait.n1 .ico { color: #FF8A65; }
+    html:not(.kiosque) .merci.ticket { box-shadow: 0 10px 26px rgba(0,0,0,.45); }
+    html:not(.kiosque) .consignes .picto { filter: drop-shadow(0 0 0 transparent); }
+    html:not(.kiosque) .msg-erreur { background: #3D1A17; color: #FFB4A9; }
+    html:not(.kiosque) .actions { background: rgba(14,28,21,.92); }
+    html:not(.kiosque) .btn-sec { background: var(--surface); color: var(--texte); }
+    html:not(.kiosque) .btn-pri:not(:disabled):active { background: #0B3A25; }
+  }
   .alerte { display: flex; align-items: center; gap: 14px; margin: 14px 0 0; padding: 4px 4px; color: var(--rouge); font-weight: 700; font-size: clamp(16px, 3vw, 20px); line-height: 1.2; }
   .alerte .picto { width: 46px; flex: none; }
   .engagement {
@@ -257,9 +311,9 @@
   <button type="button" class="btn btn-pri" id="btn-suivant"></button>
 </div></footer>
 
-<script src="config.js?v=2.4"></script>
-<script src="assets/i18n.js?v=2.4"></script>
-<script src="assets/app.js?v=2.4"></script>
+<script src="config.js?v=2.5"></script>
+<script src="assets/i18n.js?v=2.5"></script>
+<script src="assets/app.js?v=2.5"></script>
 <script>
 (function () {
   'use strict';
@@ -267,6 +321,7 @@
   const I18N = window.I18N;
   const params = new URLSearchParams(location.search);
   const KIOSQUE = params.has('kiosque') || params.get('mode') === 'borne';
+  document.documentElement.classList.toggle('kiosque', KIOSQUE); // le thème sombre automatique ne s'applique qu'aux téléphones
   if (params.get('k')) store.set('acn_k', params.get('k'));
   const CLE = store.get('acn_k') || '';
 
@@ -413,7 +468,12 @@
   function vueFin() {
     const v = s.visite;
     vue.innerHTML =
-      '<div class="merci"><div class="rond">' + icone('check') + '</div><div><h1>' + esc(tpl(T.merci, { nom: v.nom.split(' ')[0] })) + '</h1><p>' + esc(tpl(T.arrivee_a, { h: fmtHeure(v.arrivee) })) + '</p></div></div>' +
+      (v.ticket
+        ? '<div class="merci ticket"><div class="tk-talon"><small>' + esc((T.t_ticket || 'Ticket').toUpperCase()) + '</small><b>' + esc(v.ticket) + '</b></div>' +
+          '<div class="tk-corps"><div class="tk-ok"><div class="rond">' + icone('check') + '</div><h1>' + esc(tpl(T.merci, { nom: v.nom.split(' ')[0] })) + '</h1></div>' +
+          '<p>' + esc(tpl(T.arrivee_a, { h: fmtHeure(v.arrivee) })) + '</p>' +
+          ((v.entreprise || v.plaque) ? '<div class="tk-meta">' + (v.entreprise ? '<span>' + esc(v.entreprise) + '</span>' : '') + (v.plaque ? '<span>' + esc(v.plaque) + '</span>' : '') + '</div>' : '') + '</div></div>'
+        : '<div class="merci"><div class="rond">' + icone('check') + '</div><div><h1>' + esc(tpl(T.merci, { nom: v.nom.split(' ')[0] })) + '</h1><p>' + esc(tpl(T.arrivee_a, { h: fmtHeure(v.arrivee) })) + '</p></div></div>') +
       '<section class="suivi" id="suivi"></section>' +
       (KIOSQUE ? '' : '<section class="avis" id="avis" hidden aria-live="polite"></section>') +
       (KIOSQUE
@@ -561,7 +621,8 @@
     };
     try {
       const r = await API.enregistrer(payload);
-      s.visite = { id: r.id, jeton: r.jeton, arrivee: r.horodatage_arrivee, nom: payload.chauffeur, langue: s.langue, statut: STATUT.ATTENTE, quai: null, enregistre: Date.now(), camion: !!t.consignes };
+      s.visite = { id: r.id, jeton: r.jeton, arrivee: r.horodatage_arrivee, nom: payload.chauffeur, langue: s.langue, statut: STATUT.ATTENTE, quai: null, enregistre: Date.now(), camion: !!t.consignes,
+        ticket: r.ticket || null, entreprise: payload.entreprise, plaque: payload.plaque };
     } catch (e) {
       s.envoi = false; s.erreur = true; return rendre();
     }

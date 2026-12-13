@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Registre des présents — accueil chauffeurs</title>
-<link rel="stylesheet" href="assets/base.css?v=2.4">
+<link rel="stylesheet" href="assets/base.css?v=2.5">
 <style>
   body { background: var(--papier); }
   .tete { background: var(--vert-tableau); color: #fff; padding: 12px 18px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
@@ -52,6 +52,8 @@
   tr.pointe td { background: var(--vert-ok-clair); }
   tr.pointe .coche { background: var(--vert-ok); border-color: var(--vert-ok); color: #fff; }
   .nom { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .nom .tk { display: inline-grid; place-items: center; min-width: 24px; height: 20px; padding: 0 5px; border-radius: 5px; background: var(--jaune); color: var(--jaune-encre); font-size: 13px; font-weight: 700; }
+  @media print { .nom .tk { background: none; border: 1.5px solid #000; color: #000; } }
   .nom .drapeau { width: 22px; height: 15px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.12); flex: none; }
   .sous { display: block; font-size: 13px; color: var(--texte-2); font-weight: 500; }
   .pl { display: inline-block; padding: 1px 7px; border-radius: 3px; border: 1.5px solid #10241A; border-left: 6px solid #1F5FAE; font-family: var(--f-titre); font-weight: 600; font-size: 14px; letter-spacing: .03em; background: #fff; }
@@ -116,9 +118,9 @@
   <div id="liste"></div>
 </main>
 
-<script src="config.js?v=2.4"></script>
-<script src="assets/i18n.js?v=2.4"></script>
-<script src="assets/app.js?v=2.4"></script>
+<script src="config.js?v=2.5"></script>
+<script src="assets/i18n.js?v=2.5"></script>
+<script src="assets/app.js?v=2.5"></script>
 <script>
 (function () {
   'use strict';
@@ -167,7 +169,7 @@
     const pointe = !!pointage.ids[r.id];
     return '<tr class="' + (pointe ? 'pointe' : '') + '" data-id="' + r.id + '">' +
       '<td class="case"><button type="button" class="coche" role="checkbox" aria-checked="' + pointe + '" aria-label="Pointer ' + esc(r.chauffeur) + '">' + icone('check') + '</button></td>' +
-      '<td><span class="nom">' + (I18N[r.langue] ? drapeau(r.langue) : '') + esc(r.chauffeur) + '</span>' +
+      '<td><span class="nom">' + (I18N[r.langue] ? drapeau(r.langue) : '') + (r.ticket ? '<span class="tk">' + esc(r.ticket) + '</span>' : '') + esc(r.chauffeur) + '</span>' +
         '<span class="sous">' + esc(r.typologie) + (LANGUE_FR[r.langue] ? ', parle ' + LANGUE_FR[r.langue] : '') + '</span></td>' +
       '<td class="c-ent">' + esc(r.entreprise || '–') + '</td>' +
       '<td class="c-pl">' + (r.plaque ? '<span class="pl">' + esc(r.plaque) + '</span>' : '–') + '</td>' +

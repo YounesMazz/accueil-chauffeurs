@@ -88,7 +88,9 @@ window.APP_CONFIG = {
   // Écran d'accueil : titre et noms de colonnes dans cette langue ; le statut de chaque chauffeur
   // s'affiche dans sa propre langue ; les consignes du bas changent de langue toutes les N secondes
   ECRAN_LANGUE_TITRES: 'en',
-  ECRAN_APPEL_PLEIN_ECRAN_S: 10,           // durée de l'appel en plein écran quand un quai est attribué
+  ECRAN_APPEL_PLEIN_ECRAN_S: 10,
+  ECRAN_NOM_ABREGE: true,                  // « Piotr K. » sur l'écran public (false pour le nom complet)
+  ECRAN_SALLE_VIDE_MIN: 5,                 // écran horloge + QR géant après ce délai sans personne en attente (0 pour désactiver)           // durée de l'appel en plein écran quand un quai est attribué
   ECRAN_NUIT: { debut: 21, fin: 5 },       // l'écran passe en tons sombres sur cette plage (null pour désactiver)
   ECRAN_ROTATION_LANGUE_S: 8,
 

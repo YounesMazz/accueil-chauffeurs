@@ -97,6 +97,8 @@ function verifierPin(req, env) {
   if (!env.PIN || pin.length !== String(env.PIN).length || pin !== String(env.PIN)) throw new HttpError(401, "Code d'accès incorrect");
 }
 const site = (env) => env.SITE_CODE || 'LAMBRES1';
+// Jour calendaire du site (AAAA-MM-JJ) pour la numérotation des tickets
+const jourSite = (iso, env) => new Intl.DateTimeFormat('fr-CA', { timeZone: env.FUSEAU || 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
 function listeQuais(env) {
   const v = String(env.QUAIS || '1-12').trim();
   const m = v.match(/^(\d+)\s*-\s*(\d+)$/);
@@ -146,6 +148,7 @@ function normaliser(r) {
     motif_attente: r.motif_attente || '',
     dernier_appel: d(r.dernier_appel),
     avis: r.avis === null || r.avis === undefined || r.avis === '' ? null : Number(r.avis),
+    ticket: r.ticket === null || r.ticket === undefined || r.ticket === '' ? null : Number(r.ticket),
     jeton: r.jeton || ''
   };
 }
@@ -241,7 +244,7 @@ async function enregistrer(b, env) {
   const doublon = (await lignesRecentes(env, true)).find(r => r.statut === STATUT.ATTENTE &&
     r.chauffeur.toLowerCase() === chauffeur.toLowerCase() && r.entreprise === entreprise &&
     r.horodatage_arrivee && Date.now() - Date.parse(r.horodatage_arrivee) < 15 * 60e3);
-  if (doublon) return { id: doublon.id, jeton: doublon.jeton, horodatage_arrivee: doublon.horodatage_arrivee, existant: true };
+  if (doublon) return { id: doublon.id, jeton: doublon.jeton, horodatage_arrivee: doublon.horodatage_arrivee, ticket: doublon.ticket, existant: true };
 
   const jeton = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
   const ligne = {
@@ -250,9 +253,19 @@ async function enregistrer(b, env) {
   };
   if (plaque) ligne.plaque = plaque;
   if (commande) ligne.commande = commande;
-  const cree = await baserow(env, 'POST', '?user_field_names=true', ligne);
+  // Ticket du jour : 1 pour la première arrivée après minuit, puis +1 (les quais hors service ne comptent pas)
+  const jour = jourSite(arrivee, env);
+  const duJour = (await lignesRecentes(env)).filter(r => r.typologie !== TYPO_HS && r.horodatage_arrivee && jourSite(r.horodatage_arrivee, env) === jour);
+  ligne.ticket = Math.max(duJour.length, ...duJour.map(r => r.ticket || 0)) + 1;
+  let cree;
+  try { cree = await baserow(env, 'POST', '?user_field_names=true', ligne); }
+  catch (e) {
+    // Champ « ticket » pas encore créé dans Baserow : on enregistre quand même, sans numéro
+    const { ticket, ...sansTicket } = ligne; ligne.ticket = null;
+    cree = await baserow(env, 'POST', '?user_field_names=true', sansTicket);
+  }
   invalider();
-  return { id: cree.id, jeton, horodatage_arrivee: arrivee };
+  return { id: cree.id, jeton, horodatage_arrivee: arrivee, ticket: ligne.ticket };
 }
 
 async function visite(url, env) {
@@ -263,7 +276,7 @@ async function visite(url, env) {
   if (!r) r = normaliser(await baserow(env, 'GET', id + '/?user_field_names=true'));
   if (!r.jeton || r.jeton !== t) throw new HttpError(404, 'Visite introuvable');
   const f = fileAttente(lignes, Date.now()).get(r.id) || {};
-  return { statut: r.statut, quai: r.quai, horodatage_arrivee: r.horodatage_arrivee, dernier_appel: r.dernier_appel, avis: r.avis, rang: f.rang || null, estime: f.estime || null };
+  return { statut: r.statut, quai: r.quai, horodatage_arrivee: r.horodatage_arrivee, dernier_appel: r.dernier_appel, avis: r.avis, ticket: r.ticket, rang: f.rang || null, estime: f.estime || null };
 }
 
 async function mettreAJour(b, env) {

@@ -62,6 +62,7 @@ Dans la base Pingflow, créez une table **Accueil chauffeurs** avec exactement c
 | `motif_attente` | Texte sur une ligne (cause d'une attente de plus de 30 min) |
 | `dernier_appel` | Date avec l'heure (dernier « Rappeler » de la tour de contrôle) |
 | `avis` | Nombre, 0 décimale (avis du chauffeur : 3 = bien, 2 = moyen, 1 = pas bien) |
+| `ticket` | Nombre, 0 décimale (ticket du jour, attribué à l'enregistrement : 1, 2, 3… remis à 1 à minuit) |
 
 Les statuts et typologies sont en texte simple (pas en « sélection unique ») pour que l'API puisse écrire
 les valeurs directement. Notez l'**ID de la table** (visible dans l'URL Baserow ou dans la doc API de la base).
@@ -207,6 +208,30 @@ Seul GitHub change : **ni Baserow, ni le Worker.**
 1. **Baserow** : ajoutez le champ `avis` de type Nombre (0 décimale).
 2. **Cloudflare** : remplacez le code du Worker par le nouveau `worker/worker.js`, puis Déployer. Les variables ne changent pas.
 3. **GitHub** : redéposez tous les fichiers, `config.js` compris (il contient déjà l'adresse du Worker), et le nouveau `presents.html`.
+4. Rechargez les écrans, tablettes et postes avec Ctrl+F5.
+
+---
+
+## Nouveautés de la version 2.5
+
+- **Ticket du jour.** Chaque arrivée reçoit un numéro (1 pour la première après minuit, puis 2, 3…), enregistré dans le champ
+  `ticket`. Il s'affiche en grand sur la confirmation du téléphone (en forme de billet), sur la TV devant le nom, dans
+  l'appel en plein écran, sur les cartes de la tour de contrôle et dans le registre des présents. Le Worker continue
+  d'enregistrer les chauffeurs si le champ `ticket` n'existe pas encore (sans numéro).
+- **Nom abrégé sur la TV** : « Piotr K. » au lieu du nom complet (`ECRAN_NOM_ABREGE: false` pour revenir au nom complet).
+  L'annonce vocale garde le nom complet.
+- **Lignes qui glissent** sur la TV quand un chauffeur change de place, et nouvelles arrivées qui entrent par le côté.
+- **Salle vide** : au bout de 5 min sans personne en attente ni appelé (`ECRAN_SALLE_VIDE_MIN`), la TV affiche une grande
+  horloge et un QR code géant avec « Scannez pour vous enregistrer » dans les 12 langues. Pour le voir tout de suite : `ecran.html?vide=1`.
+- **Consignes animées** sur la borne : la cale glisse sous la roue, la clé passe de main en main, l'interdiction se trace.
+- **Mode sombre automatique** sur le téléphone du chauffeur quand son téléphone est réglé en sombre (pas sur la tablette de l'accueil).
+- **Anneau d'attente** sur les cartes de la tour de contrôle : il se remplit jusqu'à 30 min, vert puis orange (20 min) puis rouge.
+
+### Passer de la version 2.4 à la version 2.5
+
+1. **Baserow** : ajoutez le champ `ticket` de type Nombre (0 décimale).
+2. **Cloudflare** : remplacez le code du Worker par le nouveau `worker/worker.js`, puis Déployer.
+3. **GitHub** : redéposez tous les fichiers, `config.js` compris.
 4. Rechargez les écrans, tablettes et postes avec Ctrl+F5.
 
 ---
