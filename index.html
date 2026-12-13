@@ -143,13 +143,15 @@
   @media (prefers-color-scheme: dark) {
     html:not(.kiosque) body.borne {
       --papier: #0E1C15; --surface: #15271E; --ligne: #263A30; --ligne-forte: #3B5246;
-      --texte: #E2EAE5; --texte-2: #A7B6AD; --texte-3: #7F9087; --vert-encre: #D7E8DD;
+      --texte: #E2EAE5; --texte-2: #A7B6AD; --texte-3: #7F9087; --vert-encre: #D7E8DD; --vert-ok-clair: #15321F;
       color-scheme: dark; color: var(--texte);
     }
     html:not(.kiosque) .tuile .pastille { color: #8FD3AC; }
     html:not(.kiosque) .tuile[aria-pressed="true"] { background: #1B3326; border-color: #63CF93; box-shadow: inset 0 0 0 1px #63CF93; }
     html:not(.kiosque) .tuile[aria-pressed="true"] .pastille { background: #2C7A51; color: #fff; }
     html:not(.kiosque) .engagement .case { background: var(--papier); }
+    html:not(.kiosque) .engagement[aria-checked="true"] { border-color: #63CF93; background: #15321F; }
+    html:not(.kiosque) .engagement[aria-checked="true"] .case { background: var(--vert-ok); border-color: var(--vert-ok); }
     html:not(.kiosque) .btn-pri:disabled { background: #2B3A32; color: #6F8076; }
     html:not(.kiosque) .visages button { background: var(--papier); }
     html:not(.kiosque) .visages .n3 .ico { color: #63CF93; } html:not(.kiosque) .visages .n2 .ico { color: #A7B6AD; } html:not(.kiosque) .visages .n1 .ico { color: #FF8A65; }
