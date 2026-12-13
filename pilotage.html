@@ -269,6 +269,9 @@
   body.sombre .verrou { background: rgba(4,12,8,.95); }
   body.sombre .verrou input { background: var(--papier); color: var(--texte); }
   body.sombre .carte.neuve { animation-name: neuve-sombre; }
+  /* Message du bas (« Quai libéré… Annuler ») : fond clair et texte foncé, bien visible sur la page sombre */
+  body.sombre .toast { background: #E2EAE5; color: #0F2219; box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+  body.sombre .toast.erreur { background: #C61F19; color: #fff; }
   @keyframes neuve-sombre { from { background: #3A3410; } }
   body.sombre .legende i[style*="2F3833"] { box-shadow: inset 0 0 0 1px #3B5246; }
 
