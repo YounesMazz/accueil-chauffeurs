@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Accueil Chauffeurs Numérique — présentation</title>
 <meta name="claude:search" content="Démonstration d'un module d'accueil des chauffeurs poids lourds pour un entrepôt logistique : borne d'enregistrement multilingue, écran de salle d'attente, tour de contrôle des quais et indicateurs. Style signalétique routière, panneau vert à filet blanc. Gestion de quais, yard management, check-in chauffeurs.">
-<link rel="stylesheet" href="assets/base.css?v=2.2">
+<link rel="stylesheet" href="assets/base.css?v=2.3">
 <style>
   body { background: var(--vert-nuit); color: #fff; min-height: 100vh; }
   main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 90px; }
@@ -60,8 +60,8 @@
   dans les deux, et le quai attribué s'affiche aussitôt côté chauffeur.</p>
   <p class="bas">Branchement sur Baserow : voir le fichier README du dépôt.</p>
 </main>
-<script src="config.js?v=2.2"></script>
-<script src="assets/app.js?v=2.2"></script>
+<script src="config.js?v=2.3"></script>
+<script src="assets/app.js?v=2.3"></script>
 <script>
 (function () {
   const { CFG, icone, esc } = window.ACN;
@@ -72,8 +72,9 @@
     ['phone', 'Borne chauffeur', 'Smartphone (QR code) ou tablette. 12 langues, consignes de mise à quai, suivi du quai en direct.', b, 'Ouvrir la version smartphone'],
     ['tablet', 'Borne en mode tablette', 'Même parcours en plein écran, retour automatique à l\'accueil après chaque chauffeur.', b + '?kiosque=1', 'Ouvrir la version tablette'],
     ['screen', 'Écran de la salle d\'attente', 'TV 16:9 : nom, entreprise, statut en couleur, numéro de quai, consignes dans toutes les langues.', 'ecran.html', 'Ouvrir l\'écran'],
-    ['tower', 'Tour de contrôle', 'File d\'attente avec alerte à 30 min, plan des 12 quais Roue et HCB, clés reçues, fin d\'opération.', 'pilotage.html', 'Ouvrir la tour de contrôle'],
-    ['chart', 'Indicateurs', 'Taux de fluidité, attente parking, occupation des quais, flux par heure et par équipe, export Excel.', 'kpi.html', 'Ouvrir les indicateurs'],
+    ['tower', 'Tour de contrôle', 'File d\'attente avec alerte à 30 min, plan des 12 quais Roue et HCB, glisser-déposer, quais hors service, clés reçues.', 'pilotage.html', 'Ouvrir la tour de contrôle'],
+    ['chart', 'Indicateurs', 'Taux de fluidité, planning des quais, causes des attentes, avis des chauffeurs, export Excel.', 'kpi.html', 'Ouvrir les indicateurs'],
+    ['people', 'Registre des présents', 'Qui est sur le site en ce moment, avec pointage au point de rassemblement. Imprimable.', 'presents.html', 'Ouvrir le registre'],
     ['download', 'Affiche QR code', 'Affiche A4 à imprimer avec le nouveau QR code et les consignes.', 'affiche.html', 'Ouvrir l\'affiche']
   ];
   document.getElementById('ecrans').innerHTML = liens.map(l => '<a class="ecran" href="' + l[3] + '" target="_blank" rel="noopener"><span class="ic">' + icone(l[0]) + '</span><b>' + esc(l[1]) + '</b><span>' + esc(l[2]) + '</span><small>' + esc(l[4]) + '</small></a>').join('');

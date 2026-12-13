@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registre des présents — accueil chauffeurs</title>
+<link rel="stylesheet" href="assets/base.css?v=2.3">
+<style>
+  body { background: var(--papier); }
+  .tete { background: var(--vert-tableau); color: #fff; padding: 12px 18px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .panneau { display: flex; align-items: center; gap: 12px; padding: 7px 16px 7px 8px; border: 2px solid rgba(255,255,255,.9); border-radius: 9px; background: var(--vert-panneau); }
+  .panneau .marque { width: 38px; height: 38px; border-radius: 7px; background: var(--jaune); color: var(--jaune-encre); display: grid; place-items: center; }
+  .panneau .marque .ico { width: 24px; height: 24px; }
+  .panneau h1 { margin: 0; font-family: var(--f-titre); font-weight: 600; font-size: 23px; line-height: 1.05; }
+  .panneau p { margin: 0; font-size: 13px; opacity: .8; }
+  .outils { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .ibtn { height: 40px; padding: 0 12px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.3); background: transparent; color: #fff; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; text-decoration: none; }
+  .ibtn:hover { background: rgba(255,255,255,.1); }
+  .ibtn.fort { background: var(--jaune); border-color: var(--jaune); color: var(--jaune-encre); }
+  .ibtn .ico { width: 20px; height: 20px; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 18px 60px; }
+  .bilan { display: grid; grid-template-columns: auto 1fr; gap: 18px 28px; align-items: center; background: var(--surface); border-radius: var(--r-l); border: 1px solid var(--ligne); padding: 18px 22px; }
+  .total { display: flex; align-items: baseline; gap: 10px; }
+  .total b { font-family: var(--f-titre); font-weight: 700; font-size: 64px; line-height: .9; }
+  .total span { font-size: 18px; font-weight: 600; line-height: 1.2; }
+  .details { display: flex; flex-wrap: wrap; gap: 8px; }
+  .details span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 99px; background: var(--papier); font-size: 14px; font-weight: 600; }
+  .details .ico { width: 16px; height: 16px; }
+  .heure { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--texte-2); border-top: 1px solid var(--ligne); padding-top: 12px; }
+  .heure .err { color: var(--rouge); font-weight: 600; }
+
+  .pointage { margin: 16px 0 6px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .pointage .barre { flex: 1 1 240px; height: 12px; border-radius: 99px; background: #DCE3DE; overflow: hidden; }
+  .pointage .barre i { display: block; height: 100%; background: var(--vert-ok); border-radius: 99px; transition: width .3s ease; }
+  .pointage b { font-size: 16px; }
+  .pointage button { border: 0; background: none; padding: 4px 0; color: var(--texte-2); text-decoration: underline; font-size: 14px; }
+  .aide { margin: 0 0 14px; font-size: 14px; color: var(--texte-2); }
+
+  .groupe { margin-top: 18px; }
+  .groupe h2 { margin: 0 0 8px; display: flex; align-items: baseline; gap: 10px; font-family: var(--f-titre); font-weight: 600; font-size: 24px; }
+  .groupe h2 small { font-family: var(--f-texte); font-size: 14px; font-weight: 600; color: var(--texte-2); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--ligne); border-radius: var(--r-m); overflow: hidden; font-size: 15px; }
+  th { text-align: left; font-size: 12.5px; font-weight: 600; color: var(--texte-2); padding: 9px 10px; background: #F6F8F6; border-bottom: 1px solid var(--ligne); }
+  td { padding: 10px; border-bottom: 1px solid #EDF1EE; vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  table { table-layout: fixed; }
+  th:nth-child(1) { width: 64px; } th:nth-child(2) { width: 30%; } th.c-ent { width: 17%; } th.c-pl { width: 15%; } th:nth-child(5) { width: 18%; }
+  td { overflow-wrap: anywhere; }
+  .coche { width: 34px; height: 34px; border-radius: 8px; border: 2px solid var(--ligne-forte); background: #fff; display: grid; place-items: center; color: transparent; }
+  .coche .ico { width: 22px; height: 22px; stroke-width: 3; }
+  tr.pointe td { background: var(--vert-ok-clair); }
+  tr.pointe .coche { background: var(--vert-ok); border-color: var(--vert-ok); color: #fff; }
+  .nom { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .nom .drapeau { width: 22px; height: 15px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.12); flex: none; }
+  .sous { display: block; font-size: 13px; color: var(--texte-2); font-weight: 500; }
+  .pl { display: inline-block; padding: 1px 7px; border-radius: 3px; border: 1.5px solid #10241A; border-left: 6px solid #1F5FAE; font-family: var(--f-titre); font-weight: 600; font-size: 14px; letter-spacing: .03em; background: #fff; }
+  .ou { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+  .ou .ico { width: 18px; height: 18px; }
+  .ou.quai { color: var(--bleu); }
+  .ou.appel { color: #7A5B00; }
+  .vieux { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; padding: 2px 7px; border-radius: 5px; background: #FFF3D6; color: #7A4A00; font-size: 12.5px; font-weight: 600; }
+  .vieux .ico { width: 14px; height: 14px; }
+  .vide { background: var(--surface); border-radius: var(--r-l); border: 1px dashed var(--ligne-forte); padding: 40px 20px; text-align: center; font-size: 18px; color: var(--texte-2); }
+  .imprime-seul { display: none; }
+
+  @media (max-width: 760px) {
+    .bilan { grid-template-columns: 1fr; }
+    th.c-ent, td.c-ent, th.c-pl, td.c-pl { display: none; }
+    .total b { font-size: 52px; }
+  }
+
+  /* Impression : A4, noir et blanc, cases vides à cocher au stylo */
+  @media print {
+    @page { size: A4 portrait; margin: 12mm; }
+    body { background: #fff; }
+    .tete, .pointage button, .aide, .demo { display: none !important; }
+    .imprime-seul { display: block; }
+    main { padding: 0; max-width: none; }
+    .imprime-seul h1 { margin: 0 0 2px; font-family: var(--f-titre); font-size: 26px; }
+    .bilan { border: 1.5px solid #000; padding: 10px 14px; }
+    .details span { background: none; border: 1px solid #999; }
+    .pointage .barre { display: none; }
+    table { border: 1.5px solid #000; font-size: 12.5px; }
+    th { background: #eee; color: #000; }
+    td { padding: 6px 8px; border-bottom: 1px solid #bbb; }
+    tr { break-inside: avoid; }
+    tr.pointe td { background: none; }
+    .coche { width: 22px; height: 22px; border: 1.5px solid #000; border-radius: 3px; }
+    tr.pointe .coche { background: none; color: #000; border-color: #000; }
+    .ou.quai, .ou.appel { color: #000; }
+    .groupe { break-inside: auto; }
+    th:nth-child(1) { width: 44px; } th:nth-child(2) { width: 27%; } th.c-ent { width: 16%; } th.c-pl { width: 14%; } th:nth-child(5) { width: 17%; }
+    .heure span:first-child { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="tete">
+  <div class="panneau"><div class="marque" id="marque"></div><div><h1>Registre des présents</h1><p id="site"></p></div></div>
+  <div class="outils">
+    <button type="button" class="ibtn fort" id="imprimer"></button>
+    <button type="button" class="ibtn" id="actualiser"></button>
+    <a class="ibtn" href="pilotage.html" id="l-pil"></a>
+  </div>
+</header>
+<main>
+  <div class="imprime-seul"><h1>Registre des présents</h1><p id="site-impr"></p></div>
+  <section class="bilan" id="bilan" aria-live="polite"></section>
+  <div class="pointage" id="zone-pointage">
+    <b id="compte-pointage"></b>
+    <div class="barre" aria-hidden="true"><i id="barre-pointage" style="width:0"></i></div>
+    <button type="button" id="effacer">Effacer le pointage</button>
+  </div>
+  <p class="aide">Touchez une ligne pour pointer la personne au point de rassemblement. Le pointage reste sur cet appareil uniquement.</p>
+  <div id="liste"></div>
+</main>
+
+<script src="config.js?v=2.3"></script>
+<script src="assets/i18n.js?v=2.3"></script>
+<script src="assets/app.js?v=2.3"></script>
+<script>
+(function () {
+  'use strict';
+  const A = window.ACN;
+  const { CFG, STATUT, API, icone, esc, etat, fmtHeure, fmtDate, minutesDepuis, duree, typologie, drapeau, estHS, store, maintenant, partiesLocales } = A;
+  const $ = (id) => document.getElementById(id);
+
+  $('marque').innerHTML = icone('people');
+  $('site').textContent = CFG.SITE_NOM + ', en cas d\'évacuation ou d\'appel';
+  $('imprimer').innerHTML = icone('download') + 'Imprimer';
+  $('actualiser').innerHTML = icone('undo') + 'Actualiser';
+  $('l-pil').innerHTML = icone('tower') + 'Tour de contrôle';
+
+  // Pointage mémorisé sur l'appareil, remis à zéro chaque jour
+  const CLE = 'acn_pointage';
+  const jour = () => partiesLocales(new Date(maintenant()).toISOString()).jour;
+  function lirePointage() {
+    try { const p = JSON.parse(store.get(CLE) || 'null'); if (p && p.jour === jour()) return p; } catch (e) { /* illisible */ }
+    return { jour: jour(), ids: {} };
+  }
+  let pointage = lirePointage(), presents = [], derniere = null, erreur = '';
+  const ecrire = () => store.set(CLE, JSON.stringify(pointage));
+
+  const LANGUE_FR = { fr: 'français', en: 'anglais', es: 'espagnol', it: 'italien', pl: 'polonais', de: 'allemand', pt: 'portugais', ro: 'roumain', lt: 'lituanien', bg: 'bulgare', tr: 'turc', ru: 'russe' };
+  const VIEUX_H = 12; // au-delà, la personne est peut-être partie sans être clôturée
+  const OU = {
+    attente: ['hourglass', 'Salle d\'attente', ''],
+    appel: ['go', 'Appelé au quai ', 'appel'],
+    quai: ['dock', 'À quai ', 'quai']
+  };
+
+  async function charger() {
+    try {
+      const d = await API.tableau();
+      presents = d.rows.filter(r => r.statut !== STATUT.FIN && !estHS(r));
+      derniere = new Date(); erreur = '';
+    } catch (e) {
+      erreur = 'Serveur injoignable' + (e.status ? ' (erreur ' + e.status + ')' : '') + ' : liste de ' + (derniere ? fmtHeure(derniere.toISOString()) : '–') + '.';
+    }
+    rendre();
+  }
+
+  function ligne(r) {
+    const e = etat(r), o = OU[e] || OU.attente, t = typologie(r.typologie);
+    const h = minutesDepuis(r.horodatage_arrivee) / 60;
+    const pointe = !!pointage.ids[r.id];
+    return '<tr class="' + (pointe ? 'pointe' : '') + '" data-id="' + r.id + '">' +
+      '<td class="case"><button type="button" class="coche" role="checkbox" aria-checked="' + pointe + '" aria-label="Pointer ' + esc(r.chauffeur) + '">' + icone('check') + '</button></td>' +
+      '<td><span class="nom">' + (I18N[r.langue] ? drapeau(r.langue) : '') + esc(r.chauffeur) + '</span>' +
+        '<span class="sous">' + esc(r.typologie) + (LANGUE_FR[r.langue] ? ', parle ' + LANGUE_FR[r.langue] : '') + '</span></td>' +
+      '<td class="c-ent">' + esc(r.entreprise || '–') + '</td>' +
+      '<td class="c-pl">' + (r.plaque ? '<span class="pl">' + esc(r.plaque) + '</span>' : '–') + '</td>' +
+      '<td>' + (t.consignes || e !== 'attente'
+        ? '<span class="ou ' + o[2] + '">' + icone(o[0]) + esc(o[1]) + (r.quai && e !== 'attente' ? esc(r.quai) : '') + '</span>'
+        : '<span class="ou">' + icone(t.icone) + 'Sur le site</span>') + '</td>' +
+      '<td>' + fmtHeure(r.horodatage_arrivee) + '<span class="sous">depuis ' + duree(minutesDepuis(r.horodatage_arrivee)) + '</span>' +
+        (h > VIEUX_H ? '<span class="vieux">' + icone('alert') + 'Vérifier : peut-être reparti</span>' : '') + '</td></tr>';
+  }
+  function tableau(titre, L) {
+    if (!L.length) return '';
+    L.sort((a, b) => a.chauffeur.localeCompare(b.chauffeur, 'fr'));
+    return '<section class="groupe"><h2>' + esc(titre) + '<small>' + L.length + (L.length > 1 ? ' personnes' : ' personne') + '</small></h2>' +
+      '<table><thead><tr><th>Pointé</th><th>Nom</th><th class="c-ent">Entreprise</th><th class="c-pl">Immatriculation</th><th>Où</th><th>Arrivée</th></tr></thead><tbody>' +
+      L.map(ligne).join('') + '</tbody></table></section>';
+  }
+
+  function rendre() {
+    const camions = presents.filter(r => typologie(r.typologie).consignes);
+    const visiteurs = presents.filter(r => !typologie(r.typologie).consignes);
+    const aQuai = camions.filter(r => etat(r) === 'quai'), salle = camions.filter(r => etat(r) !== 'quai');
+    const n = presents.length;
+    const quand = derniere ? fmtDate(derniere.toISOString(), { weekday: 'long', day: 'numeric', month: 'long' }) + ' à ' + fmtHeure(derniere.toISOString()) : '';
+    $('site-impr').textContent = CFG.SITE_NOM + ', situation du ' + quand;
+    $('bilan').innerHTML =
+      '<div class="total"><b>' + n + '</b><span>' + (n > 1 ? 'personnes enregistrées<br>sur le site' : 'personne enregistrée<br>sur le site') + '</span></div>' +
+      '<div class="details"><span>' + icone('hourglass') + salle.length + ' chauffeur' + (salle.length > 1 ? 's' : '') + ' en salle d\'attente</span>' +
+        '<span>' + icone('dock') + aQuai.length + ' chauffeur' + (aQuai.length > 1 ? 's' : '') + ' à quai</span>' +
+        '<span>' + icone('people') + visiteurs.length + (visiteurs.length > 1 ? ' visiteurs et prestataires' : ' visiteur ou prestataire') + '</span></div>' +
+      '<div class="heure"><span>Situation du ' + esc(quand) + ', mise à jour toutes les 30 s</span>' + (erreur ? '<span class="err">' + esc(erreur) + '</span>' : '') +
+        '<span>Seules les personnes enregistrées à l\'accueil figurent ici, pas le personnel du site</span></div>';
+    const ids = new Set(presents.map(r => String(r.id)));
+    const faits = Object.keys(pointage.ids).filter(id => ids.has(id)).length;
+    $('compte-pointage').textContent = 'Pointés au point de rassemblement : ' + faits + ' sur ' + n;
+    $('barre-pointage').style.width = (n ? faits / n * 100 : 0) + '%';
+    $('zone-pointage').hidden = !n;
+    $('liste').innerHTML = n
+      ? tableau('Salle d\'attente et parking', salle) + tableau('À quai', aQuai) + tableau('Visiteurs et prestataires', visiteurs)
+      : '<p class="vide">Personne n\'est enregistré sur le site en ce moment.</p>';
+  }
+
+  // Pointer : toute la ligne est cliquable (gros doigts, gants)
+  $('liste').addEventListener('click', (e) => {
+    const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+    const id = tr.dataset.id;
+    if (pointage.ids[id]) delete pointage.ids[id]; else pointage.ids[id] = Date.now();
+    ecrire(); rendre();
+  });
+  $('effacer').addEventListener('click', () => { if (confirm('Effacer tout le pointage de cet appareil ?')) { pointage = { jour: jour(), ids: {} }; ecrire(); rendre(); } });
+  $('imprimer').addEventListener('click', () => window.print());
+  $('actualiser').addEventListener('click', charger);
+
+  charger();
+  setInterval(charger, 30000);
+  A.bandeauDemo({ simuler: true, onChange: charger });
+})();
+</script>
+</body>
+</html>

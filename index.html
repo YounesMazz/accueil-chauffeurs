@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F4430">
 <title>Accueil chauffeurs — enregistrement</title>
-<link rel="stylesheet" href="assets/base.css?v=2.2">
+<link rel="stylesheet" href="assets/base.css?v=2.3">
 <style>
   html, body { height: 100%; }
   body.borne { background: var(--papier); display: flex; flex-direction: column; min-height: 100dvh; }
@@ -146,12 +146,12 @@
   .merci .rond { position: relative; animation: pop .5s cubic-bezier(.2,1.5,.4,1) both; }
   .merci .rond::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 0 rgba(35,134,79,.55); animation: onde 1s .35s ease-out both; }
   .merci .rond .ico path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: trace .45s .28s ease-out forwards; }
-  .merci h1, .merci p { animation: monte .5s .2s ease-out both; }
+  .merci h1, .merci p { animation: monte-merci .5s .2s ease-out both; }
   .merci p { animation-delay: .3s; }
   @keyframes pop { from { transform: scale(.2); opacity: 0; } }
   @keyframes onde { to { box-shadow: 0 0 0 26px rgba(35,134,79,0); } }
   @keyframes trace { to { stroke-dashoffset: 0; } }
-  @keyframes monte { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes monte-merci { from { opacity: 0; transform: translateY(10px); } }
   @media (prefers-reduced-motion: reduce) {
     .merci .rond, .merci .rond::after, .merci h1, .merci p { animation: none; }
     .merci .rond .ico path { animation: none; stroke-dashoffset: 0; }
@@ -197,6 +197,24 @@
   .suivi.appel.flash { animation: flash 1s ease-in-out 3; }
   @keyframes flash { 50% { box-shadow: 0 0 0 10px rgba(247,198,0,.45); } }
   .suivi.quai { background: var(--bleu); }
+
+  /* Avis du chauffeur en fin de visite (téléphone) */
+  .avis { margin-top: 14px; padding: 18px; border-radius: var(--r-l); background: var(--surface, #fff); border: 1px solid var(--ligne); }
+  .avis[hidden] { display: none; }
+  .avis h2 { margin: 0 0 12px; font-family: var(--f-titre); font-weight: 600; font-size: 24px; line-height: 1.1; color: var(--texte); }
+  .visages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .visages button { display: grid; justify-items: center; gap: 6px; padding: 14px 6px 12px; border-radius: 14px; border: 1.5px solid var(--ligne-forte); background: #fff; color: var(--texte); font-size: 16px; font-weight: 700; }
+  .visages .ico { width: 54px; height: 54px; stroke-width: 1.6; }
+  .visages .n3 .ico { color: #1E7B4A; } .visages .n2 .ico { color: #6B7570; } .visages .n1 .ico { color: #B23A0E; }
+  .visages button:active, .visages button.choisi { transform: scale(.96); }
+  .visages button.choisi.n3 { background: #1E7B4A; border-color: #1E7B4A; color: #fff; }
+  .visages button.choisi.n2 { background: #6B7570; border-color: #6B7570; color: #fff; }
+  .visages button.choisi.n1 { background: #B23A0E; border-color: #B23A0E; color: #fff; }
+  .visages button.choisi .ico { color: #fff; }
+  .avis.fait { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; color: var(--texte); }
+  .avis.fait .ico { width: 40px; height: 40px; flex: none; }
+  .avis.fait.n3 .ico { color: #1E7B4A; } .avis.fait.n2 .ico { color: #6B7570; } .avis.fait.n1 .ico { color: #B23A0E; }
+  .avis.fait { animation: monte-merci .4s ease-out both; }
   .suivi.quai .plaque { background: #fff; color: var(--bleu); }
   .suivi.fin { background: var(--vert-ok); }
   .suivi.fin .plaque, .suivi.kiosque .plaque, .suivi.kiosque p { display: none; }
@@ -231,9 +249,9 @@
   <button type="button" class="btn btn-pri" id="btn-suivant"></button>
 </div></footer>
 
-<script src="config.js?v=2.2"></script>
-<script src="assets/i18n.js?v=2.2"></script>
-<script src="assets/app.js?v=2.2"></script>
+<script src="config.js?v=2.3"></script>
+<script src="assets/i18n.js?v=2.3"></script>
+<script src="assets/app.js?v=2.3"></script>
 <script>
 (function () {
   'use strict';
@@ -389,6 +407,7 @@
     vue.innerHTML =
       '<div class="merci"><div class="rond">' + icone('check') + '</div><div><h1>' + esc(tpl(T.merci, { nom: v.nom.split(' ')[0] })) + '</h1><p>' + esc(tpl(T.arrivee_a, { h: fmtHeure(v.arrivee) })) + '</p></div></div>' +
       '<section class="suivi" id="suivi"></section>' +
+      (KIOSQUE ? '' : '<section class="avis" id="avis" hidden aria-live="polite"></section>') +
       (KIOSQUE
         ? '<div class="compte"><i id="compte"></i></div><p class="compte-txt" id="compte-txt"></p>'
         : '<button type="button" class="lien" id="nouvel">' + esc(T.nouvel) + '</button>');
@@ -409,6 +428,8 @@
           const rappel = v.suivi && r.dernier_appel && r.dernier_appel !== v.dernier_appel;
           const infos = r.rang !== v.rang || r.estime !== v.estime;
           Object.assign(v, { statut: r.statut, quai: r.quai, rang: r.rang, estime: r.estime, dernier_appel: r.dernier_appel, suivi: true });
+          if (r.avis) v.avis = r.avis;
+          if (r.statut === STATUT.FIN && !v.fini) v.fini = Date.now();
           store.set('acn_visite', JSON.stringify(v));
           const apres = etat(r);
           if (apres !== avant || infos || rappel) {
@@ -440,6 +461,32 @@
       (e === 'attente' && v.rang ? '<div class="rang"><span>' + icone('hourglass') + esc(tpl(T.rang, { n: v.rang })) + '</span>' +
         (v.estime ? '<span>' + esc(tpl(T.estime, { m: v.estime })) + '</span>' : '') + '</div>' : '') +
       (e === 'appel' && quai && !KIOSQUE ? '<figure class="carte" style="margin:8px 0 0">' + planSite({ quai, route: true, salle: T.salle_attente }) + '<figcaption>' + esc(T.salle_attente) + ' → ' + esc(T.e_quai) + ' ' + esc(quai) + '</figcaption></figure>' : '');
+    const zone = $('avis');
+    if (zone) { if (e === 'fin' && v.id && v.jeton) peindreAvis(v); else zone.hidden = true; }
+  }
+
+  /* Avis en 3 visages, proposé sur le téléphone une fois la visite terminée */
+  function peindreAvis(v) {
+    const z = $('avis'); if (!z) return;
+    z.hidden = false;
+    if (v.avis) {
+      z.className = 'avis fait n' + v.avis;
+      z.innerHTML = icone('visage' + v.avis) + '<span>' + esc(T.avis_merci) + '</span>';
+      return;
+    }
+    if (z.dataset.pret === '1') return;
+    z.className = 'avis'; z.dataset.pret = '1';
+    z.innerHTML = '<h2>' + esc(T.avis_q) + '</h2><div class="visages">' +
+      [3, 2, 1].map(n => '<button type="button" class="n' + n + '" data-note="' + n + '">' + icone('visage' + n) + '<span>' + esc(T['avis_' + n]) + '</span></button>').join('') + '</div>';
+    z.querySelectorAll('[data-note]').forEach(b => b.addEventListener('click', async () => {
+      const n = Number(b.dataset.note), boutons = z.querySelectorAll('button');
+      boutons.forEach(x => { x.disabled = true; }); b.classList.add('choisi');
+      try {
+        await API.avis(v.id, v.jeton, n);
+        v.avis = n; store.set('acn_visite', JSON.stringify(v)); z.dataset.pret = '';
+        setTimeout(() => peindreAvis(v), 350);
+      } catch (e) { boutons.forEach(x => { x.disabled = false; }); b.classList.remove('choisi'); }
+    }));
   }
 
   /* ---------- Navigation ---------- */
@@ -540,7 +587,9 @@
   if (!KIOSQUE) {
     try {
       const v = JSON.parse(store.get('acn_visite') || 'null');
-      if (v && Date.now() - v.enregistre < 14 * 3600e3 && v.statut !== STATUT.FIN) {
+      // Visite terminée depuis moins de 30 min et sans avis : on la rouvre pour laisser donner l'avis
+      const avisEnAttente = v && v.statut === STATUT.FIN && !v.avis && v.fini && Date.now() - v.fini < 30 * 60e3;
+      if (v && Date.now() - v.enregistre < 14 * 3600e3 && (v.statut !== STATUT.FIN || avisEnAttente)) {
         s.langue = v.langue; s.visite = v; s.etape = 'fin';
       }
     } catch (e) { /* visite illisible : on repart de zéro */ }

@@ -6,6 +6,10 @@
   const CFG = window.APP_CONFIG;
   const STATUT = { ATTENTE: 'EN ATTENTE', QUAI: 'A QUAI', FIN: 'OPERATION TERMINEE' };
   const ORDRE = { 'EN ATTENTE': 0, 'A QUAI': 1, 'OPERATION TERMINEE': 2 };
+  // Un quai mis hors service est une ligne de la même table : typologie « Quai hors service »,
+  // statut A QUAI tant qu'il est bloqué, OPERATION TERMINEE une fois remis en service.
+  const TYPO_HS = 'Quai hors service';
+  const estHS = (r) => !!r && r.typologie === TYPO_HS;
 
   /* ---------- Stockage local tolérant (certains navigateurs le bloquent) ---------- */
   const memoire = {};
@@ -150,6 +154,10 @@
     bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
     moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    visage3: '<circle cx="12" cy="12" r="9.5"/><g style="fill:currentColor;stroke:none"><circle cx="9" cy="10" r="1.3"/><circle cx="15" cy="10" r="1.3"/></g><path d="M7.8 14.2c1.1 1.7 2.5 2.5 4.2 2.5s3.1-.8 4.2-2.5"/>',
+    visage2: '<circle cx="12" cy="12" r="9.5"/><g style="fill:currentColor;stroke:none"><circle cx="9" cy="10" r="1.3"/><circle cx="15" cy="10" r="1.3"/></g><path d="M8.3 15.4h7.4"/>',
+    visage1: '<circle cx="12" cy="12" r="9.5"/><g style="fill:currentColor;stroke:none"><circle cx="9" cy="10" r="1.3"/><circle cx="15" cy="10" r="1.3"/></g><path d="M7.8 16.6c1.1-1.7 2.5-2.5 4.2-2.5s3.1.8 4.2 2.5"/>',
+    grip: '<g style="fill:currentColor;stroke:none"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g>',
     hand: '<path d="M9.5 13.5V7a1.5 1.5 0 0 1 3 0v4.6l4.4.8a2 2 0 0 1 1.6 2.2l-.5 4A2.8 2.8 0 0 1 15.2 21H11a3 3 0 0 1-2.4-1.2l-3-4a1.4 1.4 0 0 1 2.1-1.8z"/><path d="M7 7.5a4 4 0 0 1 8 0"/><path d="M4.5 7.5a6.5 6.5 0 0 1 13 0"/>',
     person: '<circle cx="12" cy="6.5" r="3"/><path d="M6.5 21v-6a5.5 5.5 0 0 1 11 0v6"/>'
   };
@@ -288,6 +296,8 @@
     maj(id, patch) { return this.appel('/update', { method: 'POST', body: Object.assign({ id }, patch), pin: API.pin() }); },
     supprimer(id) { return this.appel('/delete', { method: 'POST', body: { id }, pin: API.pin() }); },
     historique(page) { return this.appel('/history?page=' + page, { pin: API.pin() }); },
+    bloquer(quai, motif) { return this.appel('/block', { method: 'POST', body: { quai, motif }, pin: API.pin() }); },
+    avis(id, jeton, note) { return this.appel('/feedback', { method: 'POST', body: { id, t: jeton, note } }); },
     async verifierPin(pin) { try { await this.appel('/auth', { pin }); return true; } catch (e) { if (e.status === 401) return false; throw e; } }
   };
 
@@ -328,7 +338,7 @@
         langue: p.langue, canal: p.canal, consignes_ok: !!p.consignes_ok, horodatage_arrivee: t,
         horodatage_affectation: null, horodatage_mise_a_quai: null, horodatage_sortie: null,
         code_site: CFG.SITE_CODE, plaque: normaliserPlaque(p.plaque), commande: normaliserCommande(p.commande),
-        motif_attente: '', dernier_appel: null, jeton: Math.random().toString(36).slice(2, 12)
+        motif_attente: '', dernier_appel: null, avis: null, jeton: Math.random().toString(36).slice(2, 12)
       };
       db.rows.push(row); this.ecrire(db);
       return { id: row.id, jeton: row.jeton, horodatage_arrivee: t };
@@ -338,12 +348,13 @@
       const rows = this.lire().rows, r = rows.find(x => String(x.id) === String(id));
       if (!r || r.jeton !== jeton) throw erreur('Visite introuvable', 404);
       const f = fileAttente(rows, Date.now()).get(r.id) || {};
-      return { statut: r.statut, quai: r.quai, horodatage_arrivee: r.horodatage_arrivee, dernier_appel: r.dernier_appel, rang: f.rang || null, estime: f.estime || null };
+      return { statut: r.statut, quai: r.quai, horodatage_arrivee: r.horodatage_arrivee, dernier_appel: r.dernier_appel, avis: r.avis || null, rang: f.rang || null, estime: f.estime || null };
     },
     async maj(id, patch) {
       await pause(120);
       const db = this.lire(), r = db.rows.find(x => x.id === id);
       if (!r) throw erreur('Visite introuvable (déjà supprimée ?)', 404);
+      if (estHS(r) && (('quai' in patch) || patch.statut === STATUT.ATTENTE || patch.rappel)) throw erreur('Un quai hors service peut seulement être remis en service.', 400);
       const quaiVise = ('quai' in patch) ? patch.quai : r.quai;
       const reouverture = r.statut === STATUT.FIN && patch.statut && patch.statut !== STATUT.FIN;
       if (quaiVise && (('quai' in patch && patch.quai !== r.quai) || reouverture)) {
@@ -373,6 +384,30 @@
       return { rows: rows.slice(debut, debut + parPage).map(this.publique), suivant: debut + parPage < rows.length };
     },
     async verifierPin() { return true; },
+    async bloquer(quai, motif) {
+      await pause(120);
+      const db = this.lire(), q = Number(quai);
+      if (!tousLesQuais().includes(q)) throw erreur('Quai inconnu', 400);
+      const pris = quaisPris(db.rows).get(q);
+      if (pris) throw erreur(estHS(pris) ? 'Le quai ' + q + ' est déjà hors service.' : 'Le quai ' + q + ' est occupé par ' + pris.chauffeur + ' : libérez-le d\'abord.', 409);
+      const now = new Date().toISOString();
+      const row = {
+        id: ++db.dernierId, chauffeur: TYPO_HS, entreprise: '', typologie: TYPO_HS, statut: STATUT.QUAI, quai: q, langue: '', canal: 'pilotage',
+        consignes_ok: false, horodatage_arrivee: now, horodatage_affectation: null, horodatage_mise_a_quai: now, horodatage_sortie: null,
+        code_site: CFG.SITE_CODE, plaque: '', commande: '', motif_attente: String(motif || 'Autre').slice(0, 60), dernier_appel: null, avis: null, jeton: ''
+      };
+      db.rows.push(row); this.ecrire(db);
+      return { row: this.publique(row) };
+    },
+    async avis(id, jeton, note) {
+      await pause(120);
+      const db = this.lire(), r = db.rows.find(x => String(x.id) === String(id));
+      if (!r || r.jeton !== jeton) throw erreur('Visite introuvable', 404);
+      if (r.statut !== STATUT.FIN) throw erreur('La visite n\'est pas terminée.', 400);
+      const n = Number(note); if (![1, 2, 3].includes(n)) throw erreur('Note invalide', 400);
+      r.avis = n; this.ecrire(db);
+      return { ok: true, avis: n };
+    },
     // Ajoute un chauffeur fictif (bouton « Simuler une arrivée »)
     simulerArrivee() {
       const db = this.lire(), rnd = Math.random, ch = CHAUFFEURS_DEMO[Math.floor(rnd() * CHAUFFEURS_DEMO.length)];
@@ -444,7 +479,7 @@
         quai: null, langue: ch[1], canal: rnd() < .72 ? 'qr' : 'borne', consignes_ok: true, horodatage_arrivee: null,
         horodatage_affectation: null, horodatage_mise_a_quai: null, horodatage_sortie: null,
         code_site: CFG.SITE_CODE, plaque: plaqueDemo(rnd, langue), commande: rnd() < .6 ? commandeDemo(rnd) : '',
-        motif_attente: '', dernier_appel: null, jeton: Math.random().toString(36).slice(2, 12)
+        motif_attente: '', dernier_appel: null, avis: null, jeton: Math.random().toString(36).slice(2, 12)
       }, o);
     };
     // Situation en cours (définie d'abord : ses quais sont réservés dans l'historique)
@@ -460,13 +495,26 @@
       { statut: STATUT.ATTENTE, horodatage_arrivee: m(12) },
       { statut: STATUT.ATTENTE, horodatage_arrivee: m(4), typologie: 'Prestataire maintenance', entreprise: 'SERVITEC', consignes_ok: false, plaque: '', commande: '' },
       { statut: STATUT.FIN, quai: 7, horodatage_arrivee: m(110), horodatage_affectation: m(95), horodatage_mise_a_quai: m(90), horodatage_sortie: m(6) },
-      { statut: STATUT.FIN, quai: 3, horodatage_arrivee: m(130), horodatage_affectation: m(112), horodatage_mise_a_quai: m(105), horodatage_sortie: m(22) }
+      { statut: STATUT.FIN, quai: 3, horodatage_arrivee: m(130), horodatage_affectation: m(112), horodatage_mise_a_quai: m(105), horodatage_sortie: m(22), avis: 3 },
+      { statut: STATUT.QUAI, quai: 12, typologie: TYPO_HS, chauffeur: TYPO_HS, entreprise: '', langue: '', canal: 'pilotage', consignes_ok: false, plaque: '', commande: '', jeton: '',
+        horodatage_arrivee: m(95), horodatage_mise_a_quai: m(95), motif_attente: 'Panne de niveleur' }
     ];
     // Occupation de chaque quai, pour ne jamais mettre deux camions au même quai en même temps
     const occupe = {};
     const reserver = (q, a, b) => { (occupe[q] = occupe[q] || []).push([a, b]); };
     const libre = (q, a, b) => !(occupe[q] || []).some(([x, y]) => a < y + 5 * 60e3 && b + 5 * 60e3 > x);
-    live.forEach(o => { if (o.quai) reserver(o.quai, Date.parse(o.horodatage_affectation), o.horodatage_sortie ? Date.parse(o.horodatage_sortie) : Infinity); });
+    live.forEach(o => { if (o.quai) reserver(o.quai, Date.parse(o.horodatage_affectation || o.horodatage_mise_a_quai), o.horodatage_sortie ? Date.parse(o.horodatage_sortie) : Infinity); });
+
+    // Quelques quais mis hors service ces dernières semaines (réservés avant de placer les camions)
+    const minuitHS = new Date(t0); minuitHS.setHours(0, 0, 0, 0);
+    [19, 13, 8, 4, 1].forEach(j => {
+      const q = tirage(rnd, POIDS_QUAI), debut = minuitHS.getTime() - j * 864e5 + (6 + rnd() * 9) * 3600e3, fin = debut + (70 + rnd() * 170) * 60e3;
+      if (!libre(q, debut, fin)) return;
+      reserver(q, debut, fin);
+      rows.push(nouvelle({ typologie: TYPO_HS, chauffeur: TYPO_HS, entreprise: '', langue: '', canal: 'pilotage', consignes_ok: false, plaque: '', commande: '', jeton: '',
+        quai: q, horodatage_arrivee: iso(debut), horodatage_mise_a_quai: iso(debut), horodatage_sortie: iso(fin),
+        motif_attente: tirage(rnd, [['Panne de porte', 30], ['Panne de niveleur', 25], ['Nettoyage', 20], ['Maintenance préventive', 15], ['Autre', 10]]) }));
+    });
 
     // Historique : 21 jours, visites terminées
     const minuit = new Date(t0); minuit.setHours(0, 0, 0, 0);
@@ -493,7 +541,10 @@
           }
           if (!quai || mise + occ * 60e3 > t0) continue;
           reserver(quai, aff, mise + occ * 60e3);
-          rows.push(nouvelle({ typologie: typ, entreprise: ent, quai, horodatage_arrivee: iso(arr),
+          // Avis laissé sur le téléphone (environ 1 chauffeur sur 2 passés par le QR code), plus sévère après une longue attente
+          const canal = rnd() < .72 ? 'qr' : 'borne';
+          const avis = canal === 'qr' && rnd() < .55 ? tirage(rnd, attente < 20 ? [[3, 80], [2, 15], [1, 5]] : attente < 45 ? [[3, 55], [2, 30], [1, 15]] : [[3, 22], [2, 35], [1, 43]]) : null;
+          rows.push(nouvelle({ avis, canal, typologie: typ, entreprise: ent, quai, horodatage_arrivee: iso(arr),
             horodatage_affectation: iso(aff), horodatage_mise_a_quai: iso(mise), horodatage_sortie: iso(mise + occ * 60e3),
             motif_attente: attente > CFG.SEUIL_ATTENTE_MIN && rnd() > .12 ? tirage(rnd, attente > 50 ? [['Quai occupé', 60], ['Manque de personnel', 25], ['Autre', 5]] : MOTIFS_DEMO) : '' }));
         } else {
@@ -518,7 +569,7 @@
     memoriserPin(p) { store.set('acn_pin', p); },
     oublierPin() { store.del('acn_pin'); }
   });
-  ['tableau', 'enregistrer', 'visite', 'maj', 'supprimer', 'historique', 'verifierPin'].forEach(k => {
+  ['tableau', 'enregistrer', 'visite', 'maj', 'supprimer', 'historique', 'verifierPin', 'bloquer', 'avis'].forEach(k => {
     API[k] = (...a) => (API.demo ? demo : distant)[k](...a);
   });
   API.demoOutils = demo;
@@ -543,7 +594,7 @@
   window.ACN = {
     CFG, STATUT, ORDRE, store, maintenant, fmtHeure, fmtDate, minutesEntre, minutesDepuis, duree, partiesLocales, equipeDe,
     etat, celluleDe, tousLesQuais, typologie, quaisPris, transition, normaliserNom, normaliserEntreprise,
-    normaliserPlaque, normaliserCommande, fileAttente, CLE_DEMO, planSite, flap, mouvementReduit,
+    normaliserPlaque, normaliserCommande, fileAttente, CLE_DEMO, planSite, flap, mouvementReduit, TYPO_HS, estHS,
     icone, ICONE_ETAT, picto, PICTOS_CONSIGNES, drapeau, esc, tpl, API, bandeauDemo
   };
 })();

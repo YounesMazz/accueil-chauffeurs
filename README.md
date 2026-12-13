@@ -61,6 +61,7 @@ Dans la base Pingflow, créez une table **Accueil chauffeurs** avec exactement c
 | `commande` | Texte sur une ligne (n° de commande ou de rendez-vous, facultatif) |
 | `motif_attente` | Texte sur une ligne (cause d'une attente de plus de 30 min) |
 | `dernier_appel` | Date avec l'heure (dernier « Rappeler » de la tour de contrôle) |
+| `avis` | Nombre, 0 décimale (avis du chauffeur : 3 = bien, 2 = moyen, 1 = pas bien) |
 
 Les statuts et typologies sont en texte simple (pas en « sélection unique ») pour que l'API puisse écrire
 les valeurs directement. Notez l'**ID de la table** (visible dans l'URL Baserow ou dans la doc API de la base).
@@ -107,6 +108,7 @@ Avec `CLE` = la valeur de `CHECKIN_KEY` :
 | Écrans salle d'attente | `https://younesmazz.github.io/accueil-chauffeurs/ecran.html?k=CLE` |
 | Tour de contrôle | `https://younesmazz.github.io/accueil-chauffeurs/pilotage.html` |
 | Indicateurs | `https://younesmazz.github.io/accueil-chauffeurs/kpi.html` |
+| Registre des présents | `https://younesmazz.github.io/accueil-chauffeurs/presents.html` (sans code, à mettre en favori sur le téléphone du chef d'équipe et du SST) |
 
 - **Tablettes** : mode kiosque via le MDM (ou épinglage d'écran Android / Accès guidé iPad). En mode `kiosque=1`,
   la borne revient seule aux drapeaux 12 s après chaque enregistrement et après 90 s sans contact.
@@ -177,6 +179,35 @@ Seul GitHub change : **ni Baserow, ni le Worker.**
 1. Redéposez tous les fichiers du dossier, `config.js` compris (il contient déjà l'adresse du Worker et les nouveaux réglages),
    ainsi que le nouveau dossier `assets/logos/`.
 2. Rechargez les écrans, tablettes et postes avec Ctrl+F5.
+
+---
+
+## Nouveautés de la version 2.3
+
+- **Quai hors service.** Dans la tour de contrôle, la petite clé à molette d'un quai libre ouvre la liste des raisons
+  (`MOTIFS_HORS_SERVICE` dans `config.js`). Le quai apparaît barré en rouge, n'est plus conseillé ni attribuable,
+  et « Remettre en service » le libère. Dans Baserow, chaque blocage est une ligne de la même table avec la typologie
+  `Quai hors service`, la raison dans `motif_attente` et le début / la fin dans `horodatage_mise_a_quai` / `horodatage_sortie`.
+  Les indicateurs ne la comptent pas comme une visite ; le planning des quais l'affiche en hachuré et retire ce temps
+  du taux d'occupation. **Si un tableau PingView lit cette table, filtrez `typologie ≠ Quai hors service`.**
+- **Glisser-déposer.** On attrape la carte d'un chauffeur dans la file (ou sa poignée ⋮⋮ sur tablette) et on la pose sur
+  un quai libre du plan. Les quais libres s'éclairent en vert ; un dépôt sur un quai occupé ou hors service est refusé.
+  Fonctionne aussi pour changer le quai d'un chauffeur déjà appelé.
+- **Avis du chauffeur.** Sur le téléphone, une fois l'opération terminée : « Comment s'est passé votre passage ? » avec trois
+  visages, dans la langue du chauffeur. L'avis est enregistré dans le champ `avis`. Les indicateurs montrent la part de
+  chauffeurs satisfaits par équipe, une colonne « Satisfaits » par transporteur, et l'avis dans l'export.
+  Les chauffeurs passés par la tablette ne donnent pas d'avis (ils ne gardent pas l'écran).
+- **Registre des présents** (`presents.html`, bouton « Présents » de la tour de contrôle) : toutes les personnes enregistrées
+  et pas encore sorties, réparties entre salle d'attente, quais et visiteurs, avec leur langue. On touche une ligne pour la
+  pointer au point de rassemblement ; le bouton Imprimer donne une feuille A4 avec des cases à cocher.
+  Une personne arrivée depuis plus de 12 h est signalée « peut-être repartie » (visite jamais clôturée).
+
+### Passer de la version 2.2 à la version 2.3
+
+1. **Baserow** : ajoutez le champ `avis` de type Nombre (0 décimale).
+2. **Cloudflare** : remplacez le code du Worker par le nouveau `worker/worker.js`, puis Déployer. Les variables ne changent pas.
+3. **GitHub** : redéposez tous les fichiers, `config.js` compris (il contient déjà l'adresse du Worker), et le nouveau `presents.html`.
+4. Rechargez les écrans, tablettes et postes avec Ctrl+F5.
 
 ---
 

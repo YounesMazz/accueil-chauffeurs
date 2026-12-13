@@ -29,11 +29,14 @@ window.APP_CONFIG = {
   // Quai conseillé : 'moins_utilise' (le quai libre le moins utilisé aujourd'hui) ou 'premier_libre'
   SUGGESTION_QUAI: 'moins_utilise',
 
+  // Motifs proposés quand un quai est mis hors service depuis la tour de contrôle
+  MOTIFS_HORS_SERVICE: ['Panne de porte', 'Panne de niveleur', 'Nettoyage', 'Maintenance préventive', 'Quai encombré', 'Autre'],
+
   // Motifs proposés quand un chauffeur a attendu plus que SEUIL_ATTENTE_MIN avant sa mise à quai
   MOTIFS_ATTENTE: ['Quai occupé', 'Manque de personnel', 'Marchandise pas prête', 'Documents manquants', 'Arrivée hors créneau', 'Autre'],
 
   // Les lignes « Opération terminée » disparaissent de l'écran d'accueil après ce délai
-  MASQUER_TERMINEES_APRES_MIN: 5,
+  MASQUER_TERMINEES_APRES_MIN: 15,
 
   // Équipes 3x8 (heure de début incluse, heure de fin exclue)
   EQUIPES: [

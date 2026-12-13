@@ -23,6 +23,7 @@ window.I18N = {
     reessayer: 'Réessayer',
     lb_plaque: 'Immatriculation', lb_commande: 'N° de commande ou de rendez-vous', facultatif: 'facultatif', rang: 'Position {n} dans la file', estime: 'Attente estimée : environ {m} min',
     salle_attente: "Salle d'attente", toucher: "Touchez l'écran pour vous enregistrer", ici: 'Vous êtes ici',
+    avis_q: "Comment s'est passé votre passage ?", avis_3: 'Bien', avis_2: 'Moyen', avis_1: 'Pas bien', avis_merci: 'Merci pour votre avis !',
     e_titre: 'Accueil chauffeurs', e_chauffeur: 'Chauffeur', e_entreprise: 'Entreprise', e_statut: 'Statut', e_quai: 'Quai',
     e_attente: 'Patientez', e_appel: 'Allez au quai', e_quai_st: 'À quai', e_fin: 'Terminé',
     e_vide: 'Aucun chauffeur en attente', e_scan: 'Scannez pour vous enregistrer'
@@ -48,6 +49,7 @@ window.I18N = {
     reessayer: 'Try again',
     lb_plaque: 'Licence plate', lb_commande: 'Order or booking number', facultatif: 'optional', rang: 'Position {n} in the queue', estime: 'Estimated wait: about {m} min',
     salle_attente: 'Waiting room', toucher: 'Touch the screen to check in', ici: 'You are here',
+    avis_q: 'How was your visit?', avis_3: 'Good', avis_2: 'Okay', avis_1: 'Bad', avis_merci: 'Thank you for your feedback!',
     e_titre: 'Driver reception', e_chauffeur: 'Driver', e_entreprise: 'Company', e_statut: 'Status', e_quai: 'Dock',
     e_attente: 'Please wait', e_appel: 'Go to dock', e_quai_st: 'At dock', e_fin: 'Done',
     e_vide: 'No drivers waiting', e_scan: 'Scan to register'
@@ -73,6 +75,7 @@ window.I18N = {
     reessayer: 'Reintentar',
     lb_plaque: 'Matrícula', lb_commande: 'N.º de pedido o de cita', facultatif: 'opcional', rang: 'Posición {n} en la cola', estime: 'Espera estimada: unos {m} min',
     salle_attente: 'Sala de espera', toucher: 'Toque la pantalla para registrarse', ici: 'Usted está aquí',
+    avis_q: '¿Qué tal ha ido su visita?', avis_3: 'Bien', avis_2: 'Regular', avis_1: 'Mal', avis_merci: '¡Gracias por su opinión!',
     e_titre: 'Recepción de conductores', e_chauffeur: 'Conductor', e_entreprise: 'Empresa', e_statut: 'Estado', e_quai: 'Muelle',
     e_attente: 'Espere', e_appel: 'Vaya al muelle', e_quai_st: 'En el muelle', e_fin: 'Terminado',
     e_vide: 'Ningún conductor en espera', e_scan: 'Escanee para registrarse'
@@ -98,6 +101,7 @@ window.I18N = {
     reessayer: 'Riprova',
     lb_plaque: 'Targa', lb_commande: 'N. ordine o prenotazione', facultatif: 'facoltativo', rang: 'Posizione {n} in coda', estime: 'Attesa stimata: circa {m} min',
     salle_attente: "Sala d'attesa", toucher: 'Tocchi lo schermo per registrarsi', ici: 'Lei è qui',
+    avis_q: "Com'è andata la sua visita?", avis_3: 'Bene', avis_2: 'Così così', avis_1: 'Male', avis_merci: 'Grazie per il suo parere!',
     e_titre: 'Accoglienza autisti', e_chauffeur: 'Autista', e_entreprise: 'Azienda', e_statut: 'Stato', e_quai: 'Ribalta',
     e_attente: 'Attenda', e_appel: 'Vada alla ribalta', e_quai_st: 'In ribalta', e_fin: 'Terminato',
     e_vide: 'Nessun autista in attesa', e_scan: 'Scansioni per registrarsi'
@@ -123,6 +127,7 @@ window.I18N = {
     reessayer: 'Spróbuj ponownie',
     lb_plaque: 'Numer rejestracyjny', lb_commande: 'Nr zamówienia lub awizacji', facultatif: 'opcjonalnie', rang: 'Pozycja {n} w kolejce', estime: 'Szacowany czas oczekiwania: ok. {m} min',
     salle_attente: 'Poczekalnia', toucher: 'Dotknij ekranu, aby się zarejestrować', ici: 'Jesteś tutaj',
+    avis_q: 'Jak oceniasz wizytę?', avis_3: 'Dobrze', avis_2: 'Średnio', avis_1: 'Źle', avis_merci: 'Dziękujemy za opinię!',
     e_titre: 'Recepcja kierowców', e_chauffeur: 'Kierowca', e_entreprise: 'Firma', e_statut: 'Status', e_quai: 'Rampa',
     e_attente: 'Proszę czekać', e_appel: 'Podjedź do rampy', e_quai_st: 'Przy rampie', e_fin: 'Zakończono',
     e_vide: 'Brak oczekujących kierowców', e_scan: 'Zeskanuj, aby się zarejestrować'
@@ -148,6 +153,7 @@ window.I18N = {
     reessayer: 'Erneut versuchen',
     lb_plaque: 'Kennzeichen', lb_commande: 'Auftrags- oder Buchungsnummer', facultatif: 'optional', rang: 'Position {n} in der Warteschlange', estime: 'Geschätzte Wartezeit: ca. {m} Min.',
     salle_attente: 'Warteraum', toucher: 'Berühren Sie den Bildschirm, um sich anzumelden', ici: 'Sie sind hier',
+    avis_q: 'Wie war Ihr Besuch?', avis_3: 'Gut', avis_2: 'Mittel', avis_1: 'Schlecht', avis_merci: 'Danke für Ihre Bewertung!',
     e_titre: 'Fahrerempfang', e_chauffeur: 'Fahrer', e_entreprise: 'Unternehmen', e_statut: 'Status', e_quai: 'Rampe',
     e_attente: 'Bitte warten', e_appel: 'Zur Rampe', e_quai_st: 'An der Rampe', e_fin: 'Fertig',
     e_vide: 'Keine wartenden Fahrer', e_scan: 'Zum Registrieren scannen'
@@ -173,6 +179,7 @@ window.I18N = {
     reessayer: 'Tentar novamente',
     lb_plaque: 'Matrícula', lb_commande: 'N.º de encomenda ou marcação', facultatif: 'opcional', rang: 'Posição {n} na fila', estime: 'Espera estimada: cerca de {m} min',
     salle_attente: 'Sala de espera', toucher: 'Toque no ecrã para se registar', ici: 'Está aqui',
+    avis_q: 'Como correu a sua visita?', avis_3: 'Bem', avis_2: 'Mais ou menos', avis_1: 'Mal', avis_merci: 'Obrigado pela sua opinião!',
     e_titre: 'Receção de motoristas', e_chauffeur: 'Motorista', e_entreprise: 'Empresa', e_statut: 'Estado', e_quai: 'Doca',
     e_attente: 'Aguarde', e_appel: 'Vá para a doca', e_quai_st: 'Na doca', e_fin: 'Concluído',
     e_vide: 'Nenhum motorista em espera', e_scan: 'Digitalize para se registar'
@@ -198,6 +205,7 @@ window.I18N = {
     reessayer: 'Încercați din nou',
     lb_plaque: 'Număr de înmatriculare', lb_commande: 'Nr. comandă sau programare', facultatif: 'opțional', rang: 'Poziția {n} la coadă', estime: 'Timp de așteptare estimat: aproximativ {m} min',
     salle_attente: 'Sală de așteptare', toucher: 'Atingeți ecranul pentru a vă înregistra', ici: 'Sunteți aici',
+    avis_q: 'Cum a decurs vizita?', avis_3: 'Bine', avis_2: 'Așa și așa', avis_1: 'Rău', avis_merci: 'Vă mulțumim pentru părere!',
     e_titre: 'Recepție șoferi', e_chauffeur: 'Șofer', e_entreprise: 'Companie', e_statut: 'Stare', e_quai: 'Rampă',
     e_attente: 'Așteptați', e_appel: 'Mergeți la rampa', e_quai_st: 'La rampă', e_fin: 'Încheiat',
     e_vide: 'Niciun șofer în așteptare', e_scan: 'Scanați pentru înregistrare'
@@ -223,6 +231,7 @@ window.I18N = {
     reessayer: 'Bandyti dar kartą',
     lb_plaque: 'Valstybinis numeris', lb_commande: 'Užsakymo arba rezervacijos nr.', facultatif: 'neprivaloma', rang: '{n} vieta eilėje', estime: 'Numatomas laukimo laikas: apie {m} min.',
     salle_attente: 'Laukimo salė', toucher: 'Palieskite ekraną, kad užsiregistruotumėte', ici: 'Jūs esate čia',
+    avis_q: 'Kaip vertinate apsilankymą?', avis_3: 'Gerai', avis_2: 'Vidutiniškai', avis_1: 'Blogai', avis_merci: 'Ačiū už atsiliepimą!',
     e_titre: 'Vairuotojų priėmimas', e_chauffeur: 'Vairuotojas', e_entreprise: 'Įmonė', e_statut: 'Būsena', e_quai: 'Rampa',
     e_attente: 'Palaukite', e_appel: 'Važiuokite prie rampos', e_quai_st: 'Prie rampos', e_fin: 'Baigta',
     e_vide: 'Laukiančių vairuotojų nėra', e_scan: 'Nuskenuokite ir užsiregistruokite'
@@ -248,6 +257,7 @@ window.I18N = {
     reessayer: 'Опитай отново',
     lb_plaque: 'Регистрационен номер', lb_commande: 'Номер на поръчка или резервация', facultatif: 'по желание', rang: 'Позиция {n} на опашката', estime: 'Очаквано чакане: около {m} мин',
     salle_attente: 'Чакалня', toucher: 'Докоснете екрана, за да се регистрирате', ici: 'Вие сте тук',
+    avis_q: 'Как премина посещението ви?', avis_3: 'Добре', avis_2: 'Средно', avis_1: 'Зле', avis_merci: 'Благодарим за мнението ви!',
     e_titre: 'Приемане на шофьори', e_chauffeur: 'Шофьор', e_entreprise: 'Фирма', e_statut: 'Статус', e_quai: 'Рампа',
     e_attente: 'Изчакайте', e_appel: 'Към рампа', e_quai_st: 'На рампата', e_fin: 'Приключено',
     e_vide: 'Няма чакащи шофьори', e_scan: 'Сканирайте, за да се регистрирате'
@@ -273,6 +283,7 @@ window.I18N = {
     reessayer: 'Tekrar dene',
     lb_plaque: 'Plaka', lb_commande: 'Sipariş veya randevu no.', facultatif: 'isteğe bağlı', rang: 'Sıradaki yeriniz: {n}', estime: 'Tahmini bekleme süresi: yaklaşık {m} dk',
     salle_attente: 'Bekleme salonu', toucher: 'Kayıt için ekrana dokunun', ici: 'Buradasınız',
+    avis_q: 'Ziyaretiniz nasıl geçti?', avis_3: 'İyi', avis_2: 'Orta', avis_1: 'Kötü', avis_merci: 'Görüşünüz için teşekkürler!',
     e_titre: 'Şoför kabul', e_chauffeur: 'Şoför', e_entreprise: 'Firma', e_statut: 'Durum', e_quai: 'Rampa',
     e_attente: 'Bekleyin', e_appel: 'Rampaya gidin', e_quai_st: 'Rampada', e_fin: 'Tamamlandı',
     e_vide: 'Bekleyen şoför yok', e_scan: 'Kayıt için tarayın'
@@ -298,6 +309,7 @@ window.I18N = {
     reessayer: 'Повторить',
     lb_plaque: 'Госномер', lb_commande: 'Номер заказа или бронирования', facultatif: 'необязательно', rang: 'Позиция {n} в очереди', estime: 'Ожидаемое время ожидания: около {m} мин',
     salle_attente: 'Зал ожидания', toucher: 'Коснитесь экрана, чтобы зарегистрироваться', ici: 'Вы здесь',
+    avis_q: 'Как прошёл ваш визит?', avis_3: 'Хорошо', avis_2: 'Средне', avis_1: 'Плохо', avis_merci: 'Спасибо за ваш отзыв!',
     e_titre: 'Приём водителей', e_chauffeur: 'Водитель', e_entreprise: 'Компания', e_statut: 'Статус', e_quai: 'Рампа',
     e_attente: 'Ожидайте', e_appel: 'К рампе', e_quai_st: 'У рампы', e_fin: 'Завершено',
     e_vide: 'Нет ожидающих водителей', e_scan: 'Отсканируйте для регистрации'

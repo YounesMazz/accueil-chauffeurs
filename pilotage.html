@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tour de contrôle des quais</title>
-<link rel="stylesheet" href="assets/base.css?v=2.2">
+<link rel="stylesheet" href="assets/base.css?v=2.3">
 <style>
   body { background: var(--papier); min-height: 100vh; }
 
@@ -48,6 +48,7 @@
   .carte.neuve { animation: neuve 1.2s ease-out 2; }
   @keyframes neuve { from { background: #FFF6CC; } }
   .c-haut { display: flex; align-items: flex-start; gap: 10px; }
+  .c-haut .poignee { margin-top: 2px; }
   .c-type { width: 34px; height: 34px; border-radius: 50%; background: var(--papier); color: var(--vert-panneau); display: grid; place-items: center; flex: none; }
   .c-type .ico { width: 19px; height: 19px; }
   .c-id { flex: 1; min-width: 0; }
@@ -136,7 +137,39 @@
   .remorque.long .jauge i { background: repeating-linear-gradient(135deg, #fff 0 6px, rgba(255,255,255,.55) 6px 12px); }
   .btn-rappel { background: transparent; color: var(--jaune); box-shadow: inset 0 0 0 1.5px var(--jaune); width: 32px; padding: 0; justify-content: center; }
   .btn-rappel:hover { background: rgba(247,198,0,.18); }
-  .conseil-tag { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--jaune); pointer-events: none; }
+  /* Quai hors service : barrière rouge et blanche */
+  .hs { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 4px 8px 4px 12px; border-radius: 6px; color: #fff;
+    background: repeating-linear-gradient(135deg, rgba(198,31,25,.85) 0 12px, rgba(198,31,25,.55) 12px 24px); box-shadow: inset 0 0 0 2px #C61F19; }
+  .hs > .ico { width: 22px; height: 22px; flex: none; }
+  .hs .r-id b { font-size: 15px; }
+  .hs .r-id span { color: rgba(255,255,255,.9); }
+  .hs .btn { height: 32px; font-size: 13.5px; padding: 0 10px; margin-left: auto; }
+  .btn-hs { margin-left: auto; width: 34px; height: 34px; border-radius: 8px; border: 0; background: transparent; color: rgba(255,255,255,.4); display: grid; place-items: center; }
+  .btn-hs:hover, .btn-hs:focus-visible { background: rgba(255,255,255,.1); color: #fff; }
+  .btn-hs .ico { width: 18px; height: 18px; }
+  .sel-cell button.hs-sel:disabled { background: repeating-linear-gradient(135deg, #F6D3D1 0 6px, #fff 6px 12px); color: #9B1C16; border-color: #E8A29E; }
+  body.sombre .sel-cell button.hs-sel:disabled { background: repeating-linear-gradient(135deg, #4A1B18 0 6px, #2A1513 6px 12px); color: #FF9C92; border-color: #6B2A25; }
+
+  /* Glisser-déposer : carte qui suit le pointeur, quais libres mis en évidence */
+  .poignee { flex: none; width: 22px; height: 34px; margin-left: -6px; display: grid; place-items: center; color: var(--texte-3); cursor: grab; touch-action: none; border-radius: 6px; }
+  .poignee:hover { background: var(--papier); color: var(--texte); }
+  .poignee .ico { width: 18px; height: 18px; }
+  .carte[data-glisser] { cursor: grab; }
+  .carte[data-glisser] .btn, .carte[data-glisser] .menu { cursor: pointer; }
+  .en-glisse { opacity: .45; }
+  .fantome { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+    border-radius: 10px; background: var(--vert-panneau); color: #fff; box-shadow: 0 14px 30px rgba(0,0,0,.3); font-weight: 600; white-space: nowrap; }
+  .fantome .ico { width: 22px; height: 22px; }
+  .fantome small { display: block; font-weight: 500; opacity: .8; font-size: 12.5px; }
+  .fantome .cible-txt { margin-left: 6px; padding: 3px 8px; border-radius: 6px; background: var(--jaune); color: var(--jaune-encre); font-size: 13px; font-weight: 700; }
+  .fantome .cible-txt.non { background: #C61F19; color: #fff; }
+  body.glisse-en-cours, body.glisse-en-cours * { cursor: grabbing !important; user-select: none; }
+  body.glisse-en-cours .porte.p-libre .emplacement { box-shadow: inset 0 0 0 2px rgba(127,217,164,.55); background: rgba(99,207,147,.08); border-radius: 8px; }
+  body.glisse-en-cours .porte.p-libre.survol .emplacement { box-shadow: inset 0 0 0 3px #7FD9A4; background: rgba(99,207,147,.3); }
+  body.glisse-en-cours .porte.survol:not(.p-libre) .emplacement { box-shadow: inset 0 0 0 3px #FF6B60; border-radius: 8px; }
+  body.glisse-en-cours .porte.p-libre .libre::after { content: ' : déposez ici'; }
+
+  .conseil-tag { position: absolute; right: 52px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--jaune); pointer-events: none; }
   .conseil-tag .ico { width: 14px; height: 14px; }
   .poser.conseil { border-color: var(--jaune); color: #FFE27A; background: rgba(247,198,0,.12); }
   .sel-cell button.conseil { box-shadow: 0 0 0 3px var(--jaune); }
@@ -235,6 +268,7 @@
     <a class="ibtn" href="ecran.html" target="_blank" rel="noopener" id="l-ecran" title="Écran accueil chauffeurs"></a>
     <a class="ibtn" href="kpi.html" id="l-kpi" title="Indicateurs"></a>
     <a class="ibtn" href="index.html?kiosque=1" target="_blank" rel="noopener" id="l-borne" title="Borne d'enregistrement"></a>
+    <a class="ibtn" href="presents.html" target="_blank" rel="noopener" id="l-presents" title="Registre des présents (évacuation, appel)"></a>
   </div>
 </header>
 
@@ -251,6 +285,7 @@
       <span><i style="border:2px dashed var(--jaune);background:rgba(247,198,0,.15)"></i>Quai attribué, chauffeur appelé</span>
       <span><i style="background:#B45309"></i>À quai depuis plus de <span id="leg-occ"></span></span>
       <span><i style="background:#2F3833"></i>Libre</span>
+      <span><i style="background:repeating-linear-gradient(135deg,#C61F19 0 4px,#E57A74 4px 8px)"></i>Hors service</span>
       <span><i style="height:4px;vertical-align:3px;background:linear-gradient(90deg,var(--bleu) 0 65%,var(--ligne) 65%)"></i>Barre : temps à quai, pleine au bout de <span id="leg-occ2"></span></span>
     </div>
   </section>
@@ -272,13 +307,13 @@
 <div id="toast-zone"></div>
 <div class="modale" id="modale" hidden role="dialog" aria-modal="true" aria-labelledby="m-titre"></div>
 
-<script src="config.js?v=2.2"></script>
-<script src="assets/app.js?v=2.2"></script>
+<script src="config.js?v=2.3"></script>
+<script src="assets/app.js?v=2.3"></script>
 <script>
 (function () {
   'use strict';
   const A = window.ACN;
-  const { CFG, STATUT, API, icone, esc, etat, fmtHeure, minutesDepuis, minutesEntre, duree, partiesLocales, maintenant, quaisPris, typologie, store } = A;
+  const { CFG, STATUT, API, icone, esc, etat, fmtHeure, minutesDepuis, minutesEntre, duree, partiesLocales, maintenant, quaisPris, typologie, store, estHS } = A;
   const $ = (id) => document.getElementById(id);
 
   $('marque').innerHTML = icone('tower');
@@ -286,11 +321,12 @@
   $('l-ecran').innerHTML = icone('screen') + '<span>Écran accueil</span>';
   $('l-kpi').innerHTML = icone('chart') + '<span>Indicateurs</span>';
   $('l-borne').innerHTML = icone('tablet') + '<span>Borne</span>';
+  $('l-presents').innerHTML = icone('people') + '<span>Présents</span>';
   $('l-borne').href = (CFG.PAGE_BORNE || 'index.html') + '?kiosque=1';
   const SEUIL_OCC_TXT = CFG.SEUIL_OCCUPATION_MIN % 60 === 0 ? (CFG.SEUIL_OCCUPATION_MIN / 60) + ' h' : CFG.SEUIL_OCCUPATION_MIN + ' min';
   $('leg-occ').textContent = SEUIL_OCC_TXT; $('leg-occ2').textContent = SEUIL_OCC_TXT;
 
-  const etatUI = { placement: null, menu: null, confirmerSuppr: null, selecteur: null };
+  const etatUI = { placement: null, menu: null, confirmerSuppr: null, selecteur: null, glisse: false, aRendre: false };
   let rows = [], connus = null, neuves = new Set(), charge = false;
   let son = store.get('acn_son') !== '0';
 
@@ -383,6 +419,30 @@
   function terminer(row) { agir(row, { statut: STATUT.FIN }, 'Quai ' + row.quai + ' libéré (' + prenom(row) + ').'); }
   function retirerQuai(row) { agir(row, { quai: null }, 'Quai retiré, ' + prenom(row) + ' revient en file d\'attente.'); }
   function remettreAttente(row) { agir(row, { statut: STATUT.ATTENTE, quai: null }, prenom(row) + ' remis en file d\'attente.'); }
+  function reprendre(row) { agir(row, { statut: STATUT.FIN }, 'Quai ' + row.quai + ' remis en service.'); }
+  async function bloquer(q, motif) {
+    fermerMotif();
+    try {
+      const r = await API.bloquer(q, motif);
+      rows.push(r.row); rendre();
+      toast('Quai ' + q + ' hors service (' + motif + ').', async () => { try { await API.supprimer(r.row.id); } catch (e) { toast(e.message, null, true); } charger(); });
+    } catch (e) { if (e.status === 401) return verrouiller(); toast(e.message, null, true); }
+    charger();
+  }
+  function ouvrirBlocage(q) {
+    etatUI.menu = null;
+    const m = $('modale');
+    m.innerHTML = '<div class="boite"><h2 id="m-titre">Mettre le quai ' + q + ' hors service</h2>' +
+      '<p>Le quai ne sera plus proposé ni attribuable tant qu\'il n\'est pas remis en service. Choisissez la raison :</p>' +
+      '<div class="motifs">' + (CFG.MOTIFS_HORS_SERVICE || ['Panne', 'Nettoyage', 'Maintenance', 'Autre']).map(x => '<button type="button" data-motif="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>' +
+      '<div class="bas"><button type="button" class="btn btn-sec" data-fermer="1">Annuler</button></div></div>';
+    m.hidden = false;
+    m.onclick = (e) => {
+      if (e.target === m || e.target.closest('[data-fermer]')) return fermerMotif();
+      const b = e.target.closest('[data-motif]'); if (b) bloquer(q, b.dataset.motif);
+    };
+    setTimeout(() => { const f = m.querySelector('[data-motif]'); if (f) f.focus(); }, 30);
+  }
   function cloturer(row) { agir(row, { statut: STATUT.FIN }, 'Visite de ' + prenom(row) + ' clôturée.'); }
   function rouvrir(row) { agir(row, { statut: row.quai ? STATUT.QUAI : STATUT.ATTENTE }, 'Visite de ' + prenom(row) + ' rouverte.'); }
   async function supprimer(row) {
@@ -395,12 +455,13 @@
   /* ---------- Rendu ---------- */
   function rendre() {
     if (!charge) return;
+    if (etatUI.glisse) { etatUI.aRendre = true; return; } // pas de rafraîchissement pendant un glisser-déposer
     const pris = quaisPris(rows);
-    const enCours = rows.filter(r => r.statut !== STATUT.FIN);
+    const enCours = rows.filter(r => r.statut !== STATUT.FIN && !estHS(r));
     const file = enCours.filter(r => r.statut === STATUT.ATTENTE)
       .sort((a, b) => (a.quai ? 1 : 0) - (b.quai ? 1 : 0) || new Date(a.horodatage_arrivee) - new Date(b.horodatage_arrivee));
     const aujourdhui = partiesLocales(new Date(maintenant()).toISOString()).jour;
-    const finis = rows.filter(r => r.statut === STATUT.FIN && r.horodatage_sortie && partiesLocales(r.horodatage_sortie).jour === aujourdhui)
+    const finis = rows.filter(r => r.statut === STATUT.FIN && !estHS(r) && r.horodatage_sortie && partiesLocales(r.horodatage_sortie).jour === aujourdhui)
       .sort((a, b) => new Date(b.horodatage_sortie) - new Date(a.horodatage_sortie));
     rendreIndicateurs(file, enCours, pris, finis, aujourdhui);
     rendreFile(file, pris);
@@ -414,7 +475,8 @@
     const attentes = file.map(r => minutesDepuis(r.horodatage_arrivee));
     const max = attentes.length ? Math.max(...attentes) : 0;
     const total = A.tousLesQuais().length;
-    const misesDuJour = rows.filter(r => r.horodatage_mise_a_quai && partiesLocales(r.horodatage_mise_a_quai).jour === jour);
+    const nbHS = Array.from(pris.values()).filter(estHS).length;
+    const misesDuJour = rows.filter(r => !estHS(r) && r.horodatage_mise_a_quai && partiesLocales(r.horodatage_mise_a_quai).jour === jour);
     const moy = misesDuJour.length ? misesDuJour.reduce((s, r) => s + minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai), 0) / misesDuJour.length : null;
     const longs = enCours.filter(r => r.statut === STATUT.QUAI && minutesDepuis(r.horodatage_mise_a_quai) > CFG.SEUIL_OCCUPATION_MIN).length;
     const bloc = (label, val, unite, rouge) => '<div class="' + (rouge ? 'rouge' : '') + '"><dt>' + label + '</dt><dd>' + val + (unite ? '<small' + (/orange/.test(unite) ? ' class="orange"' : '') + '>' + unite.replace(/<\/?span[^>]*>/g, '') + '</small>' : '') + '</dd></div>';
@@ -422,7 +484,7 @@
       bloc('En attente', file.length) +
       bloc('Plus longue attente', file.length ? Math.floor(max) : '–', file.length ? 'min' : '', max > CFG.SEUIL_ATTENTE_MIN) +
       bloc('À quai', enCours.filter(r => r.statut === STATUT.QUAI).length, longs ? '<span class="orange">dont ' + longs + ' > ' + SEUIL_OCC_TXT + '</span>' : '') +
-      bloc('Quais libres', (total - pris.size), '/ ' + total) +
+      bloc('Quais libres', (total - pris.size), '/ ' + total + (nbHS ? ', ' + nbHS + ' hors service' : '')) +
       bloc('Terminés aujourd\'hui', finis.length) +
       bloc('Attente moyenne du jour', moy == null ? '–' : Math.round(moy), moy == null ? '' : 'min', moy > CFG.SEUIL_ATTENTE_MIN);
   }
@@ -441,7 +503,8 @@
     const conseil = quaiConseille(pris);
     return '<div class="selecteur"><p>Choisir le quai pour ' + esc(row.chauffeur) + (conseil ? ' (conseillé : ' + conseil + ')' : '') + '</p>' +
       CFG.CELLULES.map(c => '<div class="sel-cell"><span>' + esc(c.nom) + '</span>' +
-        c.quais.map(q => { const p = pris.get(q); return '<button type="button" class="' + (q === conseil ? 'conseil' : '') + '" data-act="poser" data-id="' + row.id + '" data-q="' + q + '"' + (p ? ' disabled title="Occupé par ' + esc(p.chauffeur) + '"' : '') + '>' + q + '</button>'; }).join('') +
+        c.quais.map(q => { const p = pris.get(q); return '<button type="button" class="' + (q === conseil ? 'conseil' : '') + (estHS(p) ? ' hs-sel' : '') + '" data-act="poser" data-id="' + row.id + '" data-q="' + q + '"' +
+          (p ? ' disabled title="' + (estHS(p) ? 'Hors service : ' + esc(p.motif_attente) : 'Occupé par ' + esc(p.chauffeur)) + '"' : '') + '>' + q + '</button>'; }).join('') +
         '</div>').join('') + '</div>';
   }
   const plaqueHtml = (r) => r.plaque ? '<span class="pl" title="Immatriculation">' + esc(r.plaque) + '</span>' : '';
@@ -468,8 +531,9 @@
       const att = minutesDepuis(r.horodatage_arrivee), alerte = att > CFG.SEUIL_ATTENTE_MIN, t = typologie(r.typologie);
       const surQuai = t.consignes;
       const cls = ['carte', r.quai ? 'appel' : '', alerte ? 'alerte' : '', etatUI.placement === r.id ? 'sel' : '', neuves.has(r.id) ? 'neuve' : ''].join(' ');
-      return '<article class="' + cls + '">' +
-        '<div class="c-haut"><span class="c-type" title="' + esc(r.typologie) + '">' + icone(t.icone) + '</span>' +
+      return '<article class="' + cls + '"' + (surQuai ? ' data-glisser="' + r.id + '"' : '') + '>' +
+        '<div class="c-haut">' + (surQuai ? '<span class="poignee" title="Glisser sur un quai" aria-hidden="true">' + icone('grip') + '</span>' : '') +
+        '<span class="c-type" title="' + esc(r.typologie) + '">' + icone(t.icone) + '</span>' +
         '<div class="c-id"><b>' + esc(r.chauffeur) + '</b><span>' + esc(r.entreprise) + '</span></div>' +
         '<div class="chrono"><b>' + Math.floor(att) + '</b><small>min d\'attente</small></div></div>' +
         '<div class="c-meta"><span class="puce">' + icone('hourglass') + 'Arrivé ' + fmtHeure(r.horodatage_arrivee) + '</span>' + plaqueHtml(r) +
@@ -500,18 +564,25 @@
     $('aide').className = 'aide' + (placement ? ' active' : '');
     $('aide').innerHTML = placement
       ? 'Choisissez un quai libre pour ' + esc(placement.chauffeur) + '<button type="button" data-act="annuler">Annuler</button>'
-      : 'Sélectionnez un chauffeur dans la file pour lui attribuer un quai.';
+      : 'Glissez un chauffeur de la file sur un quai libre, ou utilisez les boutons de sa carte.';
     const conseil = quaiConseille(pris);
     $('plan').innerHTML = CFG.CELLULES.map(c =>
       '<div class="cellule"><div class="batiment"><span>Cellule ' + esc(c.nom) + '</span></div><div class="portes">' +
-      c.quais.map(q => '<div class="porte"><div class="num">' + q + '</div><div class="emplacement">' + emplacement(q, pris.get(q), placement, q === conseil) + '</div></div>').join('') +
+      c.quais.map(q => { const p = pris.get(q);
+        return '<div class="porte ' + (!p ? 'p-libre' : estHS(p) ? 'p-hs' : 'p-pris') + '" data-q="' + q + '"><div class="num">' + q + '</div><div class="emplacement">' + emplacement(q, p, placement, q === conseil) + '</div></div>'; }).join('') +
       '</div></div>').join('');
   }
 
   function emplacement(q, r, placement, conseille) {
     if (!r) {
       if (placement) return '<button type="button" class="poser' + (conseille ? ' conseil' : '') + '" data-act="poser" data-id="' + placement.id + '" data-q="' + q + '">' + icone(conseille ? 'star' : 'go') + 'Affecter ' + esc(placement.chauffeur) + ' au quai ' + q + (conseille ? ' (conseillé)' : '') + '</button>';
-      return '<span class="libre">Libre</span>' + (conseille ? '<span class="conseil-tag">' + icone('star') + 'Conseillé</span>' : '');
+      return '<span class="libre">Libre</span>' + (conseille ? '<span class="conseil-tag">' + icone('star') + 'Conseillé</span>' : '') +
+        '<button type="button" class="btn-hs" data-act="bloquer" data-q="' + q + '" title="Mettre le quai ' + q + ' hors service" aria-label="Mettre le quai ' + q + ' hors service">' + icone('wrench') + '</button>';
+    }
+    if (estHS(r)) {
+      return '<div class="hs">' + icone('wrench') + '<div class="r-id"><b>Hors service</b><span>' + esc(r.motif_attente || 'Sans motif') + ', depuis ' + fmtHeure(r.horodatage_mise_a_quai) +
+        ' (' + duree(minutesDepuis(r.horodatage_mise_a_quai)) + ')</span></div>' +
+        '<button type="button" class="btn btn-blanc" data-act="reprendre" data-id="' + r.id + '">' + icone('check') + 'Remettre en service</button></div>';
     }
     const menu = etatUI.menu === 'p' + r.id ? '<div class="menu" role="menu">' +
       '<button type="button" role="menuitem" data-act="changer" data-id="' + r.id + '">' + icone('edit') + 'Changer de quai</button>' +
@@ -561,6 +632,7 @@
     const act = b.dataset.act;
     if (act === 'menu') { etatUI.menu = etatUI.menu === b.dataset.menu ? null : b.dataset.menu; etatUI.confirmerSuppr = null; return rendre(); }
     if (act === 'annuler') { etatUI.placement = null; return rendre(); }
+    if (act === 'bloquer') return ouvrirBlocage(Number(b.dataset.q));
     if (!row) return;
     switch (act) {
       case 'placer': etatUI.placement = etatUI.placement === row.id ? null : row.id; etatUI.menu = null; return rendre();
@@ -570,6 +642,7 @@
       case 'rappeler': return rappeler(row);
       case 'motif': etatUI.menu = null; return ouvrirMotif(row, 'modifier');
       case 'terminer': return terminer(row);
+      case 'reprendre': return reprendre(row);
       case 'retirer': return retirerQuai(row);
       case 'attente': return remettreAttente(row);
       case 'cloturer': return cloturer(row);
@@ -581,9 +654,75 @@
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    if (glisse) return finirGlisse(null);
     if (!$('modale').hidden) return fermerMotif();
     if (etatUI.placement || etatUI.menu) { etatUI.placement = null; etatUI.menu = null; rendre(); }
   });
+
+  /* ---------- Glisser-déposer d'un chauffeur sur un quai ----------
+     Souris : on attrape la carte n'importe où (hors boutons). Tablette : on attrape la poignée ⋮⋮. */
+  let glisse = null, ignorerClic = false;
+  document.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || glisse) return;
+    const src = e.target.closest('[data-glisser]'); if (!src) return;
+    if (e.target.closest('button, a, input, .menu, .selecteur')) return;
+    if (e.pointerType !== 'mouse' && !e.target.closest('.poignee')) return;
+    const row = rows.find(r => String(r.id) === src.dataset.glisser); if (!row) return;
+    glisse = { row, src, x0: e.clientX, y0: e.clientY, actif: false, id: e.pointerId, porte: null };
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!glisse || e.pointerId !== glisse.id) return;
+    if (!glisse.actif) {
+      if (Math.hypot(e.clientX - glisse.x0, e.clientY - glisse.y0) < 8) return;
+      debutGlisse();
+    }
+    e.preventDefault();
+    glisse.fantome.style.transform = 'translate(' + (e.clientX + 16) + 'px,' + (e.clientY + 12) + 'px)';
+    const sous = document.elementFromPoint(e.clientX, e.clientY);
+    const porte = sous && sous.closest('.porte[data-q]');
+    if (porte === glisse.porte) return;
+    if (glisse.porte) glisse.porte.classList.remove('survol');
+    glisse.porte = porte;
+    const c = glisse.fantome.querySelector('.cible-txt');
+    if (!porte) { c.hidden = true; return; }
+    porte.classList.add('survol');
+    const q = Number(porte.dataset.q), p = quaisPris(rows).get(q);
+    c.hidden = false;
+    c.className = 'cible-txt' + (p && p.id !== glisse.row.id ? ' non' : '');
+    c.textContent = !p ? 'Quai ' + q : p.id === glisse.row.id ? 'Déjà au quai ' + q : estHS(p) ? 'Quai ' + q + ' hors service' : 'Quai ' + q + ' occupé';
+  }, { passive: false });
+  document.addEventListener('pointerup', (e) => { if (glisse && e.pointerId === glisse.id) finirGlisse(glisse.actif ? glisse.porte : null); });
+  document.addEventListener('pointercancel', (e) => { if (glisse && e.pointerId === glisse.id) finirGlisse(null); });
+  // Le clic qui suit un dépôt ne doit rien déclencher
+  document.addEventListener('click', (e) => { if (ignorerClic) { ignorerClic = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  function debutGlisse() {
+    glisse.actif = true; etatUI.glisse = true; etatUI.menu = null;
+    const r = glisse.row, f = document.createElement('div');
+    f.className = 'fantome';
+    f.innerHTML = icone('truck') + '<div>' + esc(r.chauffeur) + '<small>' + esc(r.entreprise) + (r.plaque ? ', ' + esc(r.plaque) : '') + '</small></div><span class="cible-txt" hidden></span>';
+    document.body.appendChild(f);
+    glisse.fantome = f;
+    glisse.src.classList.add('en-glisse');
+    document.body.classList.add('glisse-en-cours');
+  }
+  function finirGlisse(porte) {
+    const g = glisse; glisse = null;
+    if (!g) return;
+    if (g.actif) {
+      ignorerClic = true; setTimeout(() => { ignorerClic = false; }, 0);
+      g.fantome.remove(); g.src.classList.remove('en-glisse');
+      if (g.porte) g.porte.classList.remove('survol');
+      document.body.classList.remove('glisse-en-cours');
+    }
+    etatUI.glisse = false;
+    if (porte) {
+      const q = Number(porte.dataset.q), p = quaisPris(rows).get(q);
+      if (p && p.id === g.row.id) return rendre();
+      if (p) { rendre(); return toast(estHS(p) ? 'Le quai ' + q + ' est hors service (' + p.motif_attente + ').' : 'Le quai ' + q + ' est déjà pris par ' + p.chauffeur + '.', null, true); }
+      return attribuer(g.row, q);
+    }
+    if (etatUI.aRendre || g.actif) { etatUI.aRendre = false; rendre(); }
+  }
 
   /* ---------- Fenêtre « motif d'attente » ---------- */
   function ouvrirMotif(row, mode) {
