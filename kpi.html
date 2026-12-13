@@ -69,6 +69,9 @@
   @media (max-width: 1100px) { .graphes { grid-template-columns: 1fr; } }
   .pan { background: var(--surface); border: 1px solid var(--ligne); border-radius: var(--r-m); padding: 16px 18px 14px; min-width: 0; position: relative; }
   .pan.large { grid-column: 1 / -1; }
+  .duo { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 14px; align-items: start; }
+  @media (max-width: 1100px) { .duo { grid-template-columns: 1fr; } }
+  .duo .p-ligne { grid-template-columns: minmax(150px, 1.3fr) minmax(0, 1.2fr) 66px 84px; gap: 10px; }
   .pan h2 { margin: 0; font-family: var(--f-titre); font-weight: 600; font-size: 22px; color: var(--vert-encre); }
   .pan .sous-titre { margin: 2px 0 10px; font-size: 13.5px; color: var(--texte-2); }
   .legende { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--texte-2); font-weight: 500; margin: 0 0 8px; }
@@ -283,8 +286,8 @@
         pan('', 'Quais les plus utilisés', 'Nombre de mises à quai par quai', '', 'g-quais') +
         pan('large', 'Attente parking et occupation quai par jour', 'Moyennes journalières en minutes. Ligne rouge : seuil d\'attente de ' + SEUIL + ' min',
           '<div class="legende"><span><i class="ligne" style="background:var(--attente)"></i>Attente parking</span><span><i class="ligne" style="background:var(--occupation)"></i>Occupation quai</span></div>', 'g-temps') +
-        pan('', 'Causes des attentes de plus de ' + SEUIL + ' min', 'Motif choisi par l\'exploitation à la mise à quai, du plus fréquent au plus rare', '', 'g-causes') +
-        pan('', 'Performance par transporteur', 'Visites mises à quai sur la période, triées par nombre de passages', '', 'g-transporteurs') +
+        '<div class="duo">' + pan('', 'Causes des attentes de ' + SEUIL + ' min et plus', 'Motif choisi par l\'exploitation à la mise à quai, du plus fréquent au plus rare', '', 'g-causes') +
+        pan('', 'Performance par transporteur', 'Visites mises à quai sur la période, triées par nombre de passages', '', 'g-transporteurs') + '</div>' +
         pan('large', 'Avis des chauffeurs', 'Donné sur le téléphone en fin de visite (chauffeurs enregistrés par le QR code), par équipe d\'arrivée',
           '<div class="legende">' + AVIS.map(a => '<span><i style="background:' + a.coul + '"></i>' + a.lib + '</span>').join('') + '</div>', 'g-avis') +
       '</section>' +
@@ -539,8 +542,8 @@
   function causes() {
     const el = $('g-causes');
     const mises = filtre.filter(r => r.horodatage_mise_a_quai);
-    const longues = mises.filter(r => minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai) > SEUIL);
-    if (!longues.length) { el.innerHTML = '<p class="vide-mini">Aucune attente de plus de ' + SEUIL + ' min sur la période.</p>'; return; }
+    const longues = mises.filter(r => minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai) >= SEUIL);
+    if (!longues.length) { el.innerHTML = '<p class="vide-mini">Aucune attente de ' + SEUIL + ' min ou plus sur la période.</p>'; return; }
     const NR = 'Non renseigné', comptes = new Map();
     longues.forEach(r => { const k = r.motif_attente || NR; comptes.set(k, (comptes.get(k) || 0) + 1); });
     const liste = Array.from(comptes).sort((a, b) => (a[0] === NR) - (b[0] === NR) || b[1] - a[1]);
@@ -551,7 +554,7 @@
         '<span class="p-barre"><i style="width:' + (n / max * 100).toFixed(1) + '%"></i></span>' +
         '<span class="p-val"><b>' + n + '</b>' + Math.round(n / longues.length * 100) + ' %</span>' +
         '<span class="p-cum">' + Math.round(cumul / longues.length * 100) + ' % cumulé</span></div>';
-    }).join('') + '</div><p class="p-note">' + longues.length + ' attentes de plus de ' + SEUIL + ' min sur ' + mises.length + ' mises à quai (' + Math.round(longues.length / mises.length * 100) + ' %).</p>';
+    }).join('') + '</div><p class="p-note">' + longues.length + ' attentes de ' + SEUIL + ' min et plus sur ' + mises.length + ' mises à quai (' + Math.round(longues.length / mises.length * 100) + ' %).</p>';
   }
 
   /* Avis des chauffeurs : part de chaque réponse, pour l'ensemble puis par équipe */
@@ -586,11 +589,11 @@
       const att = L.map(r => minutesEntre(r.horodatage_arrivee, r.horodatage_mise_a_quai));
       const occ = L.filter(r => r.horodatage_sortie).map(r => minutesEntre(r.horodatage_mise_a_quai, r.horodatage_sortie));
       const av = L.filter(r => r.avis);
-      return { ent, n: L.length, att: moyenne(att), occ: moyenne(occ), fluide: att.filter(x => x < SEUIL).length / att.length, longues: att.filter(x => x > SEUIL).length,
+      return { ent, n: L.length, att: moyenne(att), occ: moyenne(occ), fluide: att.filter(x => x < SEUIL).length / att.length, longues: att.filter(x => x >= SEUIL).length,
         satisf: av.length ? av.filter(r => r.avis === 3).length / av.length : null, nAvis: av.length };
     }).sort((a, b) => b.n - a.n || a.ent.localeCompare(b.ent));
     const maxAtt = Math.max(...lignes.map(l => l.att || 0), 1);
-    el.innerHTML = '<div class="t-wrap"><table><thead><tr><th>Transporteur</th><th class="n">Passages</th><th class="n">Attente moy.</th><th class="n">Occupation moy.</th><th class="n">Fluidité</th><th class="n">&gt; ' + SEUIL + ' min</th><th class="n">Satisfaits</th></tr></thead><tbody>' +
+    el.innerHTML = '<div class="t-wrap"><table><thead><tr><th>Transporteur</th><th class="n">Passages</th><th class="n">Attente moy.</th><th class="n">Occupation moy.</th><th class="n">Fluidité</th><th class="n" title="Camions qui ont attendu ' + SEUIL + ' min ou plus">≥ ' + SEUIL + ' min</th><th class="n">Satisfaits</th></tr></thead><tbody>' +
       lignes.map(l => '<tr><td>' + esc(l.ent) + '</td><td class="n">' + l.n + '</td>' +
         '<td class="n' + (l.att > SEUIL ? ' alerte' : '') + '">' + fmt1(l.att) + ' min<span class="t-barre" aria-hidden="true"><i style="width:' + ((l.att || 0) / maxAtt * 100).toFixed(1) + '%"></i></span></td>' +
         '<td class="n">' + fmt1(l.occ) + ' min</td><td class="n">' + pct(l.fluide) + ' %</td><td class="n">' + l.longues + '</td>' +
