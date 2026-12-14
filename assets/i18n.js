@@ -339,3 +339,167 @@ window.I18N = {
     e_vide: 'Нет ожидающих водителей', e_scan: 'Отсканируйте для регистрации'
   }
 };
+
+/* v2.6 — Protocole de sécurité transport (résumé du document BDH FOR 200317 REV 04, version complète en PDF)
+   et chauffeurs habituels (profil mémorisé sur le téléphone ou profil enregistré). */
+(function () {
+  const A = {
+    fr: {
+      p_titre: 'Protocole de sécurité transport', p_intro: "Ce protocole s'applique à chaque passage sur le site. L'essentiel :",
+      p_epi_t: 'EPI obligatoires', p_epi: 'Gilet haute visibilité, chaussures de sécurité, casque, lunettes de protection et gants, fournis par votre entreprise de transport.',
+      p_circ_t: 'Circulation', p_vitesse: 'Vitesse limitée à {v} km/h.', p_vitesse_def: 'Respectez la limitation de vitesse.',
+      p_circ: 'Respectez les sens uniques, la signalisation et les passages piétons. Pas de téléphone en roulant ni pendant les manœuvres.',
+      p_stat_t: 'Stationnement et quai', p_stat: 'Moteur coupé et frein de parc serré. Calez la remorque (et posez un tréteau en cas de décroche). Feux de détresse en marche arrière.',
+      p_int_t: 'Interdit sur le site', p_int: "Rester dans la cabine ou la remorque pendant le chargement, entrer dans l'entrepôt, l'alcool, les photos et vidéos, les accompagnants et les animaux.",
+      p_feu_t: 'Alarme incendie', p_feu: "Arrêtez l'opération, ne déplacez pas votre véhicule, évacuez sans revenir en arrière et rejoignez le point de rassemblement.",
+      p_pdf: 'Lire le protocole complet (PDF)', p_engage: "J'ai compris et je m'engage à respecter le protocole de sécurité transport.", p_fermer: 'Fermer',
+      h_habituel: 'Chauffeur habituel', h_habituel_sous: 'Retrouver mon profil', h_q: 'Retrouvez votre profil', h_ph: 'Votre nom (3 lettres minimum)',
+      h_aucun: 'Aucun profil trouvé.', h_bonjour: 'Bonjour {nom} !', h_rapide: "C'est moi, continuer", h_modifier: 'Modifier mes informations',
+      h_pas_moi: "Ce n'est pas moi", h_memo: 'Vos informations sont mémorisées sur ce téléphone.'
+    },
+    en: {
+      p_titre: 'Transport safety protocol', p_intro: 'This protocol applies to every visit to the site. Key points:',
+      p_epi_t: 'Mandatory PPE', p_epi: 'High-visibility vest, safety shoes, helmet, protective glasses and work gloves, provided by your transport company.',
+      p_circ_t: 'Traffic', p_vitesse: 'Speed limited to {v} km/h.', p_vitesse_def: 'Respect the speed limit.',
+      p_circ: 'Follow one-way routes, signs and pedestrian crossings. No phone while driving or manoeuvring.',
+      p_stat_t: 'Parking and dock', p_stat: 'Engine off and parking brake on. Chock the trailer (and use a trestle if uncoupled). Hazard lights on when reversing.',
+      p_int_t: 'Forbidden on site', p_int: 'Staying in the cab or trailer during loading, entering the warehouse, alcohol, photos and videos, passengers and pets.',
+      p_feu_t: 'Fire alarm', p_feu: 'Stop the operation, do not move your vehicle, evacuate without turning back and go to the assembly point.',
+      p_pdf: 'Read the full protocol (PDF)', p_engage: 'I understand and agree to follow the transport safety protocol.', p_fermer: 'Close',
+      h_habituel: 'Regular driver', h_habituel_sous: 'Find my profile', h_q: 'Find your profile', h_ph: 'Your name (at least 3 letters)',
+      h_aucun: 'No profile found.', h_bonjour: 'Hello {nom}!', h_rapide: "It's me, continue", h_modifier: 'Edit my details',
+      h_pas_moi: "That's not me", h_memo: 'Your details are saved on this phone.'
+    },
+    es: {
+      p_titre: 'Protocolo de seguridad en el transporte', p_intro: 'Este protocolo se aplica en cada visita al centro. Lo esencial:',
+      p_epi_t: 'EPI obligatorios', p_epi: 'Chaleco de alta visibilidad, calzado de seguridad, casco de protección, gafas de seguridad y guantes de trabajo, suministrados por su empresa de transporte.',
+      p_circ_t: 'Circulación', p_vitesse: 'Velocidad limitada a {v} km/h.', p_vitesse_def: 'Respete el límite de velocidad.',
+      p_circ: 'Respete los sentidos únicos, la señalización y los pasos de peatones. Prohibido hablar por teléfono conduciendo o maniobrando.',
+      p_stat_t: 'Estacionamiento y muelle', p_stat: 'Motor apagado y freno de estacionamiento puesto. Calce el remolque (y coloque un caballete en caso de desenganche). Luces de emergencia encendidas al dar marcha atrás.',
+      p_int_t: 'Prohibido en el centro', p_int: 'Permanecer en la cabina o el remolque durante el transbordo, desplazarse por el almacén, las bebidas alcohólicas, filmar o tomar fotografías, los acompañantes y los animales.',
+      p_feu_t: 'Alarma de incendios', p_feu: 'Interrumpa la operación, no mueva su vehículo, evacúe sin retroceder nunca y diríjase al punto de encuentro exterior.',
+      p_pdf: 'Leer el protocolo completo (PDF)', p_engage: 'He comprendido y me comprometo a respetar el protocolo de seguridad en el transporte.', p_fermer: 'Cerrar',
+      h_habituel: 'Conductor habitual', h_habituel_sous: 'Buscar mi perfil', h_q: 'Busque su perfil', h_ph: 'Su nombre (mínimo 3 letras)',
+      h_aucun: 'No se ha encontrado ningún perfil.', h_bonjour: '¡Hola, {nom}!', h_rapide: 'Soy yo, continuar', h_modifier: 'Modificar mis datos',
+      h_pas_moi: 'No soy yo', h_memo: 'Sus datos están guardados en este teléfono.'
+    },
+    it: {
+      p_titre: 'Protocollo di sicurezza trasporti', p_intro: 'Questo protocollo si applica a ogni accesso al sito. I punti essenziali:',
+      p_epi_t: 'DPI obbligatori', p_epi: 'Gilet ad alta visibilità, scarpe antinfortunistiche, casco protettivo, occhiali protettivi e guanti da lavoro, forniti dalla vostra azienda di trasporto.',
+      p_circ_t: 'Circolazione', p_vitesse: 'Velocità limitata a {v} km/h.', p_vitesse_def: 'Rispettate il limite di velocità.',
+      p_circ: 'Rispettate i sensi unici, la segnaletica e gli attraversamenti pedonali. Divieto di usare il telefono durante la guida o le manovre.',
+      p_stat_t: 'Sosta e ribalta', p_stat: 'Motore spento e freno di stazionamento inserito. Posizionate i cunei fermaruota (e un cavalletto in caso di sgancio). Luci di emergenza accese durante la retromarcia.',
+      p_int_t: 'Vietato nel sito', p_int: 'Restare in cabina o nel rimorchio durante il trasbordo, circolare in magazzino, bevande alcoliche, filmare o scattare foto, accompagnatori e animali.',
+      p_feu_t: 'Allarme antincendio', p_feu: "Interrompete l'operazione, non spostate il veicolo, evacuate senza mai tornare indietro e raggiungete il punto di raccolta esterno.",
+      p_pdf: 'Leggere il protocollo completo (PDF)', p_engage: 'Ho compreso e mi impegno a rispettare il protocollo di sicurezza trasporti.', p_fermer: 'Chiudi',
+      h_habituel: 'Autista abituale', h_habituel_sous: 'Trova il mio profilo', h_q: 'Trovate il vostro profilo', h_ph: 'Il vostro nome (almeno 3 lettere)',
+      h_aucun: 'Nessun profilo trovato.', h_bonjour: 'Buongiorno {nom}!', h_rapide: 'Sono io, continua', h_modifier: 'Modifica i miei dati',
+      h_pas_moi: 'Non sono io', h_memo: 'I vostri dati sono salvati su questo telefono.'
+    },
+    pl: {
+      p_titre: 'Protokół bezpieczeństwa transportu', p_intro: 'Protokół obowiązuje przy każdej wizycie na terenie zakładu. Najważniejsze zasady:',
+      p_epi_t: 'Obowiązkowe ŚOI', p_epi: 'Kamizelka odblaskowa, obuwie ochronne, kask, okulary ochronne i rękawice robocze — zapewnia je firma transportowa.',
+      p_circ_t: 'Ruch na terenie', p_vitesse: 'Prędkość ograniczona do {v} km/h.', p_vitesse_def: 'Przestrzegaj ograniczenia prędkości.',
+      p_circ: 'Przestrzegaj ruchu jednokierunkowego, oznakowania i przejść dla pieszych. Zakaz używania telefonu podczas jazdy i manewrów.',
+      p_stat_t: 'Postój i rampa', p_stat: 'Wyłączony silnik i zaciągnięty hamulec postojowy. Zabezpiecz naczepę klinem (i podporą przy odczepieniu). Światła awaryjne podczas cofania.',
+      p_int_t: 'Zakazane na terenie', p_int: 'Przebywanie w kabinie lub naczepie podczas załadunku, wchodzenie do magazynu, alkohol, zdjęcia i filmy, osoby towarzyszące i zwierzęta.',
+      p_feu_t: 'Alarm pożarowy', p_feu: 'Przerwij operację, nie przestawiaj pojazdu, ewakuuj się bez zawracania i udaj się do punktu zbiórki.',
+      p_pdf: 'Przeczytaj pełny protokół (PDF)', p_engage: 'Zrozumiałem i zobowiązuję się przestrzegać protokołu bezpieczeństwa transportu.', p_fermer: 'Zamknij',
+      h_habituel: 'Stały kierowca', h_habituel_sous: 'Znajdź mój profil', h_q: 'Znajdź swój profil', h_ph: 'Twoje nazwisko (min. 3 litery)',
+      h_aucun: 'Nie znaleziono profilu.', h_bonjour: 'Dzień dobry, {nom}!', h_rapide: 'To ja, dalej', h_modifier: 'Zmień moje dane',
+      h_pas_moi: 'To nie ja', h_memo: 'Twoje dane są zapisane w tym telefonie.'
+    },
+    de: {
+      p_titre: 'Transportsicherheitsprotokoll', p_intro: 'Dieses Protokoll gilt bei jedem Besuch des Standorts. Das Wichtigste:',
+      p_epi_t: 'Vorgeschriebene PSA', p_epi: 'Warnweste, Sicherheitsschuhe, Schutzhelm, Schutzbrille und Schutzhandschuhe, gestellt von Ihrem Transportunternehmen.',
+      p_circ_t: 'Verkehr', p_vitesse: 'Höchstgeschwindigkeit {v} km/h.', p_vitesse_def: 'Halten Sie die Geschwindigkeitsbegrenzung ein.',
+      p_circ: 'Einbahnstraßen, Beschilderung und Fußgängerüberwege beachten. Kein Telefon während der Fahrt oder beim Rangieren.',
+      p_stat_t: 'Parken und Rampe', p_stat: 'Motor aus, Feststellbremse angezogen. Auflieger mit Unterlegkeil sichern (und Stützbock beim Abkuppeln). Warnblinkanlage beim Rückwärtsfahren.',
+      p_int_t: 'Verboten auf dem Gelände', p_int: 'Während der Verladung im Führerhaus oder Auflieger bleiben, das Lager betreten, Alkohol, Fotos und Videos, Begleitpersonen und Tiere.',
+      p_feu_t: 'Feueralarm', p_feu: 'Vorgang unterbrechen, Fahrzeug nicht bewegen, ohne Umkehren evakuieren und zum Sammelpunkt gehen.',
+      p_pdf: 'Vollständiges Protokoll lesen (PDF)', p_engage: 'Ich habe verstanden und verpflichte mich, das Transportsicherheitsprotokoll einzuhalten.', p_fermer: 'Schließen',
+      h_habituel: 'Stammfahrer', h_habituel_sous: 'Mein Profil finden', h_q: 'Finden Sie Ihr Profil', h_ph: 'Ihr Name (mindestens 3 Buchstaben)',
+      h_aucun: 'Kein Profil gefunden.', h_bonjour: 'Hallo {nom}!', h_rapide: 'Das bin ich, weiter', h_modifier: 'Meine Angaben ändern',
+      h_pas_moi: 'Das bin nicht ich', h_memo: 'Ihre Angaben sind auf diesem Telefon gespeichert.'
+    },
+    pt: {
+      p_titre: 'Protocolo de segurança de transporte', p_intro: 'Este protocolo aplica-se a cada visita às instalações. O essencial:',
+      p_epi_t: 'EPI obrigatórios', p_epi: 'Colete de alta visibilidade, calçado de segurança, capacete, óculos de proteção e luvas de trabalho, fornecidos pela sua empresa transportadora.',
+      p_circ_t: 'Circulação', p_vitesse: 'Velocidade limitada a {v} km/h.', p_vitesse_def: 'Respeite o limite de velocidade.',
+      p_circ: 'Respeite os sentidos únicos, a sinalização e as passadeiras. Proibido usar o telemóvel a conduzir ou durante as manobras.',
+      p_stat_t: 'Estacionamento e cais', p_stat: 'Motor desligado e travão de mão acionado. Calce o reboque (e coloque um cavalete se desatrelado). Quatro piscas ao fazer marcha-atrás.',
+      p_int_t: 'Proibido nas instalações', p_int: 'Permanecer na cabina ou no reboque durante a carga, entrar no armazém, álcool, fotografias e vídeos, acompanhantes e animais.',
+      p_feu_t: 'Alarme de incêndio', p_feu: 'Interrompa a operação, não desloque o veículo, evacue sem voltar para trás e dirija-se ao ponto de encontro.',
+      p_pdf: 'Ler o protocolo completo (PDF)', p_engage: 'Compreendi e comprometo-me a respeitar o protocolo de segurança de transporte.', p_fermer: 'Fechar',
+      h_habituel: 'Motorista habitual', h_habituel_sous: 'Encontrar o meu perfil', h_q: 'Encontre o seu perfil', h_ph: 'O seu nome (mínimo 3 letras)',
+      h_aucun: 'Nenhum perfil encontrado.', h_bonjour: 'Olá, {nom}!', h_rapide: 'Sou eu, continuar', h_modifier: 'Alterar os meus dados',
+      h_pas_moi: 'Não sou eu', h_memo: 'Os seus dados estão guardados neste telemóvel.'
+    },
+    ro: {
+      p_titre: 'Protocol de securitate pentru transport', p_intro: 'Acest protocol se aplică la fiecare vizită pe amplasament. Esențialul:',
+      p_epi_t: 'EIP obligatoriu', p_epi: 'Vestă reflectorizantă, încălțăminte de protecție, cască, ochelari de protecție și mănuși de lucru, asigurate de compania de transport.',
+      p_circ_t: 'Circulație', p_vitesse: 'Viteza limitată la {v} km/h.', p_vitesse_def: 'Respectați limita de viteză.',
+      p_circ: 'Respectați sensurile unice, semnalizarea și trecerile de pietoni. Fără telefon la volan sau în timpul manevrelor.',
+      p_stat_t: 'Staționare și rampă', p_stat: 'Motor oprit și frână de parcare trasă. Calați remorca (și puneți o capră de siguranță la decuplare). Lumini de avarie la mersul înapoi.',
+      p_int_t: 'Interzis pe amplasament', p_int: 'Rămânerea în cabină sau în remorcă în timpul încărcării, intrarea în depozit, alcoolul, fotografiile și filmările, însoțitorii și animalele.',
+      p_feu_t: 'Alarmă de incendiu', p_feu: 'Opriți operațiunea, nu mutați vehiculul, evacuați fără să vă întoarceți și mergeți la punctul de adunare.',
+      p_pdf: 'Citiți protocolul complet (PDF)', p_engage: 'Am înțeles și mă angajez să respect protocolul de securitate pentru transport.', p_fermer: 'Închide',
+      h_habituel: 'Șofer obișnuit', h_habituel_sous: 'Găsește-mi profilul', h_q: 'Găsiți-vă profilul', h_ph: 'Numele dvs. (minimum 3 litere)',
+      h_aucun: 'Niciun profil găsit.', h_bonjour: 'Bună ziua, {nom}!', h_rapide: 'Sunt eu, continuă', h_modifier: 'Modifică datele mele',
+      h_pas_moi: 'Nu sunt eu', h_memo: 'Datele dvs. sunt salvate pe acest telefon.'
+    },
+    lt: {
+      p_titre: 'Transporto saugos protokolas', p_intro: 'Šis protokolas taikomas kiekvieno apsilankymo metu. Svarbiausia:',
+      p_epi_t: 'Privalomos AAP', p_epi: 'Gero matomumo liemenė, apsauginė avalynė, šalmas, apsauginiai akiniai ir darbo pirštinės – jas suteikia jūsų transporto įmonė.',
+      p_circ_t: 'Eismas', p_vitesse: 'Greitis ribojamas iki {v} km/h.', p_vitesse_def: 'Laikykitės greičio apribojimo.',
+      p_circ: 'Laikykitės vienpusio eismo, ženklų ir pėsčiųjų perėjų. Draudžiama naudotis telefonu vairuojant ar manevruojant.',
+      p_stat_t: 'Stovėjimas ir rampa', p_stat: 'Variklis išjungtas, stovėjimo stabdys įjungtas. Užfiksuokite puspriekabę rato atrama (ir atraminiu stovu atkabinus). Važiuodami atbuline eiga įjunkite avarinius žibintus.',
+      p_int_t: 'Draudžiama teritorijoje', p_int: 'Likti kabinoje ar puspriekabėje krovimo metu, eiti į sandėlį, alkoholis, fotografavimas ir filmavimas, lydintys asmenys ir gyvūnai.',
+      p_feu_t: 'Gaisro signalas', p_feu: 'Nutraukite darbus, nepatraukite transporto priemonės, evakuokitės negrįždami atgal ir eikite į susirinkimo punktą.',
+      p_pdf: 'Skaityti visą protokolą (PDF)', p_engage: 'Supratau ir įsipareigoju laikytis transporto saugos protokolo.', p_fermer: 'Uždaryti',
+      h_habituel: 'Nuolatinis vairuotojas', h_habituel_sous: 'Rasti mano profilį', h_q: 'Raskite savo profilį', h_ph: 'Jūsų vardas (bent 3 raidės)',
+      h_aucun: 'Profilis nerastas.', h_bonjour: 'Sveiki, {nom}!', h_rapide: 'Tai aš, tęsti', h_modifier: 'Keisti mano duomenis',
+      h_pas_moi: 'Tai ne aš', h_memo: 'Jūsų duomenys išsaugoti šiame telefone.'
+    },
+    bg: {
+      p_titre: 'Протокол за безопасност при транспорт', p_intro: 'Този протокол се прилага при всяко посещение на обекта. Основното:',
+      p_epi_t: 'Задължителни ЛПС', p_epi: 'Светлоотразителна жилетка, предпазни обувки, каска, защитни очила и работни ръкавици, осигурени от вашата транспортна фирма.',
+      p_circ_t: 'Движение', p_vitesse: 'Скоростта е ограничена до {v} км/ч.', p_vitesse_def: 'Спазвайте ограничението на скоростта.',
+      p_circ: 'Спазвайте еднопосочното движение, знаците и пешеходните пътеки. Без телефон по време на шофиране и маневри.',
+      p_stat_t: 'Паркиране и рампа', p_stat: 'Изключен двигател и задействана ръчна спирачка. Обезопасете ремаркето с клин (и предпазна стойка при откачане). Аварийни светлини при движение на заден ход.',
+      p_int_t: 'Забранено на обекта', p_int: 'Оставане в кабината или ремаркето по време на товарене, влизане в склада, алкохол, снимки и видео, придружители и животни.',
+      p_feu_t: 'Пожарна аларма', p_feu: 'Прекратете операцията, не местете превозното средство, евакуирайте се, без да се връщате, и отидете до сборния пункт.',
+      p_pdf: 'Прочетете пълния протокол (PDF)', p_engage: 'Разбрах и се задължавам да спазвам протокола за безопасност при транспорт.', p_fermer: 'Затвори',
+      h_habituel: 'Редовен шофьор', h_habituel_sous: 'Намери моя профил', h_q: 'Намерете профила си', h_ph: 'Вашето име (поне 3 букви)',
+      h_aucun: 'Не е намерен профил.', h_bonjour: 'Здравейте, {nom}!', h_rapide: 'Това съм аз, продължи', h_modifier: 'Промени данните ми',
+      h_pas_moi: 'Това не съм аз', h_memo: 'Данните ви са запазени на този телефон.'
+    },
+    tr: {
+      p_titre: 'Taşıma güvenlik protokolü', p_intro: 'Bu protokol sahaya yapılan her ziyarette geçerlidir. Temel kurallar:',
+      p_epi_t: 'Zorunlu KKD', p_epi: 'Yüksek görünürlüklü yelek, iş güvenliği ayakkabısı, baret, koruyucu gözlük ve iş eldiveni; nakliye firmanız tarafından sağlanır.',
+      p_circ_t: 'Trafik', p_vitesse: 'Hız sınırı {v} km/sa.', p_vitesse_def: 'Hız sınırına uyunuz.',
+      p_circ: 'Tek yönlü yollara, işaretlere ve yaya geçitlerine uyunuz. Sürüş ve manevra sırasında telefon kullanmayınız.',
+      p_stat_t: 'Park ve rampa', p_stat: 'Motor kapalı, el freni çekili. Dorseyi takozla sabitleyiniz (ayırma durumunda güvenlik sehpası koyunuz). Geri manevrada dörtlü ikaz lambalarını yakınız.',
+      p_int_t: 'Sahada yasak', p_int: 'Yükleme sırasında kabinde veya dorsede kalmak, depoya girmek, alkol, fotoğraf ve video çekmek, refakatçi ve hayvan getirmek.',
+      p_feu_t: 'Yangın alarmı', p_feu: 'İşlemi durdurunuz, aracınızı hareket ettirmeyiniz, geri dönmeden tahliye olunuz ve toplanma noktasına gidiniz.',
+      p_pdf: 'Protokolün tamamını okuyun (PDF)', p_engage: 'Anladım ve taşıma güvenlik protokolüne uymayı taahhüt ediyorum.', p_fermer: 'Kapat',
+      h_habituel: 'Düzenli sürücü', h_habituel_sous: 'Profilimi bul', h_q: 'Profilinizi bulun', h_ph: 'Adınız (en az 3 harf)',
+      h_aucun: 'Profil bulunamadı.', h_bonjour: 'Merhaba {nom}!', h_rapide: 'Benim, devam et', h_modifier: 'Bilgilerimi değiştir',
+      h_pas_moi: 'Ben değilim', h_memo: 'Bilgileriniz bu telefonda kayıtlı.'
+    },
+    ru: {
+      p_titre: 'Протокол безопасности перевозок', p_intro: 'Этот протокол действует при каждом посещении объекта. Главное:',
+      p_epi_t: 'Обязательные СИЗ', p_epi: 'Сигнальный жилет, защитная обувь, каска, защитные очки и рабочие перчатки — их предоставляет ваша транспортная компания.',
+      p_circ_t: 'Движение', p_vitesse: 'Скорость ограничена {v} км/ч.', p_vitesse_def: 'Соблюдайте ограничение скорости.',
+      p_circ: 'Соблюдайте одностороннее движение, знаки и пешеходные переходы. Не пользуйтесь телефоном за рулём и во время манёвров.',
+      p_stat_t: 'Стоянка и рампа', p_stat: 'Двигатель выключен, стояночный тормоз включён. Установите противооткатный упор под прицеп (и страховочную стойку при расцепке). Аварийная сигнализация при движении задним ходом.',
+      p_int_t: 'Запрещено на объекте', p_int: 'Оставаться в кабине или прицепе во время погрузки, входить на склад, алкоголь, фото- и видеосъёмка, сопровождающие лица и животные.',
+      p_feu_t: 'Пожарная тревога', p_feu: 'Прекратите операцию, не перемещайте транспортное средство, эвакуируйтесь, не возвращаясь назад, и пройдите к пункту сбора.',
+      p_pdf: 'Прочитать протокол полностью (PDF)', p_engage: 'Я ознакомился(-ась) и обязуюсь соблюдать протокол безопасности перевозок.', p_fermer: 'Закрыть',
+      h_habituel: 'Постоянный водитель', h_habituel_sous: 'Найти мой профиль', h_q: 'Найдите свой профиль', h_ph: 'Ваше имя (не менее 3 букв)',
+      h_aucun: 'Профиль не найден.', h_bonjour: 'Здравствуйте, {nom}!', h_rapide: 'Это я, продолжить', h_modifier: 'Изменить мои данные',
+      h_pas_moi: 'Это не я', h_memo: 'Ваши данные сохранены на этом телефоне.'
+    }
+  };
+  Object.keys(A).forEach(l => { if (window.I18N[l]) Object.assign(window.I18N[l], A[l]); });
+})();

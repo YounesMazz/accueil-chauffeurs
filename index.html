@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F4430">
 <title>Accueil chauffeurs — enregistrement</title>
-<link rel="stylesheet" href="assets/base.css?v=2.5">
+<link rel="stylesheet" href="assets/base.css?v=2.6">
 <style>
   html, body { height: 100%; }
   body.borne { background: var(--papier); display: flex; flex-direction: column; min-height: 100dvh; }
 
   /* ---------- Panneau d'en-tête (panneau de direction : fond vert, filet blanc) ---------- */
-  .tete { background: var(--vert-tableau); color: #fff; padding: max(10px, env(safe-area-inset-top)) 14px 10px; }
+  .bande-logos { background: #FFFFFF; display: flex; justify-content: center; padding: max(6px, env(safe-area-inset-top)) 12px 6px; border-bottom: 1px solid var(--ligne); }
+  .logos.lg-borne { box-shadow: none; padding: 0; gap: 18px; font-size: 13px; background: transparent; }
+  html.kiosque .logos.lg-borne { font-size: 17px; }
+  .tete { background: var(--vert-tableau); color: #fff; padding: 10px 14px; }
   .tete-int { display: flex; align-items: center; gap: 12px; max-width: 1100px; margin: 0 auto; }
   .panneau {
     flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px;
@@ -162,6 +165,10 @@
     html:not(.kiosque) .actions { background: rgba(14,28,21,.92); }
     html:not(.kiosque) .btn-sec { background: var(--surface); color: var(--texte); }
     html:not(.kiosque) .btn-pri:not(:disabled):active { background: #0B3A25; }
+    html:not(.kiosque) .bande-logos { background: #F1F5F2; border-bottom-color: #263A30; }
+    html:not(.kiosque) .btn-pdf { color: #8FD3AC; border-color: #2C7A51; }
+    html:not(.kiosque) .tuile.habituel { border-color: #3B8F62; }
+    html:not(.kiosque) .memo-carte { box-shadow: 0 8px 22px rgba(0,0,0,.4); }
   }
   .alerte { display: flex; align-items: center; gap: 14px; margin: 14px 0 0; padding: 4px 4px; color: var(--rouge); font-weight: 700; font-size: clamp(16px, 3vw, 20px); line-height: 1.2; }
   .alerte .picto { width: 46px; flex: none; }
@@ -222,6 +229,7 @@
   .veille { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; align-content: center; gap: 4vh; text-align: center;
     background: radial-gradient(120% 90% at 50% 40%, #145A3B 0%, var(--vert-nuit) 70%); color: #fff; cursor: pointer; }
   .veille[hidden] { display: none; }
+  .logos.lg-veille { position: absolute; top: 5vh; left: 50%; transform: translateX(-50%); font-size: clamp(15px, 2.4vmin, 22px); }
   .veille .main { width: clamp(110px, 20vmin, 190px); height: clamp(110px, 20vmin, 190px); border-radius: 50%; display: grid; place-items: center;
     background: var(--jaune); color: var(--jaune-encre); animation: touche 2.4s ease-in-out infinite; }
   .veille .main .ico { width: 58%; height: 58%; stroke-width: 1.8; }
@@ -289,9 +297,60 @@
   .compte-txt { margin-top: 8px; color: var(--texte-2); font-weight: 500; }
   .lien { margin-top: 26px; background: none; border: 0; color: var(--texte-2); text-decoration: underline; text-underline-offset: 3px; font-size: 16px; padding: 8px 0; }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+  /* v2.6 — Chauffeur habituel */
+  .tuile.habituel { border-style: dashed; border-color: var(--vert-panneau); }
+  .tuile.habituel .hab-txt { display: grid; gap: 2px; }
+  .tuile.habituel small { font-family: var(--f-texte); font-size: 15px; font-weight: 500; color: var(--texte-2); }
+  .resultats { margin-top: 16px; }
+  .tuiles.profils { grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .tuiles.profils { grid-template-columns: repeat(2, 1fr); } }
+  .tuile.profil { flex-direction: row; align-items: center; justify-content: flex-start; gap: 16px; min-height: 76px; }
+  .tuile.profil .pr-txt { display: grid; gap: 2px; text-align: left; }
+  .tuile.profil b { font-family: var(--f-titre); font-size: 26px; font-weight: 700; line-height: 1.05; }
+  .tuile.profil small { font-size: 15px; font-weight: 600; letter-spacing: .04em; color: var(--texte-2); }
+  .res-info { margin: 6px 2px; color: var(--texte-2); font-size: 18px; font-weight: 500; }
+  .memo { display: grid; gap: 16px; padding-top: 8px; }
+  .memo-carte { display: flex; align-items: center; gap: 16px; padding: 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--ligne); box-shadow: 0 8px 22px rgba(16,36,26,.1); animation: monte-merci .5s cubic-bezier(.2,.8,.2,1) both; }
+  .memo-carte .pastille { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--vert-panneau); color: #fff; }
+  .memo-carte .pastille .ico { width: 32px; height: 32px; }
+  .memo-carte h1 { margin: 0 0 8px; font-family: var(--f-titre); font-weight: 700; font-size: clamp(30px, 7vw, 42px); line-height: 1.02; color: var(--vert-encre); }
+  .memo-ok { width: 100%; min-height: 68px; justify-content: center; font-size: 21px; }
+  .memo-note { margin: 0 2px; color: var(--texte-2); font-size: 15px; }
+  .memo-liens { display: flex; flex-wrap: wrap; gap: 4px 26px; }
+  .memo-liens .lien { margin-top: 0; }
+
+  /* v2.6 — Protocole de sécurité transport */
+  .p-intro { margin: -8px 0 14px; font-size: 18px; font-weight: 500; color: var(--texte-2); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+  @media (min-width: 1000px) { .p-bas { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 16px; margin-top: 14px; } .p-bas .btn-pdf, .p-bas .engagement { margin-top: 0; } .p-bas .btn-pdf { min-height: 76px; } }
+  .protocole { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .protocole li { display: flex; align-items: flex-start; gap: 14px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--ligne); border-left: 5px solid var(--bleu); border-radius: var(--r-m);
+    animation: li-entre .45s cubic-bezier(.2,.8,.2,1) both; }
+  .protocole li:nth-child(2) { animation-delay: .06s; } .protocole li:nth-child(3) { animation-delay: .12s; } .protocole li:nth-child(4) { animation-delay: .18s; } .protocole li:nth-child(5) { animation-delay: .24s; }
+  @media (min-width: 1000px) { .protocole { grid-template-columns: 1fr 1fr; } .protocole li:last-child { grid-column: 1 / -1; } }
+  .protocole .p-ico { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--bleu); color: #fff; }
+  .protocole .p-ico .ico { width: 26px; height: 26px; }
+  .protocole li.p-ban { border-left-color: var(--rouge); } .protocole li.p-ban .p-ico { background: var(--rouge); }
+  .protocole li.p-flame { border-left-color: var(--rouge); } .protocole li.p-flame .p-ico { background: var(--rouge); }
+  .protocole li.p-vest .p-ico { background: var(--jaune); color: var(--jaune-encre); } .protocole li.p-vest { border-left-color: var(--jaune); }
+  .protocole b { display: block; font-family: var(--f-titre); font-weight: 700; font-size: 21px; line-height: 1.1; margin-bottom: 3px; }
+  .protocole li span { font-size: 16px; line-height: 1.3; }
+  .protocole li .p-ico { line-height: 0; }
+  @media (prefers-reduced-motion: reduce) { .protocole li { animation: none; } }
+  .btn-pdf { margin-top: 14px; display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--vert-panneau);
+    background: var(--surface); color: var(--vert-panneau); font-size: 17px; font-weight: 700; }
+  .btn-pdf .ico { width: 24px; height: 24px; }
+  .p-ref { font-size: 13px; color: var(--texte-3); letter-spacing: .03em; }
+  .pdf-vue { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto 1fr; background: var(--vert-nuit); }
+  .pdf-vue[hidden] { display: none; }
+  .pdf-barre { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 18px; color: #fff; font-family: var(--f-titre); font-weight: 600; font-size: 26px; }
+  .pdf-barre button { display: inline-flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--jaune); color: var(--jaune-encre); font-family: var(--f-texte); font-size: 20px; font-weight: 700; }
+  .pdf-barre button .ico { width: 24px; height: 24px; }
+  .pdf-vue iframe { width: 100%; height: 100%; border: 0; background: #fff; }
 </style>
 </head>
 <body class="borne vue-langue">
+<div class="bande-logos"><div data-logos="lg-borne"></div></div>
 <header class="tete">
   <div class="tete-int">
     <div class="panneau">
@@ -304,18 +363,20 @@
 </header>
 <main id="vue" aria-live="polite"></main>
 <div class="veille" id="veille" hidden role="button" tabindex="0">
+  <div data-logos="lg-veille"></div>
   <div class="main" id="veille-main"></div>
   <div class="phrase" id="veille-phrase"></div>
   <p class="bas" id="veille-site"></p>
 </div>
+<div class="pdf-vue" id="pdf-vue" hidden><div class="pdf-barre"><span id="pdf-titre"></span><button type="button" id="pdf-fermer"></button></div><iframe id="pdf-cadre" title="PDF"></iframe></div>
 <footer class="actions" id="actions"><div class="actions-int">
   <button type="button" class="btn btn-sec" id="btn-retour"></button>
   <button type="button" class="btn btn-pri" id="btn-suivant"></button>
 </div></footer>
 
-<script src="config.js?v=2.5"></script>
-<script src="assets/i18n.js?v=2.5"></script>
-<script src="assets/app.js?v=2.5"></script>
+<script src="config.js?v=2.6"></script>
+<script src="assets/i18n.js?v=2.6"></script>
+<script src="assets/app.js?v=2.6"></script>
 <script>
 (function () {
   'use strict';
@@ -332,16 +393,22 @@
   $('marque').innerHTML = icone('truck');
   $('nom-site').textContent = CFG.SITE_NOM;
 
+  const PROTO = CFG.PROTOCOLE && CFG.PROTOCOLE.actif ? CFG.PROTOCOLE : null;   // étape protocole de sécurité transport
+  const HAB = CFG.CHAUFFEURS_HABITUELS || {};                                   // chauffeurs habituels
+  let profilsDispo = false, profilsTrouves = [];
   let s = nouvelEtat();
   let T = I18N.fr;
   let minuteurs = [];
-  function nouvelEtat() { return { etape: 'langue', langue: null, type: null, entreprise: '', autre: false, nom: '', plaque: '', commande: '', consignes: false, erreur: false, envoi: false, visite: null }; }
+  function nouvelEtat() { return { etape: 'langue', langue: null, type: null, entreprise: '', autre: false, nom: '', plaque: '', commande: '', consignes: false, protocole: false, profil: null, memo: false, memoProfil: null, recherche: '', erreur: false, envoi: false, visite: null }; }
   function nettoyer() { minuteurs.forEach(clearInterval); minuteurs.forEach(clearTimeout); minuteurs = []; }
 
   const typeChoisi = () => CFG.TYPOLOGIES.find(t => t.cle === s.type);
+  // Typologies proposées sur la borne (les visiteurs ont leur propre accueil)
+  const typesBorne = () => { const L = CFG.TYPOLOGIES_BORNE; return L && L.length ? CFG.TYPOLOGIES.filter(t => L.includes(t.cle)) : CFG.TYPOLOGIES; };
   function parcours() {
-    const e = ['type', 'entreprise', 'nom'];
-    if (!typeChoisi() || typeChoisi().consignes) e.push('consignes');
+    // Chauffeur habituel (profil ou téléphone qui se souvient de lui) : il valide seulement les consignes et le protocole
+    const e = (s.profil || s.memo) ? [] : ['type', 'entreprise', 'nom'];
+    if (!typeChoisi() || typeChoisi().consignes) { e.push('consignes'); if (PROTO) e.push('protocole'); }
     return e;
   }
 
@@ -362,7 +429,7 @@
       $('etape-txt').textContent = tpl(T.etape, { n: i + 1, t: etapes.length });
       $('etape-barre').style.width = ((i + 1) / etapes.length * 100) + '%';
     }
-    ({ langue: vueLangue, type: vueType, entreprise: vueEntreprise, nom: vueNom, consignes: vueConsignes, fin: vueFin })[s.etape]();
+    ({ langue: vueLangue, memo: vueMemo, type: vueType, recherche: vueRecherche, entreprise: vueEntreprise, nom: vueNom, consignes: vueConsignes, protocole: vueProtocole, fin: vueFin })[s.etape]();
     actions();
     window.scrollTo(0, 0);
   }
@@ -384,15 +451,19 @@
       $('consigne-langue').textContent = I18N[l].choisir_langue; $('consigne-langue').lang = l;
     };
     tourner(); minuteurs.push(setInterval(tourner, 2200));
-    vue.querySelectorAll('.langue').forEach(b => b.addEventListener('click', () => { s.langue = b.dataset.l; s.etape = 'type'; rendre(); }));
+    vue.querySelectorAll('.langue').forEach(b => b.addEventListener('click', () => { s.langue = b.dataset.l; s.etape = s.retourLangue === 'memo' && s.memoProfil ? 'memo' : 'type'; s.retourLangue = null; rendre(); }));
   }
 
   function vueType() {
     vue.innerHTML = '<h1 class="q">' + esc(T.q_type) + '</h1><div class="tuiles">' +
-      CFG.TYPOLOGIES.map(t => '<button type="button" class="tuile" data-t="' + t.cle + '" aria-pressed="' + (s.type === t.cle) + '"><span class="pastille">' + icone(t.icone) + '</span>' + esc(T.types[t.cle]) + '</button>').join('') +
+      typesBorne().map(t => '<button type="button" class="tuile" data-t="' + t.cle + '" aria-pressed="' + (!s.profil && s.type === t.cle) + '"><span class="pastille">' + icone(t.icone) + '</span>' + esc(T.types[t.cle]) + '</button>').join('') +
+      (profilsDispo ? '<button type="button" class="tuile habituel" data-hab="1"><span class="pastille">' + icone('profil') + '</span><span class="hab-txt">' + esc(T.h_habituel) + '<small>' + esc(T.h_habituel_sous) + '</small></span></button>' : '') +
       '</div>';
-    vue.querySelectorAll('.tuile').forEach(b => b.addEventListener('click', () => {
-      if (s.type !== b.dataset.t) { s.entreprise = ''; s.autre = false; s.consignes = false; }
+    const hab = vue.querySelector('[data-hab]');
+    if (hab) hab.addEventListener('click', () => { s.etape = 'recherche'; rendre(); });
+    vue.querySelectorAll('.tuile[data-t]').forEach(b => b.addEventListener('click', () => {
+      if (s.profil || s.memo) { s.profil = null; s.memo = false; s.nom = ''; s.plaque = ''; }
+      if (s.type !== b.dataset.t) { s.entreprise = ''; s.autre = false; s.consignes = false; s.protocole = false; }
       s.type = b.dataset.t;
       if (s.type === 'interne' && !s.entreprise) s.entreprise = CFG.ENTREPRISE_INTERNE;
       s.etape = 'entreprise'; rendre();
@@ -420,7 +491,7 @@
     });
     vue.querySelectorAll('.tuile[data-e]').forEach(b => b.addEventListener('click', () => { s.entreprise = b.dataset.e; s.autre = false; s.etape = 'nom'; rendre(); }));
     const a = vue.querySelector('[data-autre]');
-    if (a) a.addEventListener('click', () => { s.autre = true; if (CFG.TRANSPORTEURS.includes(s.entreprise)) s.entreprise = ''; rendre(); setTimeout(() => $('in-entreprise').focus(), 50); });
+    if (a) a.addEventListener('click', () => { s.autre = true; if (CFG.TRANSPORTEURS.includes(s.entreprise)) s.entreprise = ''; rendre(); setTimeout(() => { const i = $('in-entreprise'); if (i) i.focus(); }, 50); });
     const inp = $('in-entreprise');
     if (inp) {
       inp.value = (transporteur && CFG.TRANSPORTEURS.includes(s.entreprise)) ? '' : s.entreprise;
@@ -463,6 +534,94 @@
       '<button type="button" class="engagement" id="engagement" role="checkbox" aria-checked="' + s.consignes + '"><span class="case">' + icone('check') + '</span><span>' + esc(T.j_ai_compris) + '</span></button>' + blocErreur();
     $('engagement').addEventListener('click', () => { s.consignes = !s.consignes; $('engagement').setAttribute('aria-checked', s.consignes); actions(); });
   }
+
+  /* ---------- v2.6 : chauffeur habituel ---------- */
+  // Recherche d'un profil enregistré (3 lettres minimum) : le Worker ne renvoie que le nom abrégé et le transporteur
+  function vueRecherche() {
+    vue.innerHTML = '<h1 class="q">' + esc(T.h_q) + '</h1>' +
+      '<label class="champ"><span class="sr-only">' + esc(T.h_ph) + '</span><input id="in-recherche" type="search" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search" placeholder="' + esc(T.h_ph) + '"></label>' +
+      '<div class="resultats" id="resultats" aria-live="polite"></div>';
+    const inp = $('in-recherche'), z = $('resultats');
+    let attente = null, n = 0;
+    inp.value = s.recherche || '';
+    const chercher = async () => {
+      const q = inp.value.trim(); s.recherche = inp.value;
+      if (!document.body.contains(z)) return;
+      if (q.length < 3) { z.innerHTML = ''; return; }
+      const num = ++n;
+      try {
+        const r = await API.profils(q, CLE);
+        if (num !== n || !document.body.contains(z)) return;
+        profilsTrouves = r.profils || [];
+        z.innerHTML = profilsTrouves.length
+          ? '<div class="tuiles profils">' + profilsTrouves.map((p, i) => '<button type="button" class="tuile profil" data-i="' + i + '"><span class="pastille">' + icone('person') + '</span><span class="pr-txt"><b>' + esc(p.nom) + '</b><small>' + esc(p.entreprise) + '</small></span></button>').join('') + '</div>'
+          : '<p class="res-info">' + esc(T.h_aucun) + '</p>';
+        z.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => choisirProfil(profilsTrouves[+b.dataset.i])));
+      } catch (e) { if (num === n && document.body.contains(z)) z.innerHTML = '<div class="msg-erreur" role="alert">' + icone('alert') + '<span>' + esc(T.erreur_reseau) + '</span></div>'; }
+    };
+    inp.addEventListener('input', () => { clearTimeout(attente); attente = setTimeout(chercher, 300); });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(attente); chercher(); } });
+    if (inp.value.trim().length >= 3) chercher();
+    setTimeout(() => inp.focus(), 60);
+  }
+  function choisirProfil(p) {
+    if (!p) return;
+    const t = CFG.TYPOLOGIES.find(x => x.libelle === p.typologie && x.consignes) || CFG.TYPOLOGIES.find(x => x.cle === 'transporteur') || CFG.TYPOLOGIES[0];
+    Object.assign(s, { profil: { id: p.id, nom: p.nom, entreprise: p.entreprise }, memo: false, type: t.cle, nom: p.nom, entreprise: p.entreprise, autre: false, plaque: '', commande: '', consignes: false, protocole: false });
+    s.etape = parcours()[0]; rendre();
+  }
+  // Téléphone qui se souvient du chauffeur (après un premier passage)
+  const lireMemo = () => { try { const m = JSON.parse(store.get('acn_profil') || 'null'); return m && m.nom && (m.entreprise || m.profil_id) ? m : null; } catch (e) { return null; } };
+  function appliquerMemo(m) {
+    Object.assign(s, { type: m.type || 'transporteur', entreprise: m.entreprise || '', autre: !!m.autre, nom: m.nom || '', plaque: m.plaque || '', commande: '',
+      profil: m.profil_id ? { id: m.profil_id, nom: m.nom, entreprise: m.entreprise } : null, consignes: false, protocole: false });
+    if (!typeChoisi()) s.type = 'transporteur';
+  }
+  function vueMemo() {
+    const m = s.memoProfil;
+    vue.innerHTML = '<section class="memo">' +
+      '<div class="memo-carte"><span class="pastille">' + icone('profil') + '</span><div><h1>' + esc(tpl(T.h_bonjour, { nom: String(m.nom).split(' ')[0] })) + '</h1>' +
+      '<div class="tk-meta">' + [m.nom, m.entreprise, m.plaque].filter(Boolean).map(x => '<span>' + esc(x) + '</span>').join('') + '</div></div></div>' +
+      '<button type="button" class="btn btn-pri memo-ok" id="memo-ok"><span>' + esc(T.h_rapide) + '</span>' + icone('next') + '</button>' +
+      '<p class="memo-note">' + esc(T.h_memo) + '</p>' +
+      '<div class="memo-liens"><button type="button" class="lien" id="memo-modif">' + esc(T.h_modifier) + '</button><button type="button" class="lien" id="memo-pasmoi">' + esc(T.h_pas_moi) + '</button></div></section>';
+    $('memo-ok').addEventListener('click', () => { appliquerMemo(m); s.memo = true; s.etape = parcours()[0]; rendre(); });
+    $('memo-modif').addEventListener('click', () => {
+      appliquerMemo(m); s.memo = false;
+      if (s.profil) { s.profil = null; s.nom = ''; } // profil enregistré : le nom complet n'est pas sur le téléphone
+      s.etape = 'type'; rendre();
+    });
+    $('memo-pasmoi').addEventListener('click', () => { store.del('acn_profil'); s = nouvelEtat(); rendre(); });
+  }
+
+  /* ---------- v2.6 : protocole de sécurité transport ---------- */
+  function pdfProtocole() {
+    const L = (PROTO && PROTO.pdf) || {};
+    if (L[s.langue]) return { url: L[s.langue], langue: s.langue, repli: false };
+    const r = PROTO && PROTO.pdf_repli;
+    return L[r] ? { url: L[r], langue: r, repli: true } : null;
+  }
+  function vueProtocole() {
+    const vit = PROTO.vitesse_kmh ? tpl(T.p_vitesse, { v: PROTO.vitesse_kmh }) : T.p_vitesse_def;
+    const points = [['vest', T.p_epi_t, T.p_epi], ['route', T.p_circ_t, vit + ' ' + T.p_circ], ['parking', T.p_stat_t, T.p_stat], ['ban', T.p_int_t, T.p_int], ['flame', T.p_feu_t, T.p_feu]];
+    const pdf = pdfProtocole();
+    vue.innerHTML = '<h1 class="q">' + esc(T.p_titre) + '</h1><p class="p-intro"><span>' + esc(T.p_intro) + '</span>' + (PROTO.reference ? '<small class="p-ref">' + esc(PROTO.reference) + '</small>' : '') + '</p>' +
+      '<ul class="protocole">' + points.map(x => '<li class="p-' + x[0] + '"><span class="p-ico">' + icone(x[0]) + '</span><div><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></div></li>').join('') + '</ul>' +
+      '<div class="p-bas">' + (pdf ? '<button type="button" class="btn-pdf" id="btn-pdf">' + icone('doc') + '<span>' + esc(T.p_pdf) + (pdf.repli ? ' · ' + esc((I18N[pdf.langue] || {}).nom || pdf.langue) : '') + '</span></button>' : '') +
+      '<button type="button" class="engagement" id="engagement-p" role="checkbox" aria-checked="' + s.protocole + '"><span class="case">' + icone('check') + '</span><span>' + esc(T.p_engage) + '</span></button></div>' + blocErreur();
+    $('engagement-p').addEventListener('click', () => { s.protocole = !s.protocole; $('engagement-p').setAttribute('aria-checked', s.protocole); actions(); });
+    if (pdf) $('btn-pdf').addEventListener('click', () => ouvrirPdf(pdf));
+  }
+  // Téléphone : le PDF s'ouvre dans un nouvel onglet. Borne : dans la page, avec un gros bouton Fermer (pas de navigation en mode kiosque)
+  function ouvrirPdf(pdf) {
+    if (!KIOSQUE) { window.open(pdf.url, '_blank', 'noopener'); return; }
+    $('pdf-titre').textContent = T.p_titre;
+    $('pdf-fermer').innerHTML = icone('close') + '<span>' + esc(T.p_fermer) + '</span>';
+    $('pdf-cadre').src = pdf.url + '#view=FitH';
+    $('pdf-vue').hidden = false;
+  }
+  function fermerPdf() { $('pdf-vue').hidden = true; $('pdf-cadre').removeAttribute('src'); }
+  $('pdf-fermer').addEventListener('click', fermerPdf);
 
   const blocErreur = () => s.erreur ? '<div class="msg-erreur" role="alert">' + icone('alert') + '<span>' + esc(T.erreur_reseau) + '</span></div>' : '';
 
@@ -583,12 +742,13 @@
   function actions() {
     const etapes = parcours(), i = etapes.indexOf(s.etape);
     const ret = $('btn-retour'), sui = $('btn-suivant');
-    $('actions').hidden = s.etape === 'langue' || s.etape === 'fin' && !KIOSQUE;
+    $('actions').hidden = s.etape === 'langue' || s.etape === 'memo' || s.etape === 'fin' && !KIOSQUE;
     ret.innerHTML = icone('back') + '<span>' + esc(T.retour) + '</span>';
     ret.hidden = s.etape === 'fin';
     const dernier = i === etapes.length - 1;
     let ok = false, visible = true, label = T.continuer;
-    if (s.etape === 'type') visible = false;
+    if (s.etape === 'type' || s.etape === 'recherche') visible = false;
+    if (s.etape === 'protocole') ok = s.protocole;
     if (s.etape === 'entreprise') { visible = s.autre || s.type !== 'transporteur'; ok = entrepriseValide(); }
     if (s.etape === 'nom') ok = nomValide();
     if (s.etape === 'consignes') ok = s.consignes;
@@ -601,7 +761,10 @@
   function retour() {
     const etapes = parcours(), i = etapes.indexOf(s.etape);
     s.erreur = false;
-    if (i <= 0) { s = Object.assign(nouvelEtat(), { langue: s.langue }); s.etape = 'langue'; }
+    if (s.etape === 'recherche') s.etape = 'type';
+    else if (i <= 0 && s.memo) { s.memo = false; s.etape = 'memo'; }
+    else if (i <= 0 && s.profil) { s.etape = 'recherche'; }
+    else if (i <= 0) { s = Object.assign(nouvelEtat(), { langue: s.langue }); s.etape = 'langue'; }
     else s.etape = etapes[i - 1];
     rendre();
   }
@@ -621,22 +784,35 @@
       plaque: t.consignes ? normaliserPlaque(s.plaque) : '', commande: t.consignes ? normaliserCommande(s.commande) : '',
       cle: CLE, website: ($('in-site') || {}).value || ''
     };
+    if (PROTO && t.consignes) payload.protocole_ok = s.protocole;
+    if (s.profil) payload.profil_id = s.profil.id;   // le Worker complète nom, transporteur et plaque
     try {
       const r = await API.enregistrer(payload);
-      s.visite = { id: r.id, jeton: r.jeton, arrivee: r.horodatage_arrivee, nom: payload.chauffeur, langue: s.langue, statut: STATUT.ATTENTE, quai: null, enregistre: Date.now(), camion: !!t.consignes,
-        ticket: r.ticket || null, entreprise: payload.entreprise, plaque: payload.plaque };
+      s.visite = { id: r.id, jeton: r.jeton, arrivee: r.horodatage_arrivee, nom: r.chauffeur || payload.chauffeur, langue: s.langue, statut: STATUT.ATTENTE, quai: null, enregistre: Date.now(), camion: !!t.consignes,
+        ticket: r.ticket || null, entreprise: r.entreprise || payload.entreprise, plaque: r.plaque !== undefined ? r.plaque : payload.plaque };
     } catch (e) {
+      if (e.status === 404 && s.profil) { store.del('acn_profil'); s.profil = null; s.memo = false; } // profil supprimé entre-temps
       s.envoi = false; s.erreur = true; return rendre();
     }
     if (!KIOSQUE) store.set('acn_visite', JSON.stringify(s.visite));
+    // Le téléphone se souvient du chauffeur pour son prochain passage
+    if (!KIOSQUE && HAB.memoire_telephone && t.consignes) {
+      store.set('acn_profil', JSON.stringify({ v: 1, type: s.type, langue: s.langue, nom: s.visite.nom, entreprise: s.visite.entreprise, autre: s.autre,
+        plaque: s.profil ? '' : (s.visite.plaque || ''), profil_id: s.profil ? s.profil.id : null, maj: Date.now() }));
+    }
     s.envoi = false; s.etape = 'fin'; rendre();
   }
 
-  function reinitialiser() { s = nouvelEtat(); T = I18N.fr; document.documentElement.lang = 'fr'; rendre(); }
+  function etatInitial() {
+    s = nouvelEtat();
+    const m = !KIOSQUE && HAB.memoire_telephone ? lireMemo() : null;
+    if (m) { s.memoProfil = m; s.langue = I18N[m.langue] ? m.langue : 'fr'; s.etape = 'memo'; }
+  }
+  function reinitialiser() { fermerPdf(); etatInitial(); if (!s.langue) { T = I18N.fr; document.documentElement.lang = 'fr'; } rendre(); }
 
   $('btn-retour').addEventListener('click', retour);
   $('btn-suivant').addEventListener('click', suivant);
-  $('btn-langue').addEventListener('click', () => { const l = s.langue; s.etape = 'langue'; s.langue = l; rendre(); });
+  $('btn-langue').addEventListener('click', () => { s.retourLangue = s.etape; s.etape = 'langue'; rendre(); });
 
   /* Borne : retour à l'accueil si plus personne ne touche l'écran */
   if (KIOSQUE) {
@@ -672,6 +848,7 @@
     if (params.get('veille') === '1') setTimeout(allumer, 300);
   }
 
+  etatInitial();
   /* Smartphone : on reprend le suivi d'une visite en cours (page rechargée) */
   if (!KIOSQUE) {
     try {
@@ -685,6 +862,8 @@
   }
   store.del('acn_envois'); // file d'envoi hors ligne de la version 2.0, supprimée
   rendre();
+  // Bouton « Chauffeur habituel » seulement si la table des profils est branchée sur le Worker
+  if (HAB.recherche_profils) API.profils('', CLE).then(r => { profilsDispo = !!(r && r.actif); if (s.etape === 'type') rendre(); }).catch(() => {});
   window.ACN.bandeauDemo({ discret: true });
 })();
 </script>

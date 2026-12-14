@@ -94,3 +94,12 @@ svg { display: block; }
 .plan-site .route { animation: route 1.1s linear infinite; }
 @keyframes cible { 50% { fill: #FFE27A; } }
 @keyframes route { to { stroke-dashoffset: -28; } }
+
+/* Logos de l'entreprise (Groupe Bils-Deroo, Simastock) sur une plaque claire, communs à tous les écrans */
+.bande-logos { background: #FFFFFF; display: flex; justify-content: center; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--ligne); }
+.logos.lg-bande { box-shadow: none; padding: 0; gap: 20px; font-size: 13px; background: transparent; }
+body.sombre .bande-logos { background: #E8EEEA; border-bottom-color: #0A1F15; }
+@media print { .bande-logos { display: none; } }
+.logos { display: inline-flex; align-items: center; gap: .7em; flex: none; padding: .4em .75em; border-radius: var(--r-m); background: #FFFFFF; box-shadow: 0 1px 0 rgba(0,0,0,.12); }
+.logos img { display: block; height: 2.2em; width: auto; }
+.logos img + img { height: 2em; }

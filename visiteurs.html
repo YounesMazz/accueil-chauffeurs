@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F4430">
+<title>Accueil visiteurs</title>
+<link rel="stylesheet" href="assets/base.css?v=2.6">
+<style>
+  html, body { height: 100%; }
+  body.vis { background: var(--papier); display: flex; flex-direction: column; min-height: 100dvh; -webkit-user-select: none; user-select: none; }
+  input, textarea { -webkit-user-select: text; user-select: text; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .bande-logos { background: #FFFFFF; display: flex; justify-content: center; padding: 8px 12px; border-bottom: 1px solid var(--ligne); }
+  .logos.lg-vis { box-shadow: none; padding: 0; gap: 22px; font-size: 16px; background: transparent; }
+  .tete { background: var(--vert-tableau); color: #fff; padding: 12px 18px; }
+  .tete-int { display: flex; align-items: center; gap: 16px; max-width: 1280px; margin: 0 auto; }
+  .panneau { display: flex; align-items: center; gap: 12px; padding: 8px 18px 8px 8px; border: 2px solid rgba(255,255,255,.9); border-radius: 10px; background: var(--vert-panneau); min-width: 0; }
+  .panneau .marque { width: 44px; height: 44px; border-radius: 7px; background: var(--jaune); color: var(--jaune-encre); display: grid; place-items: center; flex: none; }
+  .panneau .marque .ico { width: 28px; height: 28px; }
+  .panneau strong { display: block; font-family: var(--f-titre); font-weight: 600; font-size: 28px; line-height: 1; }
+  .panneau span { display: block; font-size: 14px; opacity: .85; margin-top: 3px; }
+  .horloge { margin-left: auto; text-align: right; }
+  .horloge b { display: block; font-family: var(--f-titre); font-weight: 600; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .horloge span { font-size: 14px; opacity: .8; }
+  .btn-langue { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 16px; border-radius: 10px; border: 2px solid rgba(255,255,255,.85); background: transparent; color: #fff; font-weight: 700; font-size: 17px; }
+  .btn-langue .drapeau { width: 30px; height: 20px; border-radius: 3px; }
+
+  main { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 20px 18px 120px; }
+  h1.q { font-family: var(--f-titre); font-weight: 600; font-size: clamp(30px, 4.6vw, 44px); line-height: 1.05; margin: 4px 0 18px; color: var(--vert-encre); }
+
+  /* Accueil : enregistrement à gauche, présents à droite */
+  .accueil { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; align-items: start; }
+  @media (max-width: 900px) { .accueil { grid-template-columns: 1fr; } }
+  .grand-btn { width: 100%; display: flex; align-items: center; gap: 18px; padding: 24px; border: 0; border-radius: 16px; text-align: left;
+    background: var(--vert-panneau); color: #fff; box-shadow: 0 6px 0 #0B3A25, 0 12px 26px rgba(16,36,26,.18); }
+  .grand-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #0B3A25; }
+  .grand-btn .gb-ico { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--jaune); color: var(--jaune-encre); }
+  .grand-btn .gb-ico .ico { width: 40px; height: 40px; stroke-width: 2.2; }
+  .grand-btn b { display: block; font-family: var(--f-titre); font-weight: 700; font-size: 38px; line-height: 1; }
+  .grand-btn small { display: block; margin-top: 6px; font-size: 17px; opacity: .85; font-weight: 500; }
+  .sous-titre { margin: 28px 0 10px; font-family: var(--f-titre); font-weight: 600; font-size: 24px; color: var(--vert-encre); }
+  .prevue { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; width: 100%; text-align: left; margin-bottom: 10px; padding: 16px;
+    border-radius: 14px; background: var(--surface); border: 2px solid var(--bleu); color: var(--texte); }
+  .prevue .pv-ico { grid-row: span 2; width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; background: var(--bleu); color: #fff; }
+  .prevue .pv-ico .ico { width: 30px; height: 30px; }
+  .prevue b { font-family: var(--f-titre); font-weight: 700; font-size: 26px; line-height: 1.05; }
+  .prevue small { font-size: 15px; color: var(--texte-2); font-weight: 500; }
+  .prevue .pv-go { grid-column: 1 / -1; margin-top: 6px; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; border-radius: 10px; background: var(--bleu); color: #fff; font-weight: 700; font-size: 18px; }
+  .prevue .pv-go .ico { width: 22px; height: 22px; }
+  .vide-prev { margin: 0; padding: 14px 16px; border-radius: 12px; border: 1.5px dashed var(--ligne-forte); color: var(--texte-3); font-size: 15px; }
+
+  .liste-tete { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+  .liste-tete h2 { margin: 0; font-family: var(--f-titre); font-weight: 600; font-size: 30px; color: var(--vert-encre); }
+  .liste-tete .nb { font-family: var(--f-texte); font-size: 16px; font-weight: 600; color: var(--texte-2); margin-left: 6px; }
+  .recherche { position: relative; flex: 1; max-width: 360px; min-width: 220px; }
+  .recherche .ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; color: var(--texte-3); }
+  .recherche input { width: 100%; height: 54px; padding: 0 14px 0 46px; border-radius: 12px; border: 2px solid var(--ligne-forte); background: var(--surface); font-size: 18px; font-weight: 500; }
+  .recherche input:focus { outline: none; border-color: var(--vert-panneau); box-shadow: 0 0 0 4px rgba(20,90,59,.15); }
+  .liste { display: grid; gap: 8px; }
+  .ligne { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 12px 12px 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--ligne); }
+  .ligne .l-ico { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--papier); color: var(--vert-panneau); }
+  .ligne .l-ico .ico { width: 24px; height: 24px; }
+  .ligne.groupe .l-ico { background: var(--bleu-clair); color: var(--bleu); }
+  .ligne .l-nom b { display: block; font-family: var(--f-titre); font-weight: 700; font-size: 25px; line-height: 1.05; overflow-wrap: anywhere; }
+  .ligne .l-nom small { display: block; font-size: 15px; color: var(--texte-2); font-weight: 500; margin-top: 2px; }
+  .ligne .l-heure { text-align: right; min-width: 64px; }
+  .ligne .l-heure small { display: block; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--texte-3); }
+  .ligne .l-heure b { font-family: var(--f-titre); font-weight: 600; font-size: 24px; font-variant-numeric: tabular-nums; }
+  .btn-sortie { display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--jaune); color: var(--jaune-encre); font-weight: 700; font-size: 18px; }
+  .btn-sortie .ico { width: 22px; height: 22px; }
+  .ligne.partie { background: transparent; border-style: dashed; grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .ligne.partie .l-nom b { font-size: 21px; color: var(--texte-2); }
+  .ligne.partie .l-ico { background: transparent; color: var(--texte-3); }
+  .partis-titre { margin: 22px 0 8px; font-size: 15px; font-weight: 700; color: var(--texte-2); }
+  .vide-liste { padding: 22px; border-radius: 12px; background: var(--surface); border: 1px solid var(--ligne); color: var(--texte-2); font-size: 17px; }
+  .ligne.surligne { animation: surligne 1.6s ease-out; }
+  @keyframes surligne { from { box-shadow: 0 0 0 4px var(--jaune); } to { box-shadow: 0 0 0 0 transparent; } }
+
+  /* Formulaire */
+  .form { max-width: 980px; margin: 0 auto; }
+  @media (max-height: 860px) { .consignes-v li { padding: 11px 14px; font-size: 19px; } .consignes-v .c-num { width: 36px; height: 36px; font-size: 20px; } h1.q { margin-bottom: 12px; } }
+  .champs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  .champs .large { grid-column: 1 / -1; }
+  @media (max-width: 640px) { .champs { grid-template-columns: 1fr; } }
+  .champ { display: grid; gap: 6px; }
+  .champ span { font-size: 16px; font-weight: 600; color: var(--texte-2); }
+  .champ input { height: 66px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--ligne-forte); background: var(--surface); font-size: 23px; font-weight: 600; }
+  .champ input:focus { outline: none; border-color: var(--vert-panneau); box-shadow: 0 0 0 4px rgba(20,90,59,.15); }
+  .puces { display: flex; flex-wrap: wrap; gap: 10px; }
+  .puces button { min-height: 56px; padding: 0 20px; border-radius: 99px; border: 2px solid var(--ligne-forte); background: var(--surface); font-size: 18px; font-weight: 600; }
+  .puces button[aria-pressed="true"] { border-color: var(--vert-panneau); background: var(--vert-panneau); color: #fff; }
+
+  /* Consignes visiteurs */
+  .consignes-v { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .consignes-v li { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--ligne); border-left: 5px solid var(--bleu); font-size: 20px; font-weight: 600; line-height: 1.25;
+    animation: entre .45s cubic-bezier(.2,.8,.2,1) both; }
+  .consignes-v li:nth-child(2) { animation-delay: .06s; } .consignes-v li:nth-child(3) { animation-delay: .12s; } .consignes-v li:nth-child(4) { animation-delay: .18s; } .consignes-v li:nth-child(5) { animation-delay: .24s; } .consignes-v li:nth-child(6) { animation-delay: .3s; }
+  .consignes-v .c-num { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--bleu); color: #fff; font-family: var(--f-titre); font-weight: 700; font-size: 22px; }
+  .compact .consignes-v li { font-size: 17px; padding: 10px 14px; }
+  .compact .consignes-v .c-num { width: 32px; height: 32px; font-size: 18px; }
+  @keyframes entre { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .engagement { margin-top: 18px; width: 100%; display: flex; align-items: center; gap: 16px; text-align: left; padding: 18px; border-radius: 12px; background: var(--surface); border: 2px solid var(--ligne-forte); font-size: 19px; font-weight: 600; line-height: 1.25; }
+  .engagement .case { width: 40px; height: 40px; border-radius: 8px; border: 2.5px solid var(--ligne-forte); display: grid; place-items: center; flex: none; background: #fff; color: #fff; }
+  .engagement .case .ico { width: 26px; height: 26px; stroke-width: 3; opacity: 0; }
+  .engagement[aria-checked="true"] { border-color: var(--vert-ok); background: var(--vert-ok-clair); }
+  .engagement[aria-checked="true"] .case { background: var(--vert-ok); border-color: var(--vert-ok); }
+  .engagement[aria-checked="true"] .case .ico { opacity: 1; }
+
+  /* Groupe */
+  .groupe-carte { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; padding: 18px; border-radius: 14px; background: var(--surface); border: 2px solid var(--bleu); margin-bottom: 18px; }
+  .groupe-carte .pv-ico { grid-row: span 2; width: 60px; height: 60px; border-radius: 12px; display: grid; place-items: center; background: var(--bleu); color: #fff; }
+  .groupe-carte .pv-ico .ico { width: 34px; height: 34px; }
+  .groupe-carte b { font-family: var(--f-titre); font-weight: 700; font-size: 32px; line-height: 1; }
+  .groupe-carte small { font-size: 16px; color: var(--texte-2); font-weight: 500; }
+  .compteur { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin: 6px 0 22px; }
+  .compteur .lib { font-size: 20px; font-weight: 600; }
+  .compteur .ctrl { display: inline-flex; align-items: center; border-radius: 14px; background: var(--surface); border: 2px solid var(--ligne-forte); overflow: hidden; }
+  .compteur button { width: 76px; height: 76px; border: 0; background: var(--papier); color: var(--vert-panneau); display: grid; place-items: center; }
+  .compteur button .ico { width: 34px; height: 34px; stroke-width: 2.6; }
+  .compteur button:disabled { color: var(--ligne-forte); }
+  .compteur output { min-width: 110px; text-align: center; font-family: var(--f-titre); font-weight: 700; font-size: 52px; font-variant-numeric: tabular-nums; }
+  .compteur .prevu { font-size: 16px; color: var(--texte-2); }
+
+  /* Bienvenue */
+  .bienvenue { max-width: 760px; margin: 30px auto 0; text-align: center; display: grid; justify-items: center; gap: 12px; }
+  .bienvenue .rond { width: 110px; height: 110px; border-radius: 50%; display: grid; place-items: center; background: var(--vert-ok); color: #fff; animation: pop .5s cubic-bezier(.2,1.4,.4,1) both; }
+  .bienvenue .rond .ico { width: 62px; height: 62px; stroke-width: 2.6; }
+  .bienvenue .rond path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: trace .45s .25s ease-out forwards; }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes trace { to { stroke-dashoffset: 0; } }
+  .bienvenue h1 { margin: 10px 0 0; font-family: var(--f-titre); font-weight: 700; font-size: clamp(38px, 6vw, 60px); line-height: 1; color: var(--vert-encre); }
+  .bienvenue p { margin: 0; font-size: 21px; color: var(--texte-2); font-weight: 500; }
+  .bienvenue .rappel { margin-top: 10px; display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 12px; background: var(--jaune); color: var(--jaune-encre); font-size: 18px; font-weight: 700; text-align: left; }
+  .bienvenue .rappel .ico { width: 28px; height: 28px; flex: none; }
+  .compte { margin-top: 20px; width: 100%; max-width: 420px; height: 8px; border-radius: 4px; background: var(--ligne); overflow: hidden; }
+  .compte i { display: block; height: 100%; background: var(--vert-panneau); transform-origin: left; }
+  .compte-txt { color: var(--texte-2); font-weight: 500; }
+  @media (prefers-reduced-motion: reduce) { .bienvenue .rond, .consignes-v li { animation: none; } .bienvenue .rond path { animation: none; stroke-dashoffset: 0; } }
+
+  /* Barre d'actions */
+  .actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(236,240,237,.94); backdrop-filter: blur(6px); border-top: 1px solid var(--ligne); padding: 12px 18px max(12px, env(safe-area-inset-bottom)); }
+  .actions-int { display: flex; gap: 12px; max-width: 980px; margin: 0 auto; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 66px; padding: 0 24px; border-radius: 12px; border: 0; font-size: 20px; font-weight: 700; }
+  .btn .ico { width: 24px; height: 24px; }
+  .btn-sec { background: var(--surface); color: var(--texte); border: 2px solid var(--ligne-forte); }
+  .btn-pri { flex: 1; background: var(--vert-panneau); color: #fff; }
+  .btn-pri:disabled { background: #B9C7BE; color: #F2F5F3; }
+  .msg-erreur { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: var(--rouge-clair); color: #8E1712; font-weight: 600; font-size: 17px; }
+  .msg-erreur .ico { width: 26px; height: 26px; flex: none; }
+
+  /* Fenêtre de confirmation de sortie */
+  .modale { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(10,51,34,.55); }
+  .modale[hidden] { display: none; }
+  .modale .boite { width: min(560px, 100%); display: grid; gap: 16px; padding: 26px; border-radius: 18px; background: #fff; box-shadow: 0 24px 60px rgba(0,0,0,.3); animation: pop .3s ease-out both; }
+  .modale h2 { margin: 0; font-family: var(--f-titre); font-weight: 700; font-size: 34px; }
+  .modale .qui { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 12px; background: var(--papier); }
+  .modale .qui b { display: block; font-family: var(--f-titre); font-weight: 700; font-size: 28px; line-height: 1.05; }
+  .modale .qui small { font-size: 16px; color: var(--texte-2); }
+  .modale .bas { display: flex; gap: 12px; }
+  .modale .qui .l-ico { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--vert-panneau); flex: none; }
+  .modale .qui .l-ico .ico { width: 28px; height: 28px; }
+  .modale .bas .btn-pri { background: var(--jaune); color: var(--jaune-encre); }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 16px 22px; border-radius: 14px;
+    background: var(--vert-encre); color: #fff; font-size: 19px; font-weight: 600; box-shadow: 0 12px 30px rgba(0,0,0,.3); animation: pop .3s ease-out both; max-width: calc(100% - 40px); }
+  .toast .ico { width: 26px; height: 26px; color: var(--vert-ok-nuit); flex: none; }
+  .toast[hidden] { display: none; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+</style>
+</head>
+<body class="vis">
+<div class="bande-logos"><div data-logos="lg-vis"></div></div>
+<header class="tete"><div class="tete-int">
+  <div class="panneau"><div class="marque" id="marque"></div><div><strong id="titre">Accueil visiteurs</strong><span id="nom-site"></span></div></div>
+  <div class="horloge"><b id="heure">--:--</b><span id="date"></span></div>
+  <button type="button" class="btn-langue" id="btn-langue"></button>
+</div></header>
+<main id="vue" aria-live="polite"></main>
+<footer class="actions" id="actions" hidden><div class="actions-int">
+  <button type="button" class="btn btn-sec" id="btn-retour"></button>
+  <button type="button" class="btn btn-pri" id="btn-suivant"></button>
+</div></footer>
+<div class="modale" id="modale" hidden role="dialog" aria-modal="true" aria-labelledby="m-titre"></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script src="config.js?v=2.6"></script>
+<script src="assets/app.js?v=2.6"></script>
+<script>
+(function () {
+  'use strict';
+  const { CFG, API, icone, drapeau, esc, tpl, fmtHeure, store, normaliserNom } = window.ACN;
+  const VCFG = CFG.VISITEURS || {};
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  if (params.get('k')) store.set('acn_k', params.get('k'));
+  const CLE = store.get('acn_k') || '';
+
+  /* Textes de la tablette (français et anglais) */
+  const TXT = {
+    fr: {
+      titre: 'Accueil visiteurs', autre_langue: 'English', autre_code: 'en',
+      arrivee: "Je m'enregistre", arrivee_sous: 'Visiteur, client, prestataire, collaborateur…',
+      prevues: "Visites de groupe prévues aujourd'hui", aucune_prevue: "Aucune visite de groupe prévue aujourd'hui.",
+      prevue_a: 'Prévue à {h}', personnes: '{n} personnes', personne: '1 personne', recu_par: 'reçu par {p}', confirmer_arrivee: "Confirmer l'arrivée du groupe",
+      sur_site: 'Sur le site', chercher: 'Retrouvez votre nom', entree: 'Entrée', sortie: 'Sortie', partis: "Partis aujourd'hui",
+      vide: "Personne n'est enregistré sur le site pour le moment.", aucun_resultat: 'Aucun nom ne correspond.',
+      coord: 'Vos coordonnées', prenom: 'Prénom', nom: 'Nom', societe: 'Société', personne_visitee: 'Personne qui vous reçoit',
+      motif: 'Motif de la visite', motif_autre: 'Précisez le motif',
+      consignes: 'Consignes de sécurité', engage: "J'ai pris connaissance des consignes et je m'engage à les respecter.",
+      engage_groupe: 'Le responsable du groupe a pris connaissance des consignes et les transmet au groupe.',
+      groupe: 'Arrivée du groupe', nb_presents: 'Personnes présentes', prevues_nb: '{n} prévues',
+      continuer: 'Continuer', retour: 'Retour', valider: "Enregistrer mon arrivée", valider_groupe: "Confirmer l'arrivée", envoi: 'Enregistrement…', annuler: 'Annuler',
+      bienvenue: 'Bienvenue, {p} !', bienvenue_groupe: 'Bienvenue au groupe {g} !', entree_a: 'Entrée enregistrée à {h}.',
+      rappel: 'Avant de partir, touchez « Sortie » à côté de votre nom sur cette tablette.', rappel_groupe: 'Au départ, le responsable touche « Sortie » à côté du nom du groupe.',
+      retour_auto: "Retour à l'accueil dans {s} s", terminer: 'Terminer',
+      sortie_q: 'Confirmer la sortie ?', sortie_ok: 'Confirmer ma sortie', sortie_groupe_ok: 'Confirmer la sortie du groupe', sortie_faite: 'Sortie enregistrée à {h}. Bonne journée !',
+      erreur: "L'enregistrement n'a pas abouti. Vérifiez la connexion ou adressez-vous à l'accueil.", erreur_liste: 'Liste indisponible pour le moment, nouvel essai automatique.',
+      non_configure: "L'accueil visiteurs n'est pas encore branché (table Visiteurs à ajouter dans le Worker).",
+      motifs: {}
+    },
+    en: {
+      titre: 'Visitor reception', autre_langue: 'Français', autre_code: 'fr',
+      arrivee: 'Sign in', arrivee_sous: 'Visitor, customer, contractor, colleague…',
+      prevues: 'Group visits expected today', aucune_prevue: 'No group visit expected today.',
+      prevue_a: 'Expected at {h}', personnes: '{n} people', personne: '1 person', recu_par: 'host: {p}', confirmer_arrivee: 'Confirm group arrival',
+      sur_site: 'On site', chercher: 'Find your name', entree: 'In', sortie: 'Sign out', partis: 'Left today',
+      vide: 'Nobody is signed in on site at the moment.', aucun_resultat: 'No matching name.',
+      coord: 'Your details', prenom: 'First name', nom: 'Last name', societe: 'Company', personne_visitee: 'Person you are visiting',
+      motif: 'Reason for your visit', motif_autre: 'Please specify',
+      consignes: 'Safety rules', engage: 'I have read the safety rules and agree to follow them.',
+      engage_groupe: 'The group leader has read the safety rules and will share them with the group.',
+      groupe: 'Group arrival', nb_presents: 'People present', prevues_nb: '{n} expected',
+      continuer: 'Continue', retour: 'Back', valider: 'Sign me in', valider_groupe: 'Confirm arrival', envoi: 'Signing in…', annuler: 'Cancel',
+      bienvenue: 'Welcome, {p}!', bienvenue_groupe: 'Welcome, {g}!', entree_a: 'Signed in at {h}.',
+      rappel: 'Before leaving, tap “Sign out” next to your name on this tablet.', rappel_groupe: 'When leaving, the group leader taps “Sign out” next to the group name.',
+      retour_auto: 'Back to the home screen in {s} s', terminer: 'Done',
+      sortie_q: 'Sign out?', sortie_ok: 'Sign me out', sortie_groupe_ok: 'Sign the group out', sortie_faite: 'Signed out at {h}. Have a good day!',
+      erreur: 'Sign-in failed. Check the connection or ask at the reception desk.', erreur_liste: 'List unavailable at the moment, retrying automatically.',
+      non_configure: 'Visitor reception is not connected yet.',
+      motifs: { 'Réunion': 'Meeting', 'Visite de site': 'Site visit', 'Audit': 'Audit', 'Intervention technique': 'Technical work', 'Entretien': 'Interview', 'Formation': 'Training', 'Autre': 'Other' }
+    }
+  };
+  let L = 'fr', T = TXT.fr;
+  const libMotif = (m) => T.motifs[m] || m;
+  const consignes = () => (VCFG.consignes && (VCFG.consignes[L] || VCFG.consignes.fr)) || [];
+  const MOTIFS = VCFG.motifs || ['Réunion', 'Autre'];
+
+  $('marque').innerHTML = icone('people');
+  $('nom-site').textContent = CFG.SITE_NOM;
+  function horloge() {
+    const d = new Date();
+    $('heure').textContent = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: CFG.FUSEAU });
+    const j = d.toLocaleDateString(L === 'en' ? 'en-GB' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: CFG.FUSEAU });
+    $('date').textContent = j.charAt(0).toUpperCase() + j.slice(1);
+  }
+  horloge(); setInterval(horloge, 10000);
+
+  /* ---------- État ---------- */
+  let liste = [], listeEtat = 'charge', filtre = '', surligne = null;
+  let s = nouvelEtat(), minuteurs = [];
+  function nouvelEtat() { return { vue: 'accueil', prenom: '', nom: '', societe: '', personne: '', motif: '', motifAutre: '', ok: false, groupe: null, nb: 1, envoi: false, erreur: false, resultat: null }; }
+  function nettoyer() { minuteurs.forEach(clearInterval); minuteurs.forEach(clearTimeout); minuteurs = []; }
+
+  async function charger() {
+    try { const d = await API.visiteurs(CLE); liste = d.visiteurs || []; listeEtat = 'ok'; }
+    catch (e) { listeEtat = e.status === 501 ? 'non-configure' : 'erreur'; }
+    if (s.vue === 'accueil') peindreListes();
+  }
+
+  /* ---------- Rendu ---------- */
+  function rendre() {
+    nettoyer();
+    document.documentElement.lang = L;
+    $('titre').textContent = T.titre;
+    $('btn-langue').innerHTML = drapeau(T.autre_code) + '<span>' + esc(T.autre_langue) + '</span>';
+    ({ accueil: vueAccueil, formulaire: vueFormulaire, consignes: vueConsignes, groupe: vueGroupe, bienvenue: vueBienvenue })[s.vue]();
+    actions();
+    window.scrollTo(0, 0);
+  }
+
+  function vueAccueil() {
+    $('vue').innerHTML = '<div class="accueil">' +
+      '<section><button type="button" class="grand-btn" id="btn-arrivee"><span class="gb-ico">' + icone('entree') + '</span><span><b>' + esc(T.arrivee) + '</b><small>' + esc(T.arrivee_sous) + '</small></span></button>' +
+      '<h2 class="sous-titre">' + esc(T.prevues) + '</h2><div id="prevues"></div></section>' +
+      '<section><div class="liste-tete"><h2>' + esc(T.sur_site) + '<span class="nb" id="nb"></span></h2>' +
+      '<label class="recherche">' + icone('search') + '<span class="sr-only">' + esc(T.chercher) + '</span><input id="filtre" type="search" autocomplete="off" spellcheck="false" placeholder="' + esc(T.chercher) + '"></label></div>' +
+      '<div class="liste" id="liste"></div><h3 class="partis-titre" id="partis-titre"></h3><div class="liste" id="partis"></div></section></div>';
+    $('btn-arrivee').addEventListener('click', () => { s = nouvelEtat(); s.vue = 'formulaire'; rendre(); });
+    const f = $('filtre'); f.value = filtre;
+    f.addEventListener('input', () => { filtre = f.value; peindreListes(); });
+    peindreListes();
+    minuteurs.push(setInterval(charger, (VCFG.rafraichissement_s || 15) * 1000));
+  }
+  const nbPers = (n) => n > 1 ? tpl(T.personnes, { n }) : T.personne;
+  const sansAccents = (x) => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const nomAff = (v) => v.type === 'Groupe' ? v.nom : (v.prenom + ' ' + v.nom).trim();
+  function peindreListes() {
+    if (!$('liste')) return;
+    const j = window.ACN.jourDe(new Date().toISOString());
+    const prevues = liste.filter(v => v.statut === 'PREVU' && v.date_prevue === j).sort((a, b) => (a.heure_prevue || '99').localeCompare(b.heure_prevue || '99'));
+    $('prevues').innerHTML = prevues.length ? prevues.map(v => '<button type="button" class="prevue" data-groupe="' + v.id + '"><span class="pv-ico">' + icone('people') + '</span>' +
+      '<b>' + esc(v.nom) + '</b><small>' + [v.heure_prevue ? tpl(T.prevue_a, { h: v.heure_prevue }) : '', nbPers(v.nb_prevu || 0), v.personne_visitee ? tpl(T.recu_par, { p: v.personne_visitee }) : ''].filter(Boolean).map(esc).join(', ') + '</small>' +
+      '<span class="pv-go">' + icone('entree') + esc(T.confirmer_arrivee) + '</span></button>').join('') : '<p class="vide-prev">' + esc(T.aucune_prevue) + '</p>';
+    $('prevues').querySelectorAll('[data-groupe]').forEach(b => b.addEventListener('click', () => {
+      const v = liste.find(x => x.id === Number(b.dataset.groupe)); if (!v) return;
+      s = nouvelEtat(); s.vue = 'groupe'; s.groupe = v; s.nb = v.nb_prevu || 1; rendre();
+    }));
+
+    const q = sansAccents(filtre.trim());
+    const ok = (v) => !q || sansAccents(nomAff(v) + ' ' + v.societe).includes(q);
+    const presents = liste.filter(v => v.statut === 'PRESENT');
+    const nb = presents.reduce((t, v) => t + (v.type === 'Groupe' ? (v.nb_present || 0) : 1), 0);
+    $('nb').textContent = nb ? nbPers(nb) : '';
+    const tries = presents.filter(ok).sort((a, b) => sansAccents(nomAff(a)).localeCompare(sansAccents(nomAff(b))));
+    const ligne = (v, partie) => {
+      const g = v.type === 'Groupe';
+      const sous = g ? [v.societe, nbPers((partie ? v.nb_present : v.nb_present) || 0)] : [v.societe, v.personne_visitee ? tpl(T.recu_par, { p: v.personne_visitee }) : ''];
+      return '<div class="ligne' + (g ? ' groupe' : '') + (partie ? ' partie' : '') + (surligne === v.id ? ' surligne' : '') + '"><span class="l-ico">' + icone(g ? 'people' : 'person') + '</span>' +
+        '<div class="l-nom"><b>' + esc(nomAff(v)) + '</b><small>' + sous.filter(Boolean).map(esc).join(', ') + '</small></div>' +
+        '<div class="l-heure"><small>' + esc(T.entree.toUpperCase()) + '</small><b>' + esc(fmtHeure(v.horodatage_arrivee)) + '</b></div>' +
+        (partie ? '<div class="l-heure"><small>' + esc(T.sortie.toUpperCase()) + '</small><b>' + esc(fmtHeure(v.horodatage_sortie)) + '</b></div>'
+                : '<button type="button" class="btn-sortie" data-sortie="' + v.id + '">' + icone('sortie') + esc(T.sortie) + '</button>') + '</div>';
+    };
+    $('liste').innerHTML = tries.length ? tries.map(v => ligne(v, false)).join('')
+      : '<div class="vide-liste">' + esc(listeEtat === 'non-configure' ? T.non_configure : listeEtat === 'erreur' ? T.erreur_liste : presents.length ? T.aucun_resultat : T.vide) + '</div>';
+    const partis = liste.filter(v => v.statut === 'PARTI' && ok(v)).sort((a, b) => new Date(b.horodatage_sortie) - new Date(a.horodatage_sortie));
+    $('partis-titre').textContent = partis.length ? T.partis : '';
+    $('partis').innerHTML = partis.map(v => ligne(v, true)).join('');
+    $('liste').querySelectorAll('[data-sortie]').forEach(b => b.addEventListener('click', () => demanderSortie(liste.find(x => x.id === Number(b.dataset.sortie)))));
+  }
+
+  function vueFormulaire() {
+    $('vue').innerHTML = '<div class="form"><h1 class="q">' + esc(T.coord) + '</h1><div class="champs">' +
+      champ('prenom', T.prenom, 'given-name', 40) + champ('nom', T.nom, 'family-name', 40) +
+      champ('societe', T.societe, 'organization', 60, true) + champ('personne', T.personne_visitee, 'off', 60, true) +
+      '<div class="large"><p class="champ" style="margin:6px 0 8px"><span>' + esc(T.motif) + '</span></p><div class="puces" id="motifs">' +
+      MOTIFS.map(m => '<button type="button" data-motif="' + esc(m) + '" aria-pressed="' + (s.motif === m) + '">' + esc(libMotif(m)) + '</button>').join('') + '</div></div>' +
+      (s.motif === 'Autre' ? champ('motifAutre', T.motif_autre, 'off', 60, true) : '') +
+      '</div><input class="hp" id="in-site" tabindex="-1" autocomplete="off" aria-hidden="true">' + blocErreur() + '</div>';
+    ['prenom', 'nom', 'societe', 'personne', 'motifAutre'].forEach(k => {
+      const i = $('f-' + k); if (!i) return;
+      i.value = s[k]; i.addEventListener('input', () => { s[k] = i.value; actions(); });
+    });
+    $('motifs').querySelectorAll('[data-motif]').forEach(b => b.addEventListener('click', () => {
+      s.motif = b.dataset.motif; const autre = s.motif === 'Autre';
+      if (autre !== !!$('f-motifAutre')) { rendre(); if (autre) setTimeout(() => $('f-motifAutre').focus(), 50); }
+      else { $('motifs').querySelectorAll('[data-motif]').forEach(x => x.setAttribute('aria-pressed', x === b)); actions(); }
+    }));
+    if (!s.prenom) setTimeout(() => $('f-prenom').focus(), 80);
+  }
+  const champ = (k, lib, ac, max, large) => '<label class="champ' + (large ? ' large' : '') + '"><span>' + esc(lib) + '</span><input id="f-' + k + '" type="text" maxlength="' + max + '" autocomplete="' + ac + '" autocapitalize="words" spellcheck="false"></label>';
+  const motifFinal = () => s.motif === 'Autre' ? (s.motifAutre.trim() ? 'Autre : ' + s.motifAutre.trim() : '') : s.motif;
+  const formulaireValide = () => s.prenom.trim().length >= 1 && s.nom.trim().length >= 1 && s.societe.trim().length >= 2 && s.personne.trim().length >= 2 && motifFinal().length >= 2;
+
+  const listeConsignes = () => '<ul class="consignes-v">' + consignes().map((c, i) => '<li><span class="c-num">' + (i + 1) + '</span><span>' + esc(c) + '</span></li>').join('') + '</ul>';
+  function vueConsignes() {
+    $('vue').innerHTML = '<div class="form"><h1 class="q">' + esc(T.consignes) + '</h1>' + listeConsignes() +
+      '<button type="button" class="engagement" id="engagement" role="checkbox" aria-checked="' + s.ok + '"><span class="case">' + icone('check') + '</span><span>' + esc(T.engage) + '</span></button>' + blocErreur() + '</div>';
+    $('engagement').addEventListener('click', () => { s.ok = !s.ok; $('engagement').setAttribute('aria-checked', s.ok); actions(); });
+  }
+
+  function vueGroupe() {
+    const v = s.groupe;
+    $('vue').innerHTML = '<div class="form compact"><h1 class="q">' + esc(T.groupe) + '</h1>' +
+      '<div class="groupe-carte"><span class="pv-ico">' + icone('people') + '</span><b>' + esc(v.nom) + '</b><small>' +
+      [v.heure_prevue ? tpl(T.prevue_a, { h: v.heure_prevue }) : '', v.personne_visitee ? tpl(T.recu_par, { p: v.personne_visitee }) : ''].filter(Boolean).map(esc).join(', ') + '</small></div>' +
+      '<div class="compteur"><span class="lib">' + esc(T.nb_presents) + '</span><div class="ctrl"><button type="button" id="moins" aria-label="−1">' + icone('minus') + '</button>' +
+      '<output id="nb-out" aria-live="polite">' + s.nb + '</output><button type="button" id="plus" aria-label="+1">' + icone('plus') + '</button></div>' +
+      '<span class="prevu">' + esc(tpl(T.prevues_nb, { n: v.nb_prevu || 0 })) + '</span></div>' +
+      '<h2 class="sous-titre" style="margin-top:0">' + esc(T.consignes) + '</h2>' + listeConsignes() +
+      '<button type="button" class="engagement" id="engagement" role="checkbox" aria-checked="' + s.ok + '"><span class="case">' + icone('check') + '</span><span>' + esc(T.engage_groupe) + '</span></button>' + blocErreur() + '</div>';
+    const maj = () => { $('nb-out').textContent = s.nb; $('moins').disabled = s.nb <= 1; $('plus').disabled = s.nb >= 500; };
+    $('moins').addEventListener('click', () => { s.nb = Math.max(1, s.nb - 1); maj(); });
+    $('plus').addEventListener('click', () => { s.nb = Math.min(500, s.nb + 1); maj(); });
+    $('engagement').addEventListener('click', () => { s.ok = !s.ok; $('engagement').setAttribute('aria-checked', s.ok); actions(); });
+    maj();
+  }
+
+  function vueBienvenue() {
+    const r = s.resultat, g = r.type === 'Groupe';
+    $('vue').innerHTML = '<div class="bienvenue"><div class="rond">' + icone('check') + '</div>' +
+      '<h1>' + esc(g ? tpl(T.bienvenue_groupe, { g: r.nom }) : tpl(T.bienvenue, { p: r.prenom })) + '</h1>' +
+      '<p>' + esc(tpl(T.entree_a, { h: fmtHeure(r.horodatage_arrivee) })) + (g ? ' ' + esc(nbPers(r.nb_present || 0)) + '.' : '') + '</p>' +
+      '<div class="rappel">' + icone('sortie') + '<span>' + esc(g ? T.rappel_groupe : T.rappel) + '</span></div>' +
+      '<div class="compte"><i id="compte"></i></div><p class="compte-txt" id="compte-txt"></p></div>';
+    const coche = $('vue').querySelector('.rond path'); if (coche) coche.setAttribute('pathLength', '1');
+    const total = VCFG.retour_accueil_s || 10; let reste = total;
+    const barre = $('compte'); barre.style.transition = 'transform ' + total + 's linear';
+    requestAnimationFrame(() => requestAnimationFrame(() => { barre.style.transform = 'scaleX(0)'; }));
+    const tic = () => { $('compte-txt').textContent = tpl(T.retour_auto, { s: reste }); if (reste-- <= 0) accueil(); };
+    tic(); minuteurs.push(setInterval(tic, 1000));
+  }
+
+  const blocErreur = () => s.erreur ? '<div class="msg-erreur" role="alert">' + icone('alert') + '<span>' + esc(typeof s.erreur === 'string' ? s.erreur : T.erreur) + '</span></div>' : '';
+
+  /* ---------- Navigation ---------- */
+  function actions() {
+    const visible = s.vue !== 'accueil';
+    $('actions').hidden = !visible;
+    if (!visible) return;
+    const ret = $('btn-retour'), sui = $('btn-suivant');
+    ret.hidden = s.vue === 'bienvenue';
+    ret.innerHTML = icone('back') + '<span>' + esc(T.retour) + '</span>';
+    let ok = true, label = T.continuer;
+    if (s.vue === 'formulaire') ok = formulaireValide();
+    if (s.vue === 'consignes') { ok = s.ok; label = s.envoi ? T.envoi : T.valider; }
+    if (s.vue === 'groupe') { ok = s.ok; label = s.envoi ? T.envoi : T.valider_groupe; }
+    if (s.vue === 'bienvenue') label = T.terminer;
+    sui.disabled = !ok || s.envoi;
+    sui.innerHTML = '<span>' + esc(label) + '</span>' + (s.vue === 'formulaire' ? icone('next') : '');
+  }
+  function accueil() { s = nouvelEtat(); filtre = ''; rendre(); charger(); }
+  $('btn-retour').addEventListener('click', () => {
+    s.erreur = false;
+    if (s.vue === 'consignes') { s.vue = 'formulaire'; return rendre(); }
+    accueil();
+  });
+  $('btn-suivant').addEventListener('click', () => {
+    if (s.vue === 'formulaire') { s.erreur = false; s.vue = 'consignes'; return rendre(); }
+    if (s.vue === 'consignes') return envoyer();
+    if (s.vue === 'groupe') return confirmerGroupe();
+    if (s.vue === 'bienvenue') return accueil();
+  });
+  $('btn-langue').addEventListener('click', () => { L = T.autre_code; T = TXT[L]; horloge(); rendre(); });
+
+  async function envoyer() {
+    if (s.envoi) return;
+    s.envoi = true; s.erreur = false; actions();
+    try {
+      const r = await API.visiteurArrivee({ prenom: normaliserNom(s.prenom), nom: normaliserNom(s.nom), societe: s.societe.trim(), personne_visitee: s.personne.trim(),
+        motif: motifFinal(), consignes_ok: s.ok, cle: CLE, website: ($('in-site') || {}).value || '' });
+      s.resultat = r.visiteur; s.envoi = false; s.vue = 'bienvenue'; surligne = r.visiteur.id; rendre(); charger();
+    } catch (e) { s.envoi = false; s.erreur = e.status === 400 && e.message ? e.message : true; rendre(); }
+  }
+  async function confirmerGroupe() {
+    if (s.envoi) return;
+    s.envoi = true; s.erreur = false; actions();
+    try {
+      const r = await API.groupeArrivee(s.groupe.id, s.nb, CLE);
+      s.resultat = r.visiteur; s.envoi = false; s.vue = 'bienvenue'; surligne = r.visiteur.id; rendre(); charger();
+    } catch (e) { s.envoi = false; s.erreur = e.status === 400 && e.message ? e.message : true; rendre(); }
+  }
+
+  /* ---------- Sortie ---------- */
+  function demanderSortie(v) {
+    if (!v) return;
+    const g = v.type === 'Groupe', m = $('modale');
+    m.innerHTML = '<div class="boite"><h2 id="m-titre">' + esc(T.sortie_q) + '</h2>' +
+      '<div class="qui"><span class="l-ico">' + icone(g ? 'people' : 'person') + '</span><div><b>' + esc(nomAff(v)) + '</b><small>' + esc([v.societe, T.entree + ' ' + fmtHeure(v.horodatage_arrivee)].filter(Boolean).join(', ')) + '</small></div></div>' +
+      '<div class="bas"><button type="button" class="btn btn-sec" data-fermer="1">' + esc(T.annuler) + '</button><button type="button" class="btn btn-pri" id="ok-sortie">' + icone('sortie') + '<span>' + esc(g ? T.sortie_groupe_ok : T.sortie_ok) + '</span></button></div></div>';
+    m.hidden = false;
+    m.onclick = (e) => { if (e.target === m || e.target.closest('[data-fermer]')) m.hidden = true; };
+    $('ok-sortie').addEventListener('click', async () => {
+      $('ok-sortie').disabled = true;
+      try {
+        const r = await API.visiteurSortie(v.id, CLE);
+        m.hidden = true; filtre = ''; if ($('filtre')) $('filtre').value = '';
+        toast(tpl(T.sortie_faite, { h: fmtHeure(r.visiteur.horodatage_sortie || new Date().toISOString()) }));
+        charger();
+      } catch (e) { $('ok-sortie').disabled = false; toast(T.erreur, true); }
+    });
+  }
+  let tToast = null;
+  function toast(msg, err) {
+    const t = $('toast'); t.innerHTML = icone(err ? 'alert' : 'check') + '<span>' + esc(msg) + '</span>'; t.hidden = false;
+    clearTimeout(tToast); tToast = setTimeout(() => { t.hidden = true; }, 4500);
+  }
+
+  /* Tablette : retour à l'accueil (et en français) si personne ne touche l'écran */
+  let derniere = Date.now();
+  ['pointerdown', 'keydown', 'input'].forEach(ev => document.addEventListener(ev, () => { derniere = Date.now(); }, true));
+  setInterval(() => {
+    if (Date.now() - derniere < (VCFG.inactivite_s || 60) * 1000) return;
+    if (s.vue !== 'accueil' && s.vue !== 'bienvenue') { $('modale').hidden = true; L = 'fr'; T = TXT.fr; accueil(); }
+    else if (s.vue === 'accueil' && (L !== 'fr' || filtre)) { $('modale').hidden = true; L = 'fr'; T = TXT.fr; filtre = ''; rendre(); }
+    derniere = Date.now();
+  }, 5000);
+
+  rendre();
+  charger();
+  window.addEventListener('storage', (e) => { if (e.key === 'acn_visiteurs_demo_v1' && s.vue === 'accueil') charger(); });
+  window.ACN.bandeauDemo({ discret: true });
+})();
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Registre des présents — accueil chauffeurs</title>
-<link rel="stylesheet" href="assets/base.css?v=2.5">
+<link rel="stylesheet" href="assets/base.css?v=2.6">
 <style>
   body { background: var(--papier); }
   .tete { background: var(--vert-tableau); color: #fff; padding: 12px 18px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
@@ -98,6 +98,7 @@
 </style>
 </head>
 <body>
+<div class="bande-logos"><div data-logos="lg-bande"></div></div>
 <header class="tete">
   <div class="panneau"><div class="marque" id="marque"></div><div><h1>Registre des présents</h1><p id="site"></p></div></div>
   <div class="outils">
@@ -107,7 +108,7 @@
   </div>
 </header>
 <main>
-  <div class="imprime-seul"><h1>Registre des présents</h1><p id="site-impr"></p></div>
+  <div class="imprime-seul"><div data-logos="lg-impr"></div><h1>Registre des présents</h1><p id="site-impr"></p></div>
   <section class="bilan" id="bilan" aria-live="polite"></section>
   <div class="pointage" id="zone-pointage">
     <b id="compte-pointage"></b>
@@ -118,9 +119,9 @@
   <div id="liste"></div>
 </main>
 
-<script src="config.js?v=2.5"></script>
-<script src="assets/i18n.js?v=2.5"></script>
-<script src="assets/app.js?v=2.5"></script>
+<script src="config.js?v=2.6"></script>
+<script src="assets/i18n.js?v=2.6"></script>
+<script src="assets/app.js?v=2.6"></script>
 <script>
 (function () {
   'use strict';
@@ -141,7 +142,7 @@
     try { const p = JSON.parse(store.get(CLE) || 'null'); if (p && p.jour === jour()) return p; } catch (e) { /* illisible */ }
     return { jour: jour(), ids: {} };
   }
-  let pointage = lirePointage(), presents = [], derniere = null, erreur = '';
+  let pointage = lirePointage(), presents = [], visiteursV = [], visiteursNote = '', derniere = null, erreur = '';
   const ecrire = () => store.set(CLE, JSON.stringify(pointage));
 
   const LANGUE_FR = { fr: 'français', en: 'anglais', es: 'espagnol', it: 'italien', pl: 'polonais', de: 'allemand', pt: 'portugais', ro: 'roumain', lt: 'lituanien', bg: 'bulgare', tr: 'turc', ru: 'russe' };
@@ -159,6 +160,13 @@
       derniere = new Date(); erreur = '';
     } catch (e) {
       erreur = 'Serveur injoignable' + (e.status ? ' (erreur ' + e.status + ')' : '') + ' : liste de ' + (derniere ? fmtHeure(derniere.toISOString()) : '–') + '.';
+    }
+    // Accueil visiteurs (table Visiteurs) : lu avec le code de la tour de contrôle mémorisé sur ce poste
+    try {
+      const v = await API.visiteurs(store.get('acn_k') || '', true);
+      visiteursV = (v.visiteurs || []).filter(x => x.statut === 'PRESENT'); visiteursNote = '';
+    } catch (e) {
+      visiteursNote = e.status === 501 ? '' : e.status === 401 || e.status === 403 ? 'Visiteurs de l\'accueil visiteurs non affichés : ouvrez ce registre depuis la tour de contrôle (code d\'accès).' : 'Liste des visiteurs indisponible pour le moment.';
     }
     rendre();
   }
@@ -180,35 +188,53 @@
       '<td>' + fmtHeure(r.horodatage_arrivee) + '<span class="sous">depuis ' + duree(minutesDepuis(r.horodatage_arrivee)) + '</span>' +
         (h > VIEUX_H ? '<span class="vieux">' + icone('alert') + 'Vérifier : peut-être reparti</span>' : '') + '</td></tr>';
   }
-  function tableau(titre, L) {
-    if (!L.length) return '';
-    L.sort((a, b) => a.chauffeur.localeCompare(b.chauffeur, 'fr'));
-    return '<section class="groupe"><h2>' + esc(titre) + '<small>' + L.length + (L.length > 1 ? ' personnes' : ' personne') + '</small></h2>' +
-      '<table><thead><tr><th>Pointé</th><th>Nom</th><th class="c-ent">Entreprise</th><th class="c-pl">Immatriculation</th><th>Où</th><th>Arrivée</th></tr></thead><tbody>' +
-      L.map(ligne).join('') + '</tbody></table></section>';
+  // Visiteur ou groupe de l'accueil visiteurs (identifiant préfixé « v » pour le pointage)
+  const nbV = (v) => v.type === 'Groupe' ? (v.nb_present || 0) : 1;
+  function ligneV(v) {
+    const id = 'v' + v.id, pointe = !!pointage.ids[id], g = v.type === 'Groupe';
+    const nom = g ? v.nom : (v.prenom + ' ' + v.nom).trim();
+    return '<tr class="' + (pointe ? 'pointe' : '') + '" data-id="' + id + '">' +
+      '<td class="case"><button type="button" class="coche" role="checkbox" aria-checked="' + pointe + '" aria-label="Pointer ' + esc(nom) + '">' + icone('check') + '</button></td>' +
+      '<td><span class="nom">' + esc(nom) + (g ? ' <span class="tk">' + nbV(v) + ' pers.</span>' : '') + '</span>' +
+        '<span class="sous">' + (g ? 'Visite de groupe' : 'Visiteur') + (v.personne_visitee ? ', reçu par ' + esc(v.personne_visitee) : '') + '</span>' +
+        (g && v.liste_noms ? '<span class="sous">' + esc(v.liste_noms.split('\n').join(', ')) + '</span>' : '') + '</td>' +
+      '<td class="c-ent">' + esc(v.societe || '–') + '</td><td class="c-pl">–</td>' +
+      '<td><span class="ou">' + icone(g ? 'people' : 'person') + 'Sur le site</span></td>' +
+      '<td>' + fmtHeure(v.horodatage_arrivee) + '<span class="sous">depuis ' + duree(minutesDepuis(v.horodatage_arrivee)) + '</span>' +
+        (minutesDepuis(v.horodatage_arrivee) / 60 > VIEUX_H ? '<span class="vieux">' + icone('alert') + 'Vérifier : peut-être reparti</span>' : '') + '</td></tr>';
   }
-
+  function tableau(titre, L, V) {
+    V = V || [];
+    if (!L.length && !V.length) return '';
+    const nb = L.length + V.reduce((t, v) => t + nbV(v), 0);
+    L.sort((a, b) => a.chauffeur.localeCompare(b.chauffeur, 'fr'));
+    V.sort((a, b) => ((a.prenom || '') + a.nom).localeCompare((b.prenom || '') + b.nom, 'fr'));
+    return '<section class="groupe"><h2>' + esc(titre) + '<small>' + nb + (nb > 1 ? ' personnes' : ' personne') + '</small></h2>' +
+      '<table><thead><tr><th>Pointé</th><th>Nom</th><th class="c-ent">Entreprise</th><th class="c-pl">Immatriculation</th><th>Où</th><th>Arrivée</th></tr></thead><tbody>' +
+      L.map(ligne).join('') + V.map(ligneV).join('') + '</tbody></table></section>';
+  }
   function rendre() {
     const camions = presents.filter(r => typologie(r.typologie).consignes);
     const visiteurs = presents.filter(r => !typologie(r.typologie).consignes);
     const aQuai = camions.filter(r => etat(r) === 'quai'), salle = camions.filter(r => etat(r) !== 'quai');
-    const n = presents.length;
+    const nVis = visiteursV.reduce((t, v) => t + nbV(v), 0);
+    const n = presents.length + nVis;
     const quand = derniere ? fmtDate(derniere.toISOString(), { weekday: 'long', day: 'numeric', month: 'long' }) + ' à ' + fmtHeure(derniere.toISOString()) : '';
     $('site-impr').textContent = CFG.SITE_NOM + ', situation du ' + quand;
     $('bilan').innerHTML =
       '<div class="total"><b>' + n + '</b><span>' + (n > 1 ? 'personnes enregistrées<br>sur le site' : 'personne enregistrée<br>sur le site') + '</span></div>' +
       '<div class="details"><span>' + icone('hourglass') + salle.length + ' chauffeur' + (salle.length > 1 ? 's' : '') + ' en salle d\'attente</span>' +
         '<span>' + icone('dock') + aQuai.length + ' chauffeur' + (aQuai.length > 1 ? 's' : '') + ' à quai</span>' +
-        '<span>' + icone('people') + visiteurs.length + (visiteurs.length > 1 ? ' visiteurs et prestataires' : ' visiteur ou prestataire') + '</span></div>' +
+        '<span>' + icone('people') + (visiteurs.length + nVis) + ((visiteurs.length + nVis) > 1 ? ' visiteurs et prestataires' : ' visiteur ou prestataire') + '</span></div>' +
       '<div class="heure"><span>Situation du ' + esc(quand) + ', mise à jour toutes les 30 s</span>' + (erreur ? '<span class="err">' + esc(erreur) + '</span>' : '') +
-        '<span>Seules les personnes enregistrées à l\'accueil figurent ici, pas le personnel du site</span></div>';
-    const ids = new Set(presents.map(r => String(r.id)));
-    const faits = Object.keys(pointage.ids).filter(id => ids.has(id)).length;
+        '<span>Seules les personnes enregistrées à l\'accueil figurent ici, pas le personnel du site</span>' + (visiteursNote ? '<span class="err">' + esc(visiteursNote) + '</span>' : '') + '</div>';
+    const poids = new Map(presents.map(r => [String(r.id), 1]).concat(visiteursV.map(v => ['v' + v.id, nbV(v)])));
+    const faits = Object.keys(pointage.ids).filter(id => poids.has(id)).reduce((t, id) => t + poids.get(id), 0);
     $('compte-pointage').textContent = 'Pointés au point de rassemblement : ' + faits + ' sur ' + n;
     $('barre-pointage').style.width = (n ? faits / n * 100 : 0) + '%';
     $('zone-pointage').hidden = !n;
     $('liste').innerHTML = n
-      ? tableau('Salle d\'attente et parking', salle) + tableau('À quai', aQuai) + tableau('Visiteurs et prestataires', visiteurs)
+      ? tableau('Salle d\'attente et parking', salle) + tableau('À quai', aQuai) + tableau('Visiteurs et prestataires', visiteurs, visiteursV)
       : '<p class="vide">Personne n\'est enregistré sur le site en ce moment.</p>';
   }
 

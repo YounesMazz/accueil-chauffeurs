@@ -135,6 +135,19 @@
 
   /* ---------- Icônes (traits 24 px) ---------- */
   const P = {
+    vest: '<path d="M8.5 3L4 6.2V20.5h6V15h4v5.5h6V6.2L15.5 3 12 6.5z"/><path d="M4 12.5h6M14 12.5h6"/>',
+    route: '<path d="M8 21.5l2.6-19M16 21.5l-2.6-19"/><path d="M12 7v2.2M12 12.4v2.2M12 17.8V20"/>',
+    parking: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M10 17.5v-11h3.6a3.2 3.2 0 0 1 0 6.4H10"/>',
+    ban: '<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>',
+    flame: '<path d="M12 21.5c-3.9 0-7-2.8-7-6.6 0-3.3 2.4-5.4 3.9-7.9.5 1.6 1.5 2.7 2.6 3.2C11.3 7 12.6 4.3 15 2.5c.2 3.4 4 6.2 4 11.4 0 4.3-3.1 7.6-7 7.6z"/><path d="M12 21.5c-1.7 0-3-1.3-3-3 0-1.9 1.6-2.9 2.3-4.4.9 1.3 3.7 2.4 3.7 4.6 0 1.6-1.3 2.8-3 2.8z"/>',
+    doc: '<path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5"/><path d="M8.5 13h7M8.5 17h5"/>',
+    search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/>',
+    sortie: '<path d="M10 3.5H5.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2H10"/><path d="M15.5 7.5L20 12l-4.5 4.5"/><path d="M20 12H9"/>',
+    entree: '<path d="M14 3.5h4.5a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H14"/><path d="M9.5 7.5L14 12l-4.5 4.5"/><path d="M14 12H3.5"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    profil: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20.5c.6-3.6 3.2-5.5 6.5-5.5 1.6 0 3 .4 4.1 1.2"/><path d="M15 18.2l2 2 4-4.4"/>',
     truck: '<path d="M2.5 5.5h11v10.5h-11z"/><path d="M13.5 9H18l3.5 4v3h-8"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/>',
     hourglass: '<path d="M6 2.5h12M6 21.5h12"/><path d="M7 2.5v2a5 5 0 0 0 2.4 4.3L12 10.5l2.6-1.7A5 5 0 0 0 17 4.5v-2"/><path d="M7 21.5v-2a5 5 0 0 1 2.4-4.3l2.6-1.7 2.6 1.7a5 5 0 0 1 2.4 4.3v2"/>',
     go: '<path d="M2.5 12h13"/><path d="M11 6.5l5.5 5.5-5.5 5.5"/><path d="M20.5 3.5v17"/>',
@@ -285,6 +298,9 @@
   }
 
   /* ---------- Échappement HTML ---------- */
+  /* Logos de l'entreprise (config LOGOS_ENTREPRISE) */
+  const logos = (cls) => (CFG.LOGOS_ENTREPRISE || []).length
+    ? '<div class="logos ' + (cls || '') + '">' + CFG.LOGOS_ENTREPRISE.map(l => '<img src="' + esc(l.src) + '" alt="' + esc(l.alt || '') + '">').join('') + '</div>' : '';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const tpl = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => vars[k] != null ? vars[k] : m);
 
@@ -314,13 +330,22 @@
     bloquer(quai, motif) { return this.appel('/block', { method: 'POST', body: { quai, motif }, pin: API.pin() }); },
     avis(id, jeton, note) { return this.appel('/feedback', { method: 'POST', body: { id, t: jeton, note } }); },
     partir(id, jeton) { return this.appel('/leave', { method: 'POST', body: { id, t: jeton } }); },
+    // v2.6 — chauffeurs habituels et accueil visiteurs
+    profils(q, cle) { return this.appel('/profiles?q=' + encodeURIComponent(q || '') + '&k=' + encodeURIComponent(cle || '')); },
+    visiteurs(cle, avecPin) { return this.appel('/visitors?k=' + encodeURIComponent(cle || ''), { pin: avecPin ? API.pin() : '' }); },
+    visiteurArrivee(p) { return this.appel('/visitors/checkin', { method: 'POST', body: p }); },
+    groupeArrivee(id, nb, cle, avecPin) { return this.appel('/visitors/arrive', { method: 'POST', body: { id, nb_present: nb, consignes_ok: true, cle }, pin: avecPin ? API.pin() : '' }); },
+    visiteurSortie(id, cle, avecPin) { return this.appel('/visitors/leave', { method: 'POST', body: { id, cle }, pin: avecPin ? API.pin() : '' }); },
+    visitePrevue(p) { return this.appel('/visitors/plan', { method: 'POST', body: p, pin: API.pin() }); },
+    visiteurCorrection(id, statut) { return this.appel('/visitors/update', { method: 'POST', body: { id, statut }, pin: API.pin() }); },
+    visiteurSupprimer(id) { return this.appel('/visitors/delete', { method: 'POST', body: { id }, pin: API.pin() }); },
     async verifierPin(pin) { try { await this.appel('/auth', { pin }); return true; } catch (e) { if (e.status === 401) return false; throw e; } }
   };
 
   /* =====================================================================
      API — mode démo (localStorage, mêmes règles que le Worker)
      ===================================================================== */
-  const CLE_DEMO = 'acn_demo_v3';
+  const CLE_DEMO = 'acn_demo_v4';
   const pause = (ms) => new Promise(r => setTimeout(r, ms));
   const demo = {
     lire() {
@@ -345,20 +370,26 @@
       let t = new Date().toISOString();
       const tc = Date.parse(p.arrivee_client || '');
       if (Number.isFinite(tc) && Date.now() - tc > 30e3 && Date.now() - tc < 2 * 3600e3) t = new Date(tc).toISOString();
+      if (p.profil_id) {
+        const pr = PROFILS_DEMO.find(x => x.id === Number(p.profil_id));
+        if (!pr) throw erreur('Profil introuvable', 404);
+        p = Object.assign({}, p, { chauffeur: pr.nom, entreprise: pr.entreprise, plaque: p.plaque || pr.plaque, typologie: pr.typologie || 'Transporteur' });
+      }
       const chauffeur = normaliserNom(p.chauffeur), entreprise = normaliserEntreprise(p.entreprise);
       if (chauffeur.length < 2 || !entreprise) throw erreur('Champs manquants', 400);
       const doublon = db.rows.find(r => r.statut === STATUT.ATTENTE && r.chauffeur.toLowerCase() === chauffeur.toLowerCase() && r.entreprise === entreprise && Date.now() - new Date(r.horodatage_arrivee) < 15 * 60e3);
-      if (doublon) return { id: doublon.id, jeton: doublon.jeton, horodatage_arrivee: doublon.horodatage_arrivee, ticket: doublon.ticket };
+      if (doublon) return { id: doublon.id, jeton: doublon.jeton, horodatage_arrivee: doublon.horodatage_arrivee, ticket: doublon.ticket, chauffeur: doublon.chauffeur, entreprise: doublon.entreprise, plaque: doublon.plaque };
       const ticket = prochainTicket(db.rows, t);
       const row = {
         id: ++db.dernierId, chauffeur, entreprise, typologie: p.typologie, statut: STATUT.ATTENTE, quai: null,
         langue: p.langue, canal: p.canal, consignes_ok: !!p.consignes_ok, horodatage_arrivee: t,
         horodatage_affectation: null, horodatage_mise_a_quai: null, horodatage_sortie: null,
         code_site: CFG.SITE_CODE, plaque: normaliserPlaque(p.plaque), commande: normaliserCommande(p.commande),
-        motif_attente: '', dernier_appel: null, avis: null, ticket, jeton: Math.random().toString(36).slice(2, 12)
+        motif_attente: '', dernier_appel: null, avis: null, ticket, protocole_ok: !!p.protocole_ok, jeton: Math.random().toString(36).slice(2, 12)
       };
       db.rows.push(row); this.ecrire(db);
-      return { id: row.id, jeton: row.jeton, horodatage_arrivee: t, ticket };
+      return p.profil_id ? { id: row.id, jeton: row.jeton, horodatage_arrivee: t, ticket, chauffeur: nomCourt(chauffeur), entreprise }
+        : { id: row.id, jeton: row.jeton, horodatage_arrivee: t, ticket, chauffeur, entreprise, plaque: row.plaque };
     },
     async visite(id, jeton) {
       await pause(80);
@@ -456,8 +487,130 @@
       Object.assign(r, transition(r, { quai: q }, new Date().toISOString()));
       this.ecrire(db);
     },
-    reinitialiser() { this.ecrire(genererDemo(Date.now())); }
+    reinitialiser() { this.ecrire(genererDemo(Date.now())); store.del(CLE_DEMO_V); },
+
+    /* ----- v2.6 : chauffeurs habituels ----- */
+    async profils(q) {
+      await pause(120);
+      q = String(q || '').trim().toLowerCase();
+      if (q.length < 3) return { actif: true, profils: [] };
+      const sa = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      return { actif: true, profils: PROFILS_DEMO.filter(p => sa(p.nom).includes(sa(q))).slice(0, 8)
+        .map(p => ({ id: p.id, nom: nomCourt(p.nom), entreprise: p.entreprise, typologie: p.typologie, langue: p.langue })) };
+    },
+
+    /* ----- v2.6 : accueil visiteurs ----- */
+    lireV() {
+      let db = null;
+      try { db = JSON.parse(store.get(CLE_DEMO_V) || 'null'); } catch (e) { db = null; }
+      if (!db || !db.rows || jourDe(new Date(db.genere).toISOString()) !== jourDe(new Date().toISOString())) { db = genererVisiteursDemo(Date.now()); this.ecrireV(db); }
+      return db;
+    },
+    ecrireV(db) { store.set(CLE_DEMO_V, JSON.stringify(db)); },
+    async visiteurs(cle, avecPin) {
+      await pause(80);
+      const db = this.lireV(), now = new Date().toISOString(), j = jourDe(now);
+      const L = db.rows.filter(v => v.statut === 'PRESENT' || (v.statut === 'PREVU' && (avecPin || v.date_prevue === j)) ||
+        (v.statut === 'PARTI' && v.horodatage_sortie && jourDe(v.horodatage_sortie) === j));
+      return { now, aujourdhui: j, visiteurs: avecPin ? L : L.map(visiteurPublic) };
+    },
+    async visiteurArrivee(p) {
+      await pause(300);
+      const db = this.lireV();
+      const prenom = normaliserNom(p.prenom).slice(0, 40), nom = normaliserNom(p.nom).slice(0, 40);
+      if (!prenom || !nom || String(p.societe || '').trim().length < 2 || normaliserNom(p.personne_visitee).length < 2 || !p.motif) throw erreur('Champs manquants', 400);
+      if (!p.consignes_ok) throw erreur('Les consignes de sécurité doivent être acceptées', 400);
+      const v = { id: ++db.dernierId, type: 'Individuel', prenom, nom, societe: String(p.societe).trim().slice(0, 60), personne_visitee: normaliserNom(p.personne_visitee),
+        motif: String(p.motif).trim().slice(0, 60), statut: 'PRESENT', date_prevue: '', heure_prevue: '', nb_prevu: null, nb_present: 1, liste_noms: '',
+        horodatage_arrivee: new Date().toISOString(), horodatage_sortie: null, consignes_ok: true, canal: 'tablette' };
+      db.rows.push(v); this.ecrireV(db);
+      return { visiteur: visiteurPublic(v) };
+    },
+    async groupeArrivee(id, nb) {
+      await pause(250);
+      const db = this.lireV(), v = db.rows.find(x => x.id === Number(id));
+      if (!v || v.type !== 'Groupe') throw erreur('Visite introuvable', 404);
+      if (v.statut === 'PREVU') Object.assign(v, { statut: 'PRESENT', nb_present: Math.max(1, Math.min(500, Number(nb) || 1)), horodatage_arrivee: new Date().toISOString(), consignes_ok: true });
+      this.ecrireV(db);
+      return { visiteur: visiteurPublic(v) };
+    },
+    async visiteurSortie(id) {
+      await pause(200);
+      const db = this.lireV(), v = db.rows.find(x => x.id === Number(id));
+      if (!v) throw erreur('Visite introuvable', 404);
+      if (v.statut === 'PRESENT') Object.assign(v, { statut: 'PARTI', horodatage_sortie: new Date().toISOString() });
+      this.ecrireV(db);
+      return { visiteur: visiteurPublic(v) };
+    },
+    async visitePrevue(p) {
+      await pause(200);
+      const db = this.lireV();
+      if (String(p.nom || '').trim().length < 2) throw erreur('Nom de la visite manquant', 400);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date_prevue || '')) throw erreur('Date invalide', 400);
+      const nb = parseInt(p.nb_prevu, 10); if (!(nb >= 1 && nb <= 500)) throw erreur('Nombre de personnes prévu invalide (1 à 500)', 400);
+      const champs = { nom: String(p.nom).trim().slice(0, 60), societe: String(p.societe || '').trim().slice(0, 60), personne_visitee: normaliserNom(p.personne_visitee),
+        motif: String(p.motif || '').trim().slice(0, 60), date_prevue: p.date_prevue, heure_prevue: p.heure_prevue || '', nb_prevu: nb,
+        liste_noms: String(p.liste_noms || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean).join('\n') };
+      let v = p.id ? db.rows.find(x => x.id === Number(p.id)) : null;
+      if (v) Object.assign(v, champs);
+      else { v = Object.assign({ id: ++db.dernierId, type: 'Groupe', prenom: '', statut: 'PREVU', nb_present: null, horodatage_arrivee: null, horodatage_sortie: null, consignes_ok: false, canal: 'tour' }, champs); db.rows.push(v); }
+      this.ecrireV(db);
+      return { visiteur: v };
+    },
+    async visiteurCorrection(id, statut) {
+      await pause(150);
+      const db = this.lireV(), v = db.rows.find(x => x.id === Number(id));
+      if (!v) throw erreur('Visite introuvable', 404);
+      if (statut === 'PRESENT' && v.statut === 'PARTI') Object.assign(v, { statut: 'PRESENT', horodatage_sortie: null });
+      else if (statut === 'PREVU' && v.statut === 'PRESENT' && v.type === 'Groupe') Object.assign(v, { statut: 'PREVU', horodatage_arrivee: null, nb_present: null });
+      else throw erreur('Correction impossible', 400);
+      this.ecrireV(db);
+      return { visiteur: v };
+    },
+    async visiteurSupprimer(id) {
+      await pause(120);
+      const db = this.lireV(); db.rows = db.rows.filter(x => x.id !== Number(id)); this.ecrireV(db);
+      return { ok: true };
+    }
   };
+
+  /* Sur la tablette (sans code PIN) : pas de liste nominative des groupes */
+  function visiteurPublic(v) {
+    const c = Object.assign({}, v);
+    delete c.liste_noms;
+    return c;
+  }
+  const CLE_DEMO_V = 'acn_visiteurs_demo_v1';
+  const PROFILS_DEMO = [
+    { id: 1, nom: 'Piotr Kowalski', entreprise: 'XPO', plaque: 'WGM 4521K', langue: 'pl', typologie: 'Transporteur' },
+    { id: 2, nom: 'Andrei Popescu', entreprise: 'SACHS TRANS', plaque: 'B 482 KPT', langue: 'ro', typologie: 'Transporteur' },
+    { id: 3, nom: 'Michel Dupont', entreprise: 'BILS-DEROO', plaque: 'GH-482-KT', langue: 'fr', typologie: 'Transporteur' },
+    { id: 4, nom: 'Michał Wójcik', entreprise: "LOG'S", plaque: 'PO 7731C', langue: 'pl', typologie: 'Transporteur' },
+    { id: 5, nom: 'Karim Benali', entreprise: 'AMPERE', plaque: 'FR-219-LM', langue: 'fr', typologie: 'Transporteur' },
+    { id: 6, nom: 'Jonas Petrauskas', entreprise: 'ITY', plaque: 'KLM 204', langue: 'lt', typologie: 'Transporteur' }
+  ];
+  function genererVisiteursDemo(t0) {
+    const j = jourDe(new Date(t0).toISOString()), demain = jourDe(new Date(t0 + 24 * 3600e3).toISOString());
+    const il = (min) => new Date(t0 - min * 60000).toISOString();
+    let id = 0;
+    const ind = (prenom, nom, societe, personne, motif, arr, dep) => ({ id: ++id, type: 'Individuel', prenom, nom, societe, personne_visitee: personne, motif,
+      statut: dep == null ? 'PRESENT' : 'PARTI', date_prevue: '', heure_prevue: '', nb_prevu: null, nb_present: 1, liste_noms: '',
+      horodatage_arrivee: il(arr), horodatage_sortie: dep == null ? null : il(dep), consignes_ok: true, canal: 'tablette' });
+    const rows = [
+      ind('Claire', 'Morel', 'APAVE', 'Sophie Marchand', 'Audit', 190, 70),
+      ind('Hugo', 'Lambert', 'KONE', 'Marc Delattre', 'Intervention technique', 150, null),
+      ind('Nadia', 'Haddad', 'RENAULT GROUP', 'Younes Mazouz', 'Réunion', 95, null),
+      ind('Lucas', 'Petit', 'ADECCO', 'Sophie Marchand', 'Entretien', 60, 25),
+      ind('Emma', 'Roussel', 'BILS-DEROO', 'Marc Delattre', 'Formation', 40, null),
+      { id: ++id, type: 'Groupe', prenom: '', nom: 'Visite KTN', societe: 'KTN', personne_visitee: 'Younes Mazouz', motif: 'Visite de site', statut: 'PREVU',
+        date_prevue: j, heure_prevue: '15:00', nb_prevu: 12, nb_present: null, liste_noms: 'Paul Girard\nInès Lefort\nThomas Caron', horodatage_arrivee: null, horodatage_sortie: null, consignes_ok: false, canal: 'tour' },
+      { id: ++id, type: 'Groupe', prenom: '', nom: 'Comité client Renault', societe: 'RENAULT GROUP', personne_visitee: 'Marc Delattre', motif: 'Visite de site', statut: 'PRESENT',
+        date_prevue: j, heure_prevue: '09:30', nb_prevu: 6, nb_present: 5, liste_noms: '', horodatage_arrivee: il(120), horodatage_sortie: null, consignes_ok: true, canal: 'tablette' },
+      { id: ++id, type: 'Groupe', prenom: '', nom: 'Audit sécurité', societe: 'QHSE GROUPE', personne_visitee: 'Sophie Marchand', motif: 'Audit', statut: 'PREVU',
+        date_prevue: demain, heure_prevue: '10:00', nb_prevu: 4, nb_present: null, liste_noms: '', horodatage_arrivee: null, horodatage_sortie: null, consignes_ok: false, canal: 'tour' }
+    ];
+    return { genere: t0, dernierId: id, rows };
+  }
 
   /* ---------- Jeu de données fictif ---------- */
   const CHAUFFEURS_DEMO = [
@@ -497,7 +650,8 @@
     const iso = (ms) => new Date(ms).toISOString();
     const rows = []; let id = 0;
     const heures = POIDS_HEURE.map((w, h) => [h, w]);
-    const types = [['Transporteur', 88], ['Autre fournisseur', 4], ['Prestataire maintenance', 3], ['Collaborateur interne', 3], ['Client', 1], ['Relations publiques', 1]];
+    // v2.6 : les visiteurs passent par l'accueil visiteurs (table à part) ; la borne chauffeurs ne voit que des camions
+    const types = [['Transporteur', 95], ['Autre fournisseur', 5]];
     const nouvelle = (o) => {
       const ch = CHAUFFEURS_DEMO[Math.floor(rnd() * CHAUFFEURS_DEMO.length)];
       const langue = o.langue || ch[1];
@@ -520,8 +674,6 @@
       { statut: STATUT.ATTENTE, quai: 4, horodatage_arrivee: m(16), horodatage_affectation: m(2) },
       { statut: STATUT.ATTENTE, horodatage_arrivee: m(37) },
       { statut: STATUT.ATTENTE, horodatage_arrivee: m(12) },
-      { statut: STATUT.ATTENTE, horodatage_arrivee: m(4), typologie: 'Prestataire maintenance', entreprise: 'SERVITEC', chauffeur: 'Marc Duriez', langue: 'fr', consignes_ok: false, plaque: '', commande: '' },
-      { statut: STATUT.QUAI, horodatage_arrivee: m(70), horodatage_mise_a_quai: m(63), typologie: 'Client', entreprise: 'RENAULT', chauffeur: 'Sophie Lemaire', langue: 'fr', consignes_ok: false, plaque: '', commande: '' },
       { statut: STATUT.FIN, quai: 7, horodatage_arrivee: m(110), horodatage_affectation: m(95), horodatage_mise_a_quai: m(90), horodatage_sortie: m(6) },
       { statut: STATUT.FIN, quai: 3, horodatage_arrivee: m(130), horodatage_affectation: m(112), horodatage_mise_a_quai: m(105), horodatage_sortie: m(22), avis: 3 },
       { statut: STATUT.QUAI, quai: 12, typologie: TYPO_HS, chauffeur: TYPO_HS, entreprise: '', langue: '', canal: 'pilotage', consignes_ok: false, plaque: '', commande: '', jeton: '',
@@ -603,7 +755,8 @@
     memoriserPin(p) { store.set('acn_pin', p); },
     oublierPin() { store.del('acn_pin'); }
   });
-  ['tableau', 'enregistrer', 'visite', 'maj', 'supprimer', 'historique', 'verifierPin', 'bloquer', 'avis', 'partir'].forEach(k => {
+  ['tableau', 'enregistrer', 'visite', 'maj', 'supprimer', 'historique', 'verifierPin', 'bloquer', 'avis', 'partir',
+    'profils', 'visiteurs', 'visiteurArrivee', 'groupeArrivee', 'visiteurSortie', 'visitePrevue', 'visiteurCorrection', 'visiteurSupprimer'].forEach(k => {
     API[k] = (...a) => (API.demo ? demo : distant)[k](...a);
   });
   API.demoOutils = demo;
@@ -629,6 +782,8 @@
     CFG, STATUT, ORDRE, store, maintenant, fmtHeure, fmtDate, minutesEntre, minutesDepuis, duree, partiesLocales, equipeDe,
     etat, celluleDe, tousLesQuais, typologie, quaisPris, transition, normaliserNom, normaliserEntreprise,
     normaliserPlaque, normaliserCommande, fileAttente, CLE_DEMO, planSite, flap, mouvementReduit, TYPO_HS, estHS, estCamion, nomCourt,
-    icone, ICONE_ETAT, picto, PICTOS_CONSIGNES, drapeau, esc, tpl, API, bandeauDemo
+    icone, ICONE_ETAT, picto, PICTOS_CONSIGNES, drapeau, esc, tpl, API, bandeauDemo, logos, jourDe
   };
+  // Emplacements marqués data-logos : remplis automatiquement
+  document.querySelectorAll('[data-logos]').forEach(el => { el.outerHTML = logos(el.getAttribute('data-logos')); });
 })();

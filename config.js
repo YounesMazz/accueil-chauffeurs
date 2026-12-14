@@ -10,6 +10,12 @@ window.APP_CONFIG = {
   // Page de la borne (cible du QR code). Ne pas changer sauf renommage du fichier.
   PAGE_BORNE: 'index.html',
 
+  // Logos affichés en haut de tous les écrans (dans cet ordre)
+  LOGOS_ENTREPRISE: [
+    { src: 'assets/marque/bils-deroo.png', alt: 'Groupe Bils-Deroo' },
+    { src: 'assets/marque/simastock.png', alt: 'Simastock' }
+  ],
+
   SITE_CODE: 'LAMBRES1',
   SITE_NOM: 'Simastock Lambres 1',
   FUSEAU: 'Europe/Paris',
@@ -56,6 +62,60 @@ window.APP_CONFIG = {
     { cle: 'relations',    libelle: 'Relations publiques',     icone: 'people',   consignes: false }
   ],
 
+  // Typologies proposées sur la borne chauffeurs. Les visiteurs (collaborateurs, clients,
+  // prestataires…) s'enregistrent sur l'accueil visiteurs (visiteurs.html).
+  TYPOLOGIES_BORNE: ['transporteur', 'fournisseur'],
+
+  // Protocole de sécurité transport : étape affichée après les consignes de mise à quai.
+  // actif: false pour masquer l'étape. vitesse_kmh : limite du site affichée dans le résumé (null = « respectez la limitation »).
+  // Un PDF par langue ; une langue sans PDF ouvre celui de « pdf_repli ».
+  PROTOCOLE: {
+    actif: true,
+    reference: 'BDH FOR 200317 REV 04',
+    vitesse_kmh: null,
+    pdf_repli: 'en',
+    pdf: {
+      fr: 'assets/protocole/protocole-securite-transport-fr.pdf',
+      en: 'assets/protocole/protocole-securite-transport-en.pdf',
+      es: 'assets/protocole/protocole-securite-transport-es.pdf',
+      it: 'assets/protocole/protocole-securite-transport-it.pdf',
+      de: 'assets/protocole/protocole-securite-transport-de.pdf',
+      pl: 'assets/protocole/protocole-securite-transport-pl.pdf',
+      pt: 'assets/protocole/protocole-securite-transport-pt.pdf',
+      ro: 'assets/protocole/protocole-securite-transport-ro.pdf',
+      lt: 'assets/protocole/protocole-securite-transport-lt.pdf',
+      bg: 'assets/protocole/protocole-securite-transport-bg.pdf',
+      ru: 'assets/protocole/protocole-securite-transport-ru.pdf',
+      tr: 'assets/protocole/protocole-securite-transport-tr.pdf'
+    }
+  },
+
+  // Chauffeurs habituels.
+  // memoire_telephone : après un premier passage, le téléphone du chauffeur pré-remplit tout.
+  // recherche_profils : bouton « Chauffeur habituel » sur la borne (table Baserow « Chauffeurs habituels »).
+  CHAUFFEURS_HABITUELS: { memoire_telephone: true, recherche_profils: true },
+
+  // Accueil visiteurs (visiteurs.html, tablette de l'accueil du site)
+  VISITEURS: {
+    motifs: ['Réunion', 'Visite de site', 'Audit', 'Intervention technique', 'Entretien', 'Formation', 'Autre'],
+    // Consignes à valider par chaque visiteur (texte à faire valider par le site)
+    consignes: {
+      fr: ['Gilet haute visibilité obligatoire en dehors des bureaux.',
+           'Restez accompagné de la personne qui vous reçoit.',
+           'Circulez uniquement sur les allées piétonnes et ne traversez pas les zones de quais.',
+           'Photos et vidéos interdites sur le site.',
+           "En cas d'alarme, suivez votre accompagnateur jusqu'au point de rassemblement."],
+      en: ['High-visibility vest required outside the offices.',
+           'Stay with the person who is hosting you.',
+           'Walk only on pedestrian aisles and do not cross the dock areas.',
+           'Photos and videos are not allowed on site.',
+           'If the alarm sounds, follow your host to the assembly point.']
+    },
+    retour_accueil_s: 10,   // retour à l'accueil après une confirmation
+    inactivite_s: 60,       // retour à l'accueil si personne ne touche la tablette
+    rafraichissement_s: 15
+  },
+
   // Transporteurs proposés en tuiles sur la borne (« Autre » est toujours ajouté)
   TRANSPORTEURS: ['AMPERE', 'AMBROISE BOUVIER', 'BILS-DEROO', "LOG'S", 'SACHS TRANS', 'ITY', 'XPO'],
 
@@ -78,7 +138,7 @@ window.APP_CONFIG = {
   LANGUES: ['fr', 'en', 'es', 'it', 'pl', 'de', 'pt', 'ro', 'lt', 'bg', 'tr', 'ru'],
 
   // Rafraîchissement automatique (secondes)
-  RAFRAICHISSEMENT_S: { pilotage: 6, ecran: 10, chauffeur: 10 },
+  RAFRAICHISSEMENT_S: { pilotage: 6, ecran: 10, chauffeur: 10, visiteurs: 15 },
 
   // Borne en mode kiosque (URL avec ?kiosque=1)
   BORNE_RETOUR_ACCUEIL_S: 12,   // après validation

@@ -1,0 +1,2 @@
+nom,prenom,type,societe,personne_visitee,motif,statut,date_prevue,heure_prevue,nb_prevu,nb_present,liste_noms,horodatage_arrivee,horodatage_sortie,consignes_ok,canal,code_site
+Exemple (ligne à supprimer),Jean,Individuel,ACME,Sophie Marchand,Réunion,PARTI,,,,1,,2026-12-14T08:00:00Z,2026-12-14T09:00:00Z,true,tablette,LAMBRES1

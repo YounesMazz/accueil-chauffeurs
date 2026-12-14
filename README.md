@@ -5,7 +5,8 @@ conforme au cahier des charges « Module Accueil Chauffeurs Numérique » (v1.0,
 
 | Page | Pour qui | Rôle |
 |---|---|---|
-| `index.html` | Chauffeurs (QR code ou tablette) | Enregistrement en 12 langues (immatriculation et n° de commande facultatifs), validation des consignes de mise à quai, position dans la file et attente estimée, suivi du quai en direct sur le téléphone |
+| `index.html` | Chauffeurs (QR code ou tablette) | Enregistrement en 12 langues (immatriculation et n° de commande facultatifs), validation des consignes de mise à quai et du protocole de sécurité transport, chauffeurs habituels, position dans la file et attente estimée, suivi du quai en direct sur le téléphone |
+| `visiteurs.html` | Visiteurs (tablette de l'accueil du site) | Enregistrement des visiteurs, liste des présents avec heures d'entrée et de sortie, bouton « Sortie », arrivée des visites de groupe prévues |
 | `ecran.html` | Salle d'attente (TV) | Titre et colonnes en anglais ; pour chaque chauffeur, drapeau et statut dans sa langue ; N° de quai ; consignes qui tournent dans les 12 langues ; annonces vocales dans la langue du chauffeur ; QR code d'enregistrement |
 | `pilotage.html` | Caristes, chefs d'équipe | File d'attente avec chronos et alerte à 30 min, plan des 12 quais (Roue 1–6, HCB 7–12), quai conseillé, rappel vocal, alerte au-delà d'1 h à quai, motif d'attente, « clés reçues », fin d'opération, annulation |
 | `kpi.html` | Responsables | Taux de fluidité, attente parking, occupation quai, flux par jour, par heure et par équipe 3x8, quais les plus utilisés, causes des attentes (Pareto), performance par transporteur, export Excel / CSV |
@@ -63,6 +64,7 @@ Dans la base Pingflow, créez une table **Accueil chauffeurs** avec exactement c
 | `dernier_appel` | Date avec l'heure (dernier « Rappeler » de la tour de contrôle) |
 | `avis` | Nombre, 0 décimale (avis du chauffeur : 3 = bien, 2 = moyen, 1 = pas bien) |
 | `ticket` | Nombre, 0 décimale (ticket du jour, attribué à l'enregistrement : 1, 2, 3… remis à 1 à minuit) |
+| `protocole_ok` | Booléen (le chauffeur s'est engagé à respecter le protocole de sécurité transport — v2.6) |
 
 Les statuts et typologies sont en texte simple (pas en « sélection unique ») pour que l'API puisse écrire
 les valeurs directement. Notez l'**ID de la table** (visible dans l'URL Baserow ou dans la doc API de la base).
@@ -83,6 +85,9 @@ les valeurs directement. Notez l'**ID de la table** (visible dans l'URL Baserow 
 | `BASEROW_TOKEN` | **Secret** | le même token Baserow que pour les check-lists engins |
 | `PIN` | **Secret** | code de la tour de contrôle et des indicateurs |
 | `CHECKIN_KEY` | **Secret** | une clé au choix, lettres et chiffres uniquement (voir plus bas) |
+| `VISITEURS_TABLE_ID` | Texte | ID de la table **Visiteurs** (v2.6, voir plus bas) |
+| `VISITEURS_KEY` | **Secret** | clé de la tablette visiteurs, différente de `CHECKIN_KEY` (v2.6) |
+| `PROFILS_TABLE_ID` | Texte | ID de la table **Chauffeurs habituels** (v2.6, facultatif) |
 
 4. Test : `https://accueil-chauffeurs.<votre-compte>.workers.dev/board` doit répondre `{"now":"…","rows":[]}`.
 
@@ -109,7 +114,8 @@ Avec `CLE` = la valeur de `CHECKIN_KEY` :
 | Écrans salle d'attente | `https://younesmazz.github.io/accueil-chauffeurs/ecran.html?k=CLE` |
 | Tour de contrôle | `https://younesmazz.github.io/accueil-chauffeurs/pilotage.html` |
 | Indicateurs | `https://younesmazz.github.io/accueil-chauffeurs/kpi.html` |
-| Registre des présents | `https://younesmazz.github.io/accueil-chauffeurs/presents.html` (sans code, à mettre en favori sur le téléphone du chef d'équipe et du SST) |
+| Registre des présents | `https://younesmazz.github.io/accueil-chauffeurs/presents.html` (à mettre en favori sur le téléphone du chef d'équipe et du SST ; les visiteurs s'y affichent sur un poste où le code de la tour a été saisi) |
+| Tablette accueil visiteurs | `https://younesmazz.github.io/accueil-chauffeurs/visiteurs.html?k=CLE_VISITEURS` (avec `CLE_VISITEURS` = la valeur de `VISITEURS_KEY`) |
 
 - **Tablettes** : mode kiosque via le MDM (ou épinglage d'écran Android / Accès guidé iPad). En mode `kiosque=1`,
   la borne revient seule aux drapeaux 12 s après chaque enregistrement et après 90 s sans contact.
@@ -212,6 +218,98 @@ Seul GitHub change : **ni Baserow, ni le Worker.**
 
 ---
 
+## Nouveautés de la version 2.6
+
+### Accueil visiteurs, séparé de l'accueil chauffeurs
+
+- **`visiteurs.html`**, pour la tablette de l'accueil du site. Le visiteur touche « Je m'enregistre », saisit prénom, nom,
+  société, personne qui le reçoit et motif, puis valide les consignes de sécurité visiteurs. Il apparaît aussitôt dans la
+  liste « Sur le site », avec son heure d'entrée.
+- **Sortie** : le visiteur retrouve son nom dans la liste (champ « Retrouvez votre nom ») et touche « Sortie ». L'heure de
+  sortie s'affiche dans « Partis aujourd'hui ».
+- **Visites de groupe** (KTN, clients…) : préparées à l'avance dans la tour de contrôle, bouton **« Prévoir une visite »** :
+  nom, société, personne qui reçoit, date, heure, nombre de personnes prévu et, si on l'a, la liste des noms. Le jour J, la
+  visite apparaît sur la tablette ; le responsable touche « Confirmer l'arrivée du groupe », ajuste le nombre de présents
+  avec + et −, valide les consignes pour le groupe. Pas d'enregistrement individuel. La sortie se fait en une fois.
+- **Tour de contrôle** : section « Visiteurs sur le site » (sortie, correction, suppression) et « Visites de groupe prévues »
+  (arrivée, modification, suppression ; une visite d'un jour passé jamais arrivée est marquée « Non venue »).
+- **Registre des présents** : les visiteurs et les groupes (avec leur nombre et la liste des noms) y figurent pour l'appel
+  en cas d'évacuation.
+- **Borne chauffeurs** : elle ne propose plus que Transporteur et Autre fournisseur (`TYPOLOGIES_BORNE` dans `config.js`).
+- La tablette est en français, avec un bouton English. Retour à l'accueil après 60 s sans contact.
+- Les **consignes visiteurs** et les motifs se règlent dans `config.js` (`VISITEURS`). Le texte livré est une proposition à faire valider par le site.
+- Sécurité : la liste des visiteurs n'est lisible qu'avec la clé `VISITEURS_KEY` (adresse de la tablette) ou le code de la tour.
+  La liste nominative des groupes n'est visible que dans la tour et le registre.
+
+### Protocole de sécurité transport
+
+- Nouvelle étape juste après les consignes de mise à quai, pour les transporteurs et autres fournisseurs : résumé en 5 points
+  (EPI, circulation, stationnement et quai, interdits, alarme incendie) dans la langue du chauffeur, bouton
+  « Lire le protocole complet (PDF) », et case « J'ai compris et je m'engage à respecter le protocole de sécurité transport ».
+  L'engagement est enregistré dans le champ `protocole_ok`, avec l'heure d'arrivée.
+- PDF dans `assets/protocole/` (réf. BDH FOR 200317 REV 04), un pour chacune des 12 langues. Une langue sans PDF ouvrirait
+  la version anglaise (`pdf_repli`). Sur la tablette, le PDF s'ouvre dans la page avec un bouton Fermer.
+- Réglages dans `config.js`, bloc `PROTOCOLE` : `actif: false` masque l'étape ; `vitesse_kmh` affiche la limite du site dans le résumé.
+- **À compléter avant la mise en service** : les PDF contiennent encore « XXXX km/h », « annexe n° XXX » et
+  « [Nom et GSM] ». Remplacez les fichiers par les versions complétées en gardant les mêmes noms.
+
+### Logos
+
+Groupe Bils-Deroo et Simastock en haut de tous les écrans (bandeau clair), sur la TV, l'appel en plein écran, l'écran
+« salle vide », l'écran de veille de la borne, l'affiche et le registre imprimé. Fichiers dans `assets/marque/`, liste dans `LOGOS_ENTREPRISE`.
+
+### Chauffeurs habituels
+
+- **Mémoire du téléphone** : après un premier passage, le téléphone du chauffeur se souvient de lui. Au scan suivant :
+  « Bonjour Piotr ! », nom, transporteur et plaque déjà remplis ; il touche « C'est moi, continuer » puis valide les consignes
+  et le protocole. Liens « Modifier mes informations » et « Ce n'est pas moi ». Rien à gérer.
+- **Profils enregistrés** (chauffeurs des camions synchrones, tablette, changement de téléphone) : table Baserow
+  **Chauffeurs habituels**. Sur la borne, la tuile « Chauffeur habituel » ouvre une recherche (3 lettres minimum). Les
+  résultats montrent seulement « Piotr K. » et le transporteur ; le Worker complète lui-même le nom complet et la plaque.
+  La tuile n'apparaît que si `PROFILS_TABLE_ID` est renseigné dans le Worker.
+- Les consignes et le protocole restent à valider à chaque passage : le protocole s'applique « à chaque visite » et
+  l'engagement enregistré remplace la signature du registre.
+
+### Passer de la version 2.5 à la version 2.6
+
+1. **Baserow, table Accueil chauffeurs** : ajoutez le champ `protocole_ok` (Booléen).
+2. **Baserow, nouvelle table Visiteurs** (même base), champs exactement nommés ainsi :
+
+| Champ | Type Baserow |
+|---|---|
+| `nom` | Texte sur une ligne — renommer le champ principal (nom de famille, ou nom de la visite de groupe) |
+| `prenom` | Texte sur une ligne |
+| `type` | Texte sur une ligne (`Individuel` ou `Groupe`) |
+| `societe` | Texte sur une ligne |
+| `personne_visitee` | Texte sur une ligne |
+| `motif` | Texte sur une ligne |
+| `statut` | Texte sur une ligne (`PREVU`, `PRESENT` ou `PARTI`) |
+| `date_prevue` | Date, **sans** l'heure |
+| `heure_prevue` | Texte sur une ligne (`14:00`) |
+| `nb_prevu` | Nombre, 0 décimale |
+| `nb_present` | Nombre, 0 décimale |
+| `liste_noms` | Texte long |
+| `horodatage_arrivee` | Date avec l'heure |
+| `horodatage_sortie` | Date avec l'heure |
+| `consignes_ok` | Booléen |
+| `canal` | Texte sur une ligne (`tablette` ou `tour`) |
+| `code_site` | Texte sur une ligne (`LAMBRES1`) |
+
+   Plus rapide : importez `baserow/visiteurs-modele.csv` (Créer une table → Importer), convertissez les types de la
+   liste ci-dessus, puis supprimez la ligne d'exemple.
+3. **Baserow, nouvelle table Chauffeurs habituels** (facultatif) : `nom` (champ principal, prénom et nom), `entreprise`,
+   `plaque`, `langue` (`fr`, `pl`, `ro`…), `typologie` (facultatif, `Transporteur` par défaut), `actif` (Booléen de préférence,
+   ou texte `oui` / `non` ; facultatif : décoché ou `non` = profil masqué), `code_site` (facultatif). Modèle : `baserow/chauffeurs-habituels-modele.csv`.
+4. **Cloudflare** : remplacez le code du Worker par le nouveau `worker/worker.js`, ajoutez les variables `VISITEURS_TABLE_ID`
+   (texte), `VISITEURS_KEY` (secret, une nouvelle clé en lettres et chiffres) et, si vous avez créé la table des profils,
+   `PROFILS_TABLE_ID` (texte). Déployer.
+5. **GitHub** : redéposez tous les fichiers, avec les nouveaux dossiers `assets/marque/`, `assets/protocole/`, `baserow/`
+   et la page `visiteurs.html`.
+6. **Tablette visiteurs** : `visiteurs.html?k=CLE_VISITEURS` en mode kiosque (même procédure que la borne chauffeurs).
+7. Rechargez les écrans, tablettes et postes avec Ctrl+F5.
+
+---
+
 ## Nouveautés de la version 2.5
 
 - **Ticket du jour.** Chaque arrivée reçoit un numéro (1 pour la première après minuit, puis 2, 3…), enregistré dans le champ
@@ -287,6 +385,8 @@ Si le bouton n'apparaît plus au démarrage, le son est autorisé.
   l'adresse GitHub ne peut pas remplir la table. Un champ piège anti-robot et un contrôle des valeurs complètent le dispositif.
 - Un chauffeur qui valide deux fois dans les 15 min ne crée pas de doublon.
 - Données collectées : nom, entreprise, type de visite, langue, horaires, et si le chauffeur les donne, immatriculation et n° de commande. Aucun numéro de téléphone.
+- Visiteurs : prénom, nom, société, personne visitée, motif, heures d'entrée et de sortie. Profils de chauffeurs habituels : nom,
+  transporteur, plaque, langue. La recherche de profil ne renvoie que le nom abrégé ; la mémoire du téléphone reste sur le téléphone du chauffeur.
   À prévoir avec le référent RGPD : une mention d'information à l'accueil et une durée de conservation
   (par exemple, suppression des lignes de plus de 12 mois dans Baserow).
 
@@ -294,7 +394,8 @@ Si le bouton n'apparaît plus au démarrage, le son est autorisé.
 
 L'offre gratuite Cloudflare autorise 100 000 requêtes par jour. Ordre de grandeur pour Lambres 1 :
 2 écrans × 8 640 + 2 postes de pilotage (rafraîchis seulement quand l'onglet est visible) × 14 400
-+ les téléphones des chauffeurs en attente ≈ 50 000 par jour. Le Worker garde les données 2,5 s en cache
++ les téléphones des chauffeurs en attente ≈ 50 000 par jour. La tablette visiteurs ajoute environ 5 800 requêtes par jour (toutes les 15 s),
+et chaque poste de pilotage autant pour la liste des visiteurs. Le Worker garde les données 2,5 s en cache
 pour limiter les appels à Baserow. Les fréquences se règlent dans `config.js` (`RAFRAICHISSEMENT_S`).
 
 ## Généralisation à d'autres entrepôts

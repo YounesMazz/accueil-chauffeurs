@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tour de contrôle des quais</title>
-<link rel="stylesheet" href="assets/base.css?v=2.5">
+<link rel="stylesheet" href="assets/base.css?v=2.6">
 <style>
   body { background: var(--papier); min-height: 100vh; }
 
@@ -192,6 +192,21 @@
   .carte.vis .depuis { margin-left: auto; text-align: right; font-size: 13px; color: var(--texte-2); white-space: nowrap; }
   .carte.vis .depuis b { display: block; font-size: 15px; color: var(--texte); }
   .vide-vis { font-size: 14px; color: var(--texte-3); padding: 4px 2px; }
+  .vis-tete { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 10px; margin-top: 22px; }
+  .vis-tete .t-vis { margin: 0; }
+  .btn-petit { min-height: 34px; padding: 0 10px; font-size: 13px; }
+  .t-prev { margin: 18px 0 8px; font-size: 15px; font-weight: 700; color: var(--texte-2); }
+  .carte.prev .c-type { background: var(--bleu-clair); color: var(--bleu); }
+  .carte.prev.passee { opacity: .75; }
+  .carte .tag-nv { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--rouge-clair); color: #8E1712; font-size: 11.5px; font-weight: 700; vertical-align: 1px; }
+  .carte.vis .groupe-nb { font-weight: 700; color: var(--texte); }
+  .f-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  .f-grille label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--texte-2); }
+  .f-grille label.large { grid-column: 1 / -1; }
+  .f-grille input, .f-grille select, .f-grille textarea { font: inherit; font-size: 15px; color: var(--texte); padding: 8px 10px; border: 1.5px solid var(--ligne-forte); border-radius: 8px; background: #fff; }
+  .f-grille textarea { min-height: 84px; resize: vertical; }
+  .f-err { color: var(--rouge); font-weight: 600; font-size: 14px; min-height: 1em; }
+  body.sombre .f-grille input, body.sombre .f-grille select, body.sombre .f-grille textarea { background: var(--papier); color: var(--texte); border-color: var(--ligne-forte); }
 
   .sous-type { display: block; font-size: 12px; color: var(--texte-2); }
   .conseil-tag { position: absolute; right: 52px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--jaune); pointer-events: none; }
@@ -221,6 +236,7 @@
   .btn-jaune { background: var(--jaune); color: var(--jaune-encre); }
   .btn-fant { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45); width: 32px; padding: 0; justify-content: center; }
   .emplacement .menu { top: calc(100% - 4px); }
+  .emplacement .menu.vers-haut { top: auto; bottom: calc(100% - 4px); }
   .legende { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 13px; color: var(--texte-2); font-weight: 500; }
   .legende i { display: inline-block; width: 22px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
 
@@ -286,6 +302,7 @@
 </style>
 </head>
 <body>
+<div class="bande-logos"><div data-logos="lg-bande"></div></div>
 <header class="tete">
   <div class="panneau"><div class="marque" id="marque"></div><div><h1>Tour de contrôle des quais</h1><p id="site"></p></div></div>
   <dl class="indic" id="indic"></dl>
@@ -297,6 +314,7 @@
     <a class="ibtn" href="kpi.html" id="l-kpi" title="Indicateurs"></a>
     <a class="ibtn" href="index.html?kiosque=1" target="_blank" rel="noopener" id="l-borne" title="Borne d'enregistrement"></a>
     <a class="ibtn" href="presents.html" target="_blank" rel="noopener" id="l-presents" title="Registre des présents (évacuation, appel)"></a>
+    <a class="ibtn" href="visiteurs.html" target="_blank" rel="noopener" id="l-visiteurs" title="Accueil visiteurs (tablette)"></a>
   </div>
 </header>
 
@@ -304,8 +322,11 @@
   <section aria-labelledby="t-file">
     <h2 id="t-file">File d'attente <span class="nb" id="nb-file"></span></h2>
     <div class="file-liste" id="file"></div>
-    <h2 id="t-vis" class="t-vis">Visiteurs sur le site <span class="nb" id="nb-vis"></span></h2>
+    <div class="vis-tete"><h2 id="t-vis" class="t-vis">Visiteurs sur le site <span class="nb" id="nb-vis"></span></h2>
+      <button type="button" class="btn btn-sec btn-petit" data-act="prevoir" id="btn-prevoir"></button></div>
     <div class="file-liste" id="visiteurs"></div>
+    <h3 class="t-prev">Visites de groupe prévues <span class="nb" id="nb-prev"></span></h3>
+    <div class="file-liste" id="prevues"></div>
   </section>
   <section aria-labelledby="t-plan">
     <div class="plan-tete"><h2 id="t-plan">Plan des quais</h2><p class="aide" id="aide"></p></div>
@@ -337,8 +358,8 @@
 <div id="toast-zone"></div>
 <div class="modale" id="modale" hidden role="dialog" aria-modal="true" aria-labelledby="m-titre"></div>
 
-<script src="config.js?v=2.5"></script>
-<script src="assets/app.js?v=2.5"></script>
+<script src="config.js?v=2.6"></script>
+<script src="assets/app.js?v=2.6"></script>
 <script>
 (function () {
   'use strict';
@@ -352,12 +373,16 @@
   $('l-kpi').innerHTML = icone('chart') + '<span>Indicateurs</span>';
   $('l-borne').innerHTML = icone('tablet') + '<span>Borne</span>';
   $('l-presents').innerHTML = icone('people') + '<span>Présents</span>';
+  $('l-visiteurs').innerHTML = icone('entree') + '<span>Visiteurs</span>';
+  $('btn-prevoir').innerHTML = icone('calendar') + 'Prévoir une visite';
   $('l-borne').href = (CFG.PAGE_BORNE || 'index.html') + '?kiosque=1';
   const SEUIL_OCC_TXT = CFG.SEUIL_OCCUPATION_MIN % 60 === 0 ? (CFG.SEUIL_OCCUPATION_MIN / 60) + ' h' : CFG.SEUIL_OCCUPATION_MIN + ' min';
   $('leg-occ').textContent = SEUIL_OCC_TXT; $('leg-occ2').textContent = SEUIL_OCC_TXT;
 
   const etatUI = { placement: null, menu: null, confirmerSuppr: null, selecteur: null, glisse: false, aRendre: false };
   let rows = [], connus = null, neuves = new Set(), charge = false;
+  // Accueil visiteurs (table Visiteurs, v2.6)
+  let visiteursV = [], visiteursEtat = 'charge', jourV = '', visiteursAnciens = [];
   let son = store.get('acn_son') !== '0';
 
   /* ---------- Son à chaque nouvelle arrivée ---------- */
@@ -498,9 +523,11 @@
       .sort((a, b) => new Date(b.horodatage_sortie) - new Date(a.horodatage_sortie));
     rendreIndicateurs(file, enCours, pris, finis, aujourdhui);
     rendreFile(file, pris);
-    rendreVisiteurs(enCours.filter(r => !estCamion(r) && r.statut === STATUT.QUAI));
+    visiteursAnciens = enCours.filter(r => !estCamion(r) && r.statut === STATUT.QUAI); // visiteurs de l'ancienne borne (avant v2.6)
+    rendreVisiteurs();
     rendrePlan(pris);
     rendreTermines(finis);
+    placerMenus();
     const n = file.filter(r => !r.quai).length;
     document.title = (n ? '(' + n + ') ' : '') + 'Tour de contrôle des quais';
   }
@@ -563,22 +590,150 @@
       '<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="fond" cx="24" cy="24" r="20"/><circle class="val" cx="24" cy="24" r="20" stroke="' + coul + '" stroke-dasharray="' + (part * c).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>' +
       '<b>' + Math.floor(att) + '</b><small>min</small></div>';
   }
-  function rendreVisiteurs(L) {
-    $('nb-vis').textContent = L.length ? L.length + (L.length > 1 ? ' personnes' : ' personne') : '';
-    if (!L.length) { $('visiteurs').innerHTML = '<p class="vide-vis">Aucun visiteur accueilli en ce moment.</p>'; return; }
-    L.sort((a, b) => new Date(a.horodatage_mise_a_quai) - new Date(b.horodatage_mise_a_quai));
-    $('visiteurs').innerHTML = L.map(r => {
-      const t = typologie(r.typologie), conf = etatUI.confirmerSuppr === r.id;
-      return '<article class="carte vis"><div class="c-haut"><span class="c-type" title="' + esc(r.typologie) + '">' + icone(t.icone) + '</span>' +
-        '<div class="c-id"><b>' + tk(r) + esc(r.chauffeur) + '</b><span>' + esc(r.entreprise) + ', ' + esc(r.typologie.toLowerCase()) + '</span></div>' +
-        '<div class="depuis"><b>' + duree(minutesDepuis(r.horodatage_mise_a_quai)) + '</b>accueilli à ' + fmtHeure(r.horodatage_mise_a_quai) + '</div></div>' +
-        '<div class="c-actions"><button type="button" class="btn btn-pri" data-act="partir" data-id="' + r.id + '">' + icone('back') + 'Parti</button>' +
-        '<button type="button" class="btn btn-sec btn-ico" data-act="menu" data-menu="v' + r.id + '" aria-label="Autres actions">' + icone('more') + '</button></div>' +
-        (etatUI.menu === 'v' + r.id ? '<div class="menu" role="menu">' +
-          '<button type="button" role="menuitem" data-act="alaccueil" data-id="' + r.id + '">' + icone('undo') + 'Remettre en attente à l\'accueil</button>' +
-          '<button type="button" role="menuitem" class="danger" data-act="suppr" data-id="' + r.id + '">' + icone('trash') + (conf ? 'Confirmer la suppression' : 'Supprimer (doublon, erreur)') + '</button></div>' : '') +
-        '</article>';
-    }).join('');
+  // Un menu « … » ouvert sur un quai du bas de la cellule s'ouvre vers le haut (sinon le cadre arrondi de la cellule le coupe)
+  function placerMenus() {
+    document.querySelectorAll('.emplacement .menu').forEach(m => {
+      const c = m.closest('.cellule'); if (!c) return;
+      m.classList.remove('vers-haut');
+      const h = m.getBoundingClientRect().height, rc = c.getBoundingClientRect(), re = m.closest('.emplacement').getBoundingClientRect();
+      const bas = rc.bottom - re.bottom, haut = re.top - rc.top;
+      if (h > bas - 4 && haut > bas) m.classList.add('vers-haut');
+    });
+  }
+
+  /* ---------- Visiteurs (accueil visiteurs, table Visiteurs) ---------- */
+  async function chargerVisiteurs() {
+    try {
+      const d = await API.visiteurs(store.get('acn_k') || '', true);
+      visiteursV = d.visiteurs || []; jourV = d.aujourdhui || A.jourDe(new Date(maintenant()).toISOString()); visiteursEtat = 'ok';
+    } catch (e) {
+      if (e.status === 401) return verrouiller();
+      visiteursEtat = e.status === 501 ? 'non-configure' : 'erreur';
+    }
+    rendreVisiteurs();
+  }
+  const cartesVisiteurAncien = (r) => {
+    const t = typologie(r.typologie), conf = etatUI.confirmerSuppr === r.id;
+    return '<article class="carte vis"><div class="c-haut"><span class="c-type" title="' + esc(r.typologie) + '">' + icone(t.icone) + '</span>' +
+      '<div class="c-id"><b>' + tk(r) + esc(r.chauffeur) + '</b><span>' + esc(r.entreprise) + ', ' + esc(r.typologie.toLowerCase()) + '</span></div>' +
+      '<div class="depuis"><b>' + duree(minutesDepuis(r.horodatage_mise_a_quai)) + '</b>accueilli à ' + fmtHeure(r.horodatage_mise_a_quai) + '</div></div>' +
+      '<div class="c-actions"><button type="button" class="btn btn-pri" data-act="partir" data-id="' + r.id + '">' + icone('back') + 'Parti</button>' +
+      '<button type="button" class="btn btn-sec btn-ico" data-act="menu" data-menu="v' + r.id + '" aria-label="Autres actions">' + icone('more') + '</button></div>' +
+      (etatUI.menu === 'v' + r.id ? '<div class="menu" role="menu">' +
+        '<button type="button" role="menuitem" data-act="alaccueil" data-id="' + r.id + '">' + icone('undo') + 'Remettre en attente à l\'accueil</button>' +
+        '<button type="button" role="menuitem" class="danger" data-act="suppr" data-id="' + r.id + '">' + icone('trash') + (conf ? 'Confirmer la suppression' : 'Supprimer (doublon, erreur)') + '</button></div>' : '') +
+      '</article>';
+  };
+  const nomV = (v) => v.type === 'Groupe' ? v.nom : (v.prenom + ' ' + v.nom).trim();
+  const nbPers = (n) => n + (n > 1 ? ' personnes' : ' personne');
+  function libJour(j) {
+    if (j === jourV) return 'Aujourd\'hui';
+    const d = new Date(j + 'T12:00:00'), dem = new Date(jourV + 'T12:00:00'); dem.setDate(dem.getDate() + 1);
+    if (j === A.jourDe(dem.toISOString())) return 'Demain';
+    return d.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  }
+  function carteVisiteur(v) {
+    const groupe = v.type === 'Groupe', conf = etatUI.confirmerSupprV === v.id;
+    const details = groupe
+      ? [v.societe, '<span class="groupe-nb">' + nbPers(v.nb_present || 0) + '</span>' + (v.nb_prevu && v.nb_prevu !== v.nb_present ? ' (' + v.nb_prevu + ' prévues)' : ''), v.personne_visitee ? 'reçu par ' + esc(v.personne_visitee) : '']
+      : [esc(v.societe) + (v.motif ? ', ' + esc(v.motif.toLowerCase()) : ''), v.personne_visitee ? 'reçu par ' + esc(v.personne_visitee) : ''];
+    return '<article class="carte vis"><div class="c-haut"><span class="c-type" title="' + (groupe ? 'Visite de groupe' : 'Visiteur') + '">' + icone(groupe ? 'people' : 'person') + '</span>' +
+      '<div class="c-id"><b>' + esc(nomV(v)) + '</b><span>' + details.filter(Boolean).map(x => groupe && x === v.societe ? esc(x) : x).join(', ') + '</span></div>' +
+      '<div class="depuis"><b>' + duree(minutesDepuis(v.horodatage_arrivee)) + '</b>arrivé' + (groupe ? 's' : '') + ' à ' + fmtHeure(v.horodatage_arrivee) + '</div></div>' +
+      '<div class="c-actions"><button type="button" class="btn btn-pri" data-act="vsortie" data-vid="' + v.id + '">' + icone('sortie') + 'Sortie</button>' +
+      '<button type="button" class="btn btn-sec btn-ico" data-act="menu" data-menu="w' + v.id + '" aria-label="Autres actions">' + icone('more') + '</button></div>' +
+      (etatUI.menu === 'w' + v.id ? '<div class="menu" role="menu">' +
+        (groupe ? '<button type="button" role="menuitem" data-act="vprevu" data-vid="' + v.id + '">' + icone('undo') + 'Pas encore arrivé (remettre en prévue)</button>' : '') +
+        '<button type="button" role="menuitem" class="danger" data-act="vsuppr" data-vid="' + v.id + '">' + icone('trash') + (conf ? 'Confirmer la suppression' : 'Supprimer (doublon, erreur)') + '</button></div>' : '') +
+      '</article>';
+  }
+  function cartePrevue(v) {
+    const passee = v.date_prevue && v.date_prevue < jourV, conf = etatUI.confirmerSupprV === v.id;
+    return '<article class="carte prev vis' + (passee ? ' passee' : '') + '"><div class="c-haut"><span class="c-type" title="Visite prévue">' + icone('calendar') + '</span>' +
+      '<div class="c-id"><b>' + esc(v.nom) + (passee ? '<span class="tag-nv">Non venue</span>' : '') + '</b><span>' + [esc(v.societe), nbPers(v.nb_prevu || 0) + ' prévue' + ((v.nb_prevu || 0) > 1 ? 's' : ''), v.personne_visitee ? 'reçu par ' + esc(v.personne_visitee) : ''].filter(Boolean).join(', ') + '</span></div>' +
+      '<div class="depuis"><b>' + esc(libJour(v.date_prevue)) + '</b>' + (v.heure_prevue ? 'à ' + esc(v.heure_prevue) : 'heure libre') + '</div></div>' +
+      '<div class="c-actions">' + (v.date_prevue === jourV ? '<button type="button" class="btn btn-pri" data-act="varrivee" data-vid="' + v.id + '">' + icone('entree') + 'Arrivée</button>' : '') +
+      '<button type="button" class="btn btn-sec" data-act="vmodifier" data-vid="' + v.id + '">' + icone('edit') + 'Modifier</button>' +
+      '<button type="button" class="btn btn-sec btn-ico" data-act="menu" data-menu="w' + v.id + '" aria-label="Autres actions">' + icone('more') + '</button></div>' +
+      (etatUI.menu === 'w' + v.id ? '<div class="menu" role="menu"><button type="button" role="menuitem" class="danger" data-act="vsuppr" data-vid="' + v.id + '">' + icone('trash') + (conf ? 'Confirmer la suppression' : 'Supprimer la visite') + '</button></div>' : '') +
+      '</article>';
+  }
+  function rendreVisiteurs() {
+    if (!$('visiteurs')) return;
+    const presents = visiteursV.filter(v => v.statut === 'PRESENT').sort((a, b) => new Date(a.horodatage_arrivee) - new Date(b.horodatage_arrivee));
+    const prevues = visiteursV.filter(v => v.statut === 'PREVU').sort((a, b) => (a.date_prevue + (a.heure_prevue || '99')).localeCompare(b.date_prevue + (b.heure_prevue || '99')));
+    const nbPersonnes = presents.reduce((t, v) => t + (v.type === 'Groupe' ? (v.nb_present || 0) : 1), 0) + visiteursAnciens.length;
+    $('nb-vis').textContent = nbPersonnes ? nbPers(nbPersonnes) : '';
+    const html = visiteursAnciens.map(cartesVisiteurAncien).join('') + presents.map(carteVisiteur).join('');
+    $('visiteurs').innerHTML = html ||
+      '<p class="vide-vis">' + (visiteursEtat === 'non-configure' ? 'Accueil visiteurs pas encore branché : ajoutez la table Visiteurs dans le Worker (voir le guide).' : visiteursEtat === 'erreur' ? 'Liste des visiteurs indisponible, nouvel essai dans quelques secondes.' : 'Aucun visiteur sur le site en ce moment.') + '</p>';
+    $('nb-prev').textContent = prevues.length ? String(prevues.length) : '';
+    $('prevues').innerHTML = prevues.length ? prevues.map(cartePrevue).join('') : '<p class="vide-vis">Aucune visite de groupe prévue. Utilisez « Prévoir une visite » pour préparer une visite KTN, client…</p>';
+    $('btn-prevoir').hidden = visiteursEtat === 'non-configure';
+  }
+  async function actionVisiteur(act, id) {
+    const v = visiteursV.find(x => x.id === id);
+    if (act === 'vmodifier') return ouvrirPrevision(v);
+    if (act === 'varrivee') return ouvrirArriveeGroupe(v);
+    if (act === 'vsuppr' && etatUI.confirmerSupprV !== id) { etatUI.confirmerSupprV = id; return rendreVisiteurs(); }
+    etatUI.menu = null; etatUI.confirmerSupprV = null;
+    try {
+      if (act === 'vsortie') {
+        await API.visiteurSortie(id, store.get('acn_k') || '', true);
+        toast('Sortie de ' + (v ? nomV(v) : 'la visite') + ' enregistrée.', async () => { try { await API.visiteurCorrection(id, 'PRESENT'); } catch (e) { toast(e.message, null, true); } chargerVisiteurs(); });
+      } else if (act === 'vprevu') {
+        await API.visiteurCorrection(id, 'PREVU'); toast((v ? v.nom : 'Visite') + ' remise en visite prévue.');
+      } else if (act === 'vsuppr') {
+        await API.visiteurSupprimer(id); toast((v ? nomV(v) : 'Visite') + ' supprimé' + (v && v.type === 'Groupe' ? 'e' : '') + '.');
+      }
+    } catch (e) { if (e.status === 401) return verrouiller(); toast(e.message, null, true); }
+    chargerVisiteurs();
+  }
+  function ouvrirPrevision(v) {
+    etatUI.menu = null;
+    const m = $('modale'), d = v || { date_prevue: jourV || A.jourDe(new Date().toISOString()), nb_prevu: '' };
+    const motifs = (CFG.VISITEURS && CFG.VISITEURS.motifs) || [];
+    m.innerHTML = '<form class="boite" id="f-prev"><h2 id="m-titre">' + (v ? 'Modifier la visite prévue' : 'Prévoir une visite de groupe') + '</h2>' +
+      '<p>À l\'arrivée, le groupe confirme seulement le nombre de personnes présentes sur la tablette de l\'accueil.</p>' +
+      '<div class="f-grille">' +
+      '<label class="large">Nom de la visite *<input name="nom" required maxlength="60" placeholder="Visite KTN, comité client…" value="' + esc(d.nom || '') + '"></label>' +
+      '<label>Société ou organisme<input name="societe" maxlength="60" value="' + esc(d.societe || '') + '"></label>' +
+      '<label>Personne qui reçoit<input name="personne_visitee" maxlength="60" value="' + esc(d.personne_visitee || '') + '"></label>' +
+      '<label>Date *<input name="date_prevue" type="date" required value="' + esc(d.date_prevue || '') + '"></label>' +
+      '<label>Heure<input name="heure_prevue" type="time" value="' + esc(d.heure_prevue || '') + '"></label>' +
+      '<label>Nombre de personnes prévu *<input name="nb_prevu" type="number" min="1" max="500" required value="' + esc(d.nb_prevu || '') + '"></label>' +
+      '<label>Motif<select name="motif"><option value=""></option>' + motifs.map(x => '<option' + (x === d.motif ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></label>' +
+      '<label class="large">Liste des noms (facultatif, un par ligne)<textarea name="liste_noms">' + esc(d.liste_noms || '') + '</textarea></label>' +
+      '</div><div class="f-err" id="f-err" role="alert"></div>' +
+      '<div class="bas"><button type="button" class="btn btn-sec" data-fermer="1">Annuler</button><button type="submit" class="btn btn-pri">' + icone('check') + 'Enregistrer</button></div></form>';
+    m.hidden = false;
+    m.onclick = (e) => { if (e.target === m || e.target.closest('[data-fermer]')) fermerMotif(); };
+    $('f-prev').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target), p = Object.fromEntries(f.entries());
+      if (v) p.id = v.id;
+      p.nb_prevu = parseInt(p.nb_prevu, 10);
+      try { await API.visitePrevue(p); fermerMotif(); toast('Visite « ' + p.nom + ' » ' + (v ? 'modifiée' : 'prévue') + ' pour ' + libJour(p.date_prevue).toLowerCase() + '.'); chargerVisiteurs(); }
+      catch (err) { if (err.status === 401) return verrouiller(); $('f-err').textContent = err.message; }
+    });
+    setTimeout(() => { const i = m.querySelector('input[name=nom]'); if (i) i.focus(); }, 30);
+  }
+  function ouvrirArriveeGroupe(v) {
+    etatUI.menu = null;
+    const m = $('modale');
+    m.innerHTML = '<form class="boite" id="f-arr"><h2 id="m-titre">Arrivée : ' + esc(v.nom) + '</h2>' +
+      '<p>' + nbPers(v.nb_prevu || 0) + ' prévue' + ((v.nb_prevu || 0) > 1 ? 's' : '') + '. Combien de personnes sont présentes ?</p>' +
+      '<div class="f-grille"><label>Personnes présentes<input name="nb" type="number" min="1" max="500" required value="' + esc(v.nb_prevu || 1) + '"></label></div>' +
+      '<div class="f-err" id="f-err" role="alert"></div>' +
+      '<div class="bas"><button type="button" class="btn btn-sec" data-fermer="1">Annuler</button><button type="submit" class="btn btn-pri">' + icone('check') + 'Confirmer l\'arrivée</button></div></form>';
+    m.hidden = false;
+    m.onclick = (e) => { if (e.target === m || e.target.closest('[data-fermer]')) fermerMotif(); };
+    $('f-arr').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nb = parseInt(new FormData(e.target).get('nb'), 10);
+      try { await API.groupeArrivee(v.id, nb, store.get('acn_k') || '', true); fermerMotif(); toast(v.nom + ' : arrivée de ' + nbPers(nb) + ' enregistrée.'); chargerVisiteurs(); }
+      catch (err) { if (err.status === 401) return verrouiller(); $('f-err').textContent = err.message; }
+    });
   }
 
   function rendreFile(file, pris) {
@@ -689,12 +844,14 @@
   /* ---------- Délégation des clics ---------- */
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
-    if (!b) { if (etatUI.menu && !e.target.closest('.menu')) { etatUI.menu = null; etatUI.confirmerSuppr = null; rendre(); } return; }
+    if (!b) { if (etatUI.menu && !e.target.closest('.menu')) { etatUI.menu = null; etatUI.confirmerSuppr = null; etatUI.confirmerSupprV = null; rendre(); } return; }
     const row = rows.find(r => String(r.id) === b.dataset.id);
     const act = b.dataset.act;
     if (act === 'menu') { etatUI.menu = etatUI.menu === b.dataset.menu ? null : b.dataset.menu; etatUI.confirmerSuppr = null; return rendre(); }
     if (act === 'annuler') { etatUI.placement = null; return rendre(); }
     if (act === 'bloquer') return ouvrirBlocage(Number(b.dataset.q));
+    if (act === 'prevoir') return ouvrirPrevision(null);
+    if (b.dataset.vid) return actionVisiteur(act, Number(b.dataset.vid));
     if (!row) return;
     switch (act) {
       case 'placer': etatUI.placement = etatUI.placement === row.id ? null : row.id; etatUI.menu = null; return rendre();
@@ -823,7 +980,7 @@
     const pin = $('in-pin').value.trim();
     $('pin-err').textContent = '';
     try {
-      if (await API.verifierPin(pin)) { API.memoriserPin(pin); $('verrou').hidden = true; $('in-pin').value = ''; charger(); }
+      if (await API.verifierPin(pin)) { API.memoriserPin(pin); $('verrou').hidden = true; $('in-pin').value = ''; charger(); chargerVisiteurs(); }
       else $('pin-err').textContent = 'Code incorrect.';
     } catch (err) { $('pin-err').textContent = 'Serveur injoignable, réessayez.'; }
   });
@@ -833,12 +990,13 @@
 
   async function demarrer() {
     if (!API.demo && !API.pin()) return verrouiller();
-    charger();
+    charger(); chargerVisiteurs();
   }
   demarrer();
   setInterval(() => { if (document.visibilityState === 'visible' && $('verrou').hidden) charger(); }, CFG.RAFRAICHISSEMENT_S.pilotage * 1000);
+  setInterval(() => { if (document.visibilityState === 'visible' && $('verrou').hidden) chargerVisiteurs(); }, (CFG.RAFRAICHISSEMENT_S.visiteurs || 15) * 1000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') charger(); });
-  window.addEventListener('storage', (e) => { if (e.key === A.CLE_DEMO) charger(); });
+  window.addEventListener('storage', (e) => { if (e.key === A.CLE_DEMO) charger(); if (e.key === 'acn_visiteurs_demo_v1') chargerVisiteurs(); });
   A.bandeauDemo({ simuler: true, onChange: charger });
 })();
 </script>
