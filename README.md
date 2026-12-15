@@ -374,6 +374,18 @@ Pour vérifier sur l'écran installé : ouvrez `ecran.html?voix=test`, la page l
 « Activer les annonces vocales » : un clic suffit pour la journée. Pour s'en passer, lancez le navigateur en kiosque avec l'option d'autoplay,
 par exemple `msedge --kiosk "https://younesmazz.github.io/accueil-chauffeurs/ecran.html?k=CLE" --edge-kiosk-type=fullscreen --autoplay-policy=no-user-gesture-required`.
 Si le bouton n'apparaît plus au démarrage, le son est autorisé.
+Attention : si Edge tourne déjà en arrière-plan au démarrage du PC, il ignore ces options. Sur le PC de la TV, ouvrez
+`edge://settings/system` et désactivez **Accélération du démarrage** et **Continuer à exécuter les extensions et applications en
+arrière-plan**. Sinon, le son est de nouveau bloqué après chaque rechargement automatique de l'écran (mise à jour sur GitHub).
+
+**Voix de secours et pastille d'état (v2.6).** Si la voix en ligne ne démarre pas (réseau, proxy), l'annonce est refaite avec une
+voix installée sur le PC, dans la langue du chauffeur si Windows l'a, sinon en anglais. Une pastille à gauche de l'horloge indique l'état du son :
+- haut-parleur vert : annonces vocales actives (survol : heure de la dernière annonce réussie) ;
+- orange « Voix de secours à 14:32 » : la voix en ligne n'a pas répondu, la voix du PC a pris le relais : vérifier internet ;
+- rouge « Annonce ratée à 14:32 » : aucune voix n'a pu parler : vérifier internet, le volume et la sortie son de Windows (HDMI) ;
+- rouge « Son bloqué » : le navigateur attend un clic, touchez la pastille ou l'écran.
+
+La pastille repasse au vert dès l'annonce réussie suivante.
 
 ---
 

@@ -24,6 +24,17 @@
   .logos.lg-tv { font-size: 2.6vh; align-self: center; padding: 1.1vh 1.6vh; border-radius: 1.2vh; }
   .logos.lg-tv img { height: 3.6vh; } .logos.lg-tv img + img { height: 3.3vh; }
   body.nuit .logos.lg-tv { opacity: .75; }
+  /* Pastille d'état du son (pour l'équipe) : vert = annonces OK, orange = voix de secours, rouge = annonce ratée ou son bloqué */
+  .son { flex: none; align-self: center; display: inline-flex; align-items: center; gap: .9vh; padding: .9vh 1.3vh; border: 0; border-radius: 99px;
+    font-family: var(--f-texte); font-size: 1.9vh; font-weight: 700; color: #fff; cursor: default; }
+  .son[hidden] { display: none; }
+  .son .ico { width: 3vh; height: 3vh; }
+  .son.ok { background: rgba(99,207,147,.18); color: #8FE0B0; }
+  .son.secours { background: #B45309; }
+  .son.erreur, .son.bloque { background: #C61F19; }
+  .son.bloque { cursor: pointer; animation: son-clignote 2s ease-in-out infinite; }
+  @keyframes son-clignote { 50% { opacity: .55; } }
+  @media (prefers-reduced-motion: reduce) { .son.bloque { animation: none; } }
   .horloge { flex: none; min-width: 24vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding: 0 .6vh; }
   .horloge b { font-family: var(--f-titre); font-weight: 600; font-size: 8.4vh; line-height: .95; font-variant-numeric: tabular-nums; }
   .horloge span { font-size: 2.3vh; opacity: .75; font-weight: 500; }
@@ -228,6 +239,7 @@
       <div><h1 id="titre">Accueil chauffeurs</h1><p id="site"></p></div>
     </div>
     <div data-logos="lg-tv"></div>
+    <button type="button" class="son" id="son" hidden></button>
     <div class="horloge"><b id="heure">--:--</b><span id="date"></span></div>
   </header>
   <div class="entetes" aria-hidden="true"><i></i><span id="h-chauffeur"></span><span id="h-type"></span><span id="h-entreprise"></span><span id="h-statut"></span><span id="h-quai"></span></div>
@@ -517,8 +529,23 @@
 
   /* Annonces vocales */
   $('btn-activer').innerHTML = icone('soundOn') + '<span>Activer les annonces vocales</span>';
-  $('btn-activer').addEventListener('click', () => { window.ANNONCES.debloquer(); $('activer').hidden = true; });
-  window.ANNONCES.init({ surChangement: rendreListe, surBlocage: () => { $('activer').hidden = false; } });
+  $('btn-activer').addEventListener('click', () => { window.ANNONCES.debloquer(); $('activer').hidden = true; peindreSon(window.ANNONCES.son()); });
+  function peindreSon(e) {
+    const z = $('son'); if (!z) return;
+    if (!window.ANNONCES.actif()) { z.hidden = true; return; }
+    const h = e.t ? window.ACN.fmtHeure(new Date(e.t).toISOString()) : '';
+    const c = {
+      ok: ['soundOn', '', 'Annonces vocales actives' + (h ? ' (dernière réussie à ' + h + ')' : '')],
+      secours: ['soundOn', 'Voix de secours à ' + h, 'La voix en ligne n\'a pas répondu à ' + h + ' : annonce faite avec la voix installée sur le PC' + (e.detail ? ' (' + e.detail + ')' : '') + '. Vérifiez la connexion internet de l\'écran.'],
+      erreur: ['soundOff', 'Annonce ratée à ' + h, 'Aucune voix n\'a pu faire l\'annonce de ' + h + (e.detail ? ' (' + e.detail + ')' : '') + '. Vérifiez internet, le volume et la sortie son de Windows.'],
+      bloque: ['soundOff', 'Son bloqué', 'Le navigateur bloque le son : touchez l\'écran ou ce bouton. Pour l\'éviter, lancez Edge avec --autoplay-policy=no-user-gesture-required.']
+    }[e.etat] || ['soundOn', '', ''];
+    z.hidden = false; z.className = 'son ' + e.etat; z.title = c[2]; z.setAttribute('aria-label', c[2]);
+    z.innerHTML = icone(c[0]) + (c[1] ? '<span>' + esc(c[1]) + '</span>' : '');
+  }
+  $('son').addEventListener('click', () => { if (window.ANNONCES.son().etat === 'bloque') { window.ANNONCES.debloquer(); $('activer').hidden = true; } });
+  window.ANNONCES.init({ surChangement: rendreListe, surBlocage: () => { $('activer').hidden = false; }, surEtat: peindreSon });
+  peindreSon(window.ANNONCES.son());
   if (new URLSearchParams(location.search).get('voix') === 'test') testVoix();
   function testVoix() {
     const z = $('test-voix'); z.hidden = false;

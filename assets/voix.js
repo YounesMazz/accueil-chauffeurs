@@ -13,8 +13,14 @@
   const synth = ('speechSynthesis' in window) ? window.speechSynthesis : null;
 
   let voix = [], file = [], parle = false, debloque = false, actif = false, ctx = null, enCours = null, premier = true;
-  let surChangement = () => {}, surBlocage = () => {};
+  let surChangement = () => {}, surBlocage = () => {}, surEtat = () => {};
   const suivis = new Map();
+
+  /* État du son, affiché par l'écran (pastille haut-parleur) :
+     ok (vert) | secours (orange : la voix en ligne a échoué, la voix installée sur le PC a pris le relais)
+     erreur (rouge : annonce ratée) | bloque (rouge : le navigateur attend un clic) */
+  const son = { etat: 'ok', t: null, detail: '' };
+  function noterSon(etat, detail) { son.etat = etat; son.t = Date.now(); son.detail = detail || ''; try { surEtat(Object.assign({}, son)); } catch (e) { /* écran */ } }
 
   function chargerVoix() { voix = synth ? synth.getVoices() : []; }
 
@@ -30,6 +36,12 @@
     let code = I18N[langue] ? langue : 'fr', v = voixPour(code);
     if (!v && code !== P.langue_secours) { const s = voixPour(P.langue_secours); if (s) { code = P.langue_secours; v = s; } }
     return { code, voix: v };
+  }
+  // Voix installée sur le PC (sans internet) pour une langue, si elle existe
+  function voixLocale(code) {
+    const cible = (BCP47[code] || code).toLowerCase();
+    const cands = voix.filter(v => v.localService && v.lang && v.lang.replace('_', '-').toLowerCase().split('-')[0] === code);
+    return cands.sort((a, b) => (b.lang.replace('_', '-').toLowerCase() === cible) - (a.lang.replace('_', '-').toLowerCase() === cible))[0] || null;
   }
   function texte(row, type, code) {
     const T = I18N[code];
@@ -59,19 +71,33 @@
     if (!actif) return;
     file = file.filter(a => a.id !== row.id);
     const c = choisir(row.langue);
-    file.push({ id: row.id, type, texte: texte(row, type, c.code), voix: c.voix, lang: BCP47[c.code] });
+    file.push({ id: row.id, type, texte: texte(row, type, c.code), voix: c.voix, lang: BCP47[c.code], code: c.code, row });
     traiter();
   }
 
   function dire(a, apres) {
+    // Moteur de synthèse resté en pause ou bloqué (onglet passé en arrière-plan, annonce précédente jamais terminée) : on le relance
+    try { if (synth.paused) synth.resume(); if (synth.speaking || synth.pending) synth.cancel(); } catch (e) { /* navigateur */ }
     const u = new SpeechSynthesisUtterance(a.texte);
     u.lang = a.lang; if (a.voix) u.voice = a.voix; u.rate = P.vitesse; u.volume = 1;
-    let fini = false;
-    const garde = setTimeout(() => { synth.cancel(); fin(); }, 25000); // sécurité si le navigateur ne signale pas la fin
-    function fin(e) { if (fini) return; fini = true; clearTimeout(garde); apres(e); }
+    let fini = false, parti = false;
+    const garde = setTimeout(() => { synth.cancel(); fin({ error: 'timeout' }); }, 25000); // le navigateur n'a jamais signalé la fin
+    // Une voix en ligne qui ne démarre pas en 6 s (réseau, proxy) est considérée en échec
+    const depart = setTimeout(() => { if (!parti) { synth.cancel(); fin({ error: 'pas-de-demarrage' }); } }, 6000);
+    function fin(e) { if (fini) return; fini = true; clearTimeout(garde); clearTimeout(depart); apres(e); }
+    u.onstart = () => { parti = true; };
     u.onend = () => fin();
     u.onerror = (e) => fin(e);
     synth.speak(u);
+  }
+  const ERREURS_IGNOREES = ['interrupted', 'canceled'];
+  // Après un échec de la voix en ligne, même annonce avec la voix installée sur le PC (une seule fois)
+  function versionLocale(a) {
+    if (a.local || !a.voix || a.voix.localService) return null;
+    const v = voixLocale(a.code) || (a.code !== P.langue_secours ? voixLocale(P.langue_secours) : null);
+    if (!v) return null;
+    const code = v.lang.replace('_', '-').toLowerCase().split('-')[0];
+    return Object.assign({}, a, { voix: v, lang: v.lang, code, local: true, texte: a.row ? texte(a.row, a.type, code) : a.texte });
   }
 
   function traiter() {
@@ -80,15 +106,25 @@
     const a = file.shift();
     enCours = a.id; surChangement();
     carillon().then(() => {
-      let n = 0;
+      let n = 0, courante = a, reussi = false;
       const suite = (e) => {
         if (e && e.error === 'not-allowed') {
-          debloque = false; parle = false; enCours = null; file.unshift(a); surChangement(); surBlocage(); return;
+          debloque = false; parle = false; enCours = null; file.unshift(a); surChangement(); noterSon('bloque'); surBlocage(); return;
         }
-        if (++n < P.repetitions) setTimeout(() => dire(a, suite), 1200);
+        if (e && ERREURS_IGNOREES.indexOf(e.error) < 0) {
+          const loc = versionLocale(courante);
+          if (loc) { courante = loc; setTimeout(() => dire(courante, suite), 400); return; } // nouvel essai, même répétition
+          if (!reussi) noterSon('erreur', e.error);
+        } else if (!e) {
+          reussi = true;
+          if (courante.local) noterSon('secours', courante.voix ? courante.voix.name : '');
+          else if (son.etat !== 'ok' || son.t === null) noterSon('ok');
+          else son.t = Date.now();
+        }
+        if (++n < P.repetitions) setTimeout(() => dire(courante, suite), 1200);
         else { parle = false; enCours = null; surChangement(); setTimeout(traiter, 1500); }
       };
-      dire(a, suite);
+      dire(courante, suite);
     });
   }
 
@@ -133,19 +169,20 @@
     if (!synth) return;
     try { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) { ctx = null; }
     const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u);
-    debloque = true; traiter();
+    debloque = true; if (son.etat === 'bloque') noterSon('ok'); traiter();
   }
 
   function init(o) {
     o = o || {};
     surChangement = o.surChangement || surChangement;
     surBlocage = o.surBlocage || surBlocage;
+    surEtat = o.surEtat || surEtat;
     actif = !!synth && P.active && new URLSearchParams(location.search).get('voix') !== '0';
     if (!actif) return false;
     chargerVoix();
     if ('onvoiceschanged' in synth) synth.onvoiceschanged = chargerVoix;
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; }
-    sonder((ok) => { if (ok) { debloque = true; traiter(); } else surBlocage(); });
+    sonder((ok) => { if (ok) { debloque = true; traiter(); } else { noterSon('bloque'); surBlocage(); } });
     return true;
   }
 
@@ -163,9 +200,10 @@
   }
   function annoncerTexte(o) {
     const c = choisir(o.langue);
-    file.push({ id: o.id, type: o.type, texte: texte({ chauffeur: 'Michel Dupont', quai: 4 }, o.type, c.code), voix: c.voix, lang: BCP47[c.code] });
+    const row = { chauffeur: 'Michel Dupont', quai: 4 };
+    file.push({ id: o.id, type: o.type, texte: texte(row, o.type, c.code), voix: c.voix, lang: BCP47[c.code], code: c.code, row });
     actif = true; traiter();
   }
 
-  window.ANNONCES = { init, suivre, debloquer, diagnostic, essayer, enCours: () => enCours, actif: () => actif, debloque: () => debloque };
+  window.ANNONCES = { init, suivre, debloquer, diagnostic, essayer, enCours: () => enCours, actif: () => actif, debloque: () => debloque, son: () => Object.assign({}, son) };
 })();
