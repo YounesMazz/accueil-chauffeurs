@@ -7,8 +7,10 @@ window.APP_CONFIG = {
   // Laisser vide = MODE DÉMO : données fictives stockées dans le navigateur.
   API_URL: 'https://accueil-chauffeurs.ymazouz.workers.dev',
 
-  // Page de la borne (cible du QR code). Ne pas changer sauf renommage du fichier.
-  PAGE_BORNE: 'index.html',
+  // Cible du QR code (écran TV et affiche). Par défaut la borne : 'index.html'.
+  // Une adresse complète est possible (page de redirection) : elle reçoit ?k=CLE en plus
+  // et doit renvoyer vers la borne avec la clé, sinon l'enregistrement échoue.
+  PAGE_BORNE: 'https://table-builder-bils-acceuil-chauffeur.pingflow.io/QRcode',
 
   // Logos affichés en haut de tous les écrans (dans cet ordre)
   LOGOS_ENTREPRISE: [
@@ -159,6 +161,7 @@ window.APP_CONFIG = {
   VOIX: {
     active: true,
     repetitions: 2,        // chaque annonce est dite 2 fois
+    pause_s: 2,            // silence de 2 s entre les deux répétitions
     rappel_min: 10,        // nouveau rappel si le chauffeur appelé n'est pas à quai au bout de 10 min…
     rappels_max: 2,        // … au plus 2 fois
     annoncer_fin: true,    // annonce aussi « Opération terminée, récupérez vos clés »
