@@ -778,7 +778,19 @@
     document.body.appendChild(b);
   }
 
+  /* ---------- Liens entre écrans ----------
+     Dans le cadre d'une page Pingflow, un bouton qui ouvre un nouvel onglet pointe vers la page
+     Pingflow (CFG.LIENS) ; un lien qui reste dans le même onglet garde l'adresse directe, qui
+     s'ouvre dans le cadre (sinon la page Pingflow s'afficherait dans elle-même). Hors cadre et
+     en démo : adresse directe, comme avant. */
+  const DANS_CADRE = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+  function lien(nom, direct, nouvelOnglet) {
+    const p = (CFG.LIENS || {})[nom];
+    return (p && DANS_CADRE && nouvelOnglet && !API.demo) ? p : direct;
+  }
+
   window.ACN = {
+    lien, DANS_CADRE,
     CFG, STATUT, ORDRE, store, maintenant, fmtHeure, fmtDate, minutesEntre, minutesDepuis, duree, partiesLocales, equipeDe,
     etat, celluleDe, tousLesQuais, typologie, quaisPris, transition, normaliserNom, normaliserEntreprise,
     normaliserPlaque, normaliserCommande, fileAttente, CLE_DEMO, planSite, flap, mouvementReduit, TYPO_HS, estHS, estCamion, nomCourt,

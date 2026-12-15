@@ -117,6 +117,34 @@ Avec `CLE` = la valeur de `CHECKIN_KEY` :
 | Registre des présents | `https://younesmazz.github.io/accueil-chauffeurs/presents.html` (à mettre en favori sur le téléphone du chef d'équipe et du SST ; les visiteurs s'y affichent sur un poste où le code de la tour a été saisi) |
 | Tablette accueil visiteurs | `https://younesmazz.github.io/accueil-chauffeurs/visiteurs.html?k=CLE_VISITEURS` (avec `CLE_VISITEURS` = la valeur de `VISITEURS_KEY`) |
 
+#### Adresses publiques sur Pingflow (version 2.6.2)
+
+Pour ne pas afficher l'adresse GitHub, chaque écran a une page Pingflow qui l'affiche dans un cadre :
+
+| Écran | Page Pingflow | Adresse affichée dans le cadre |
+|---|---|---|
+| QR code (téléphones) | `…pingflow.io/QRcode` | `index.html?k=CLE` |
+| Borne chauffeurs (tablette) | `…pingflow.io/borne_chauffeur` | `index.html?kiosque=1&k=CLE` |
+| Salle d'attente | `…pingflow.io/salle_attente` | `ecran.html?k=CLE` |
+| Borne visiteurs | `…pingflow.io/borne_visiteur` | `visiteurs.html` |
+| Tour de contrôle | `…pingflow.io/tour_de_controle` | `pilotage.html` |
+| Indicateurs | `…pingflow.io/KPI` | `kpi.html` |
+| Registre des présents | `…pingflow.io/registre` | `presents.html` |
+
+(`…` = `https://table-builder-bils-acceuil-chauffeur`.) Dans `config.js`, `PAGE_BORNE` est la cible du QR code
+et `LIENS` donne les pages Pingflow. Quand l'outil est ouvert depuis Pingflow, les boutons qui ouvrent un autre écran
+dans un nouvel onglet (Écran accueil, Borne, Présents, Visiteurs) ouvrent la page Pingflow ; les liens qui restent dans
+le même onglet (Indicateurs, Tour de contrôle) chargent la page dans le cadre. Ouvert en direct ou en démo, rien ne change.
+
+Le cadre Pingflow (Baserow, source « URL ») est isolé : `allow-scripts allow-forms allow-popups allow-same-origin`.
+Dans ce cadre, **l'impression (bouton `Imprimer` du registre) et les téléchargements (exports CSV et Excel des
+indicateurs) sont bloqués** par le navigateur, et la hauteur est fixe. D'où :
+- **TV et tablettes en mode kiosque : garder les adresses directes** (aucune barre d'adresse n'est visible en kiosque).
+- **Borne visiteurs** : la page Pingflow n'a pas la clé visiteurs ; elle ne marche que sur un poste où le code de la tour
+  a été saisi. La tablette garde l'adresse directe avec `?k=CLE_VISITEURS` (ne pas mettre cette clé dans une page publique).
+- **Imprimer le registre ou exporter les indicateurs** : depuis l'adresse directe, ou en passant la page Pingflow
+  en mode « Embarquer » si ce mode lève ces blocages (à vérifier).
+
 - **Tablettes** : mode kiosque via le MDM (ou épinglage d'écran Android / Accès guidé iPad). En mode `kiosque=1`,
   la borne revient seule aux drapeaux 12 s après chaque enregistrement et après 90 s sans contact.
 - **TV** : navigateur en plein écran (`chrome --kiosk <adresse>`) ou clé HDMI. L'écran se met à jour toutes les 10 s.
@@ -360,7 +388,8 @@ Quand un quai est attribué, l'écran joue un carillon puis annonce, **dans la l
 « Piotr Kowalski. Proszę podjechać do rampy 4. Po podstawieniu pod rampę proszę oddać klucze w biurze recepcji. »
 La ligne du chauffeur s'entoure de jaune pendant l'annonce.
 
-- Chaque annonce est dite 2 fois. Si le chauffeur n'est toujours pas à quai au bout de 10 min, elle est répétée (2 rappels au plus).
+- Chaque annonce est dite 2 fois, avec 2 s de silence entre les deux (`pause_s`). Si le chauffeur n'est toujours pas à quai au bout de 10 min, elle est répétée (2 rappels au plus).
+- La même annonce (même chauffeur, même quai) n'est jamais refaite dans les 90 s, sauf avec le bouton « Rappeler » de la tour de contrôle.
 - En fin d'opération : « Opération terminée. Récupérez vos clés au bureau d'accueil. »
 - Réglages dans `config.js`, bloc `VOIX` (répétitions, rappels, annonce de fin, langue de secours, débit).
 - Deux écrans dans la même salle : ajoutez `?voix=0` à l'adresse de l'un des deux pour ne pas entendre l'annonce en double.
@@ -378,14 +407,22 @@ Attention : si Edge tourne déjà en arrière-plan au démarrage du PC, il ignor
 `edge://settings/system` et désactivez **Accélération du démarrage** et **Continuer à exécuter les extensions et applications en
 arrière-plan**. Sinon, le son est de nouveau bloqué après chaque rechargement automatique de l'écran (mise à jour sur GitHub).
 
-**Voix de secours et pastille d'état (v2.6).** Si la voix en ligne ne démarre pas (réseau, proxy), l'annonce est refaite avec une
-voix installée sur le PC, dans la langue du chauffeur si Windows l'a, sinon en anglais. Une pastille à gauche de l'horloge indique l'état du son :
+**Voix de secours et pastille d'état (v2.6).** Si la voix en ligne n'a pas pu parler du tout (le navigateur signale une erreur
+réseau avant le début de la phrase), cette répétition est dite avec une voix installée sur le PC, dans la langue du chauffeur si
+Windows l'a, sinon en anglais. La voix de secours **remplace** la voix en ligne, elle ne s'ajoute jamais : une phrase déjà prononcée
+n'est jamais redite. Une pastille à gauche de l'horloge indique l'état du son :
 - haut-parleur vert : annonces vocales actives (survol : heure de la dernière annonce réussie) ;
 - orange « Voix de secours à 14:32 » : la voix en ligne n'a pas répondu, la voix du PC a pris le relais : vérifier internet ;
 - rouge « Annonce ratée à 14:32 » : aucune voix n'a pu parler : vérifier internet, le volume et la sortie son de Windows (HDMI) ;
 - rouge « Son bloqué » : le navigateur attend un clic, touchez la pastille ou l'écran.
 
 La pastille repasse au vert dès l'annonce réussie suivante.
+
+**Correctif 2.6.1.** De temps en temps, l'annonce était entendue 4 fois : 2 fois avec la voix normale, puis 2 fois avec la voix du PC,
+avec des silences trop courts. La v2.6 considérait à tort la voix en ligne comme en panne quand Edge signalait le début de la phrase
+en retard (plus de 6 s) ou une erreur après l'avoir prononcée, et relançait alors l'annonce avec la voix du PC. Désormais la voix
+n'est jamais coupée pendant qu'elle parle, la voix de secours ne sert que si la voix en ligne n'a rien dit, et une réponse réseau en
+retard ne peut plus relancer une annonce déjà faite.
 
 ---
 

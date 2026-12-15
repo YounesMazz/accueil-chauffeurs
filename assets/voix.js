@@ -67,31 +67,41 @@
     });
   }
 
-  function annoncer(row, type) {
+  /* Anti-doublon : la même annonce (même chauffeur, même quai) n'est pas refaite dans les 90 s,
+     même si l'état lu au rafraîchissement a « clignoté » (réponse réseau en retard, réponse ancienne…).
+     Seuls le bouton « Rappeler » et le rappel automatique au bout de 10 min forcent une nouvelle annonce. */
+  const dejaDit = new Map();
+  const ANTI_DOUBLON_MS = 90000;
+  function annoncer(row, type, force) {
     if (!actif) return;
+    const d = dejaDit.get(row.id), t = Date.now();
+    if (!force && d && d.type === type && d.q === row.quai && t - d.t < ANTI_DOUBLON_MS) return;
+    dejaDit.set(row.id, { type, q: row.quai, t });
+    for (const [id, x] of dejaDit) if (t - x.t > 3 * ANTI_DOUBLON_MS) dejaDit.delete(id);
     file = file.filter(a => a.id !== row.id);
     const c = choisir(row.langue);
     file.push({ id: row.id, type, texte: texte(row, type, c.code), voix: c.voix, lang: BCP47[c.code], code: c.code, row });
     traiter();
   }
 
+  /* Une annonce = un énoncé. Comme avant la v2.6 : on ne coupe jamais une voix qui parle,
+     on laisse le navigateur signaler la fin. « parti » = la voix a commencé à parler. */
   function dire(a, apres) {
-    // Moteur de synthèse resté en pause ou bloqué (onglet passé en arrière-plan, annonce précédente jamais terminée) : on le relance
-    try { if (synth.paused) synth.resume(); if (synth.speaking || synth.pending) synth.cancel(); } catch (e) { /* navigateur */ }
+    try { if (synth.paused) synth.resume(); } catch (e) { /* navigateur */ }
     const u = new SpeechSynthesisUtterance(a.texte);
     u.lang = a.lang; if (a.voix) u.voice = a.voix; u.rate = P.vitesse; u.volume = 1;
     let fini = false, parti = false;
-    const garde = setTimeout(() => { synth.cancel(); fin({ error: 'timeout' }); }, 25000); // le navigateur n'a jamais signalé la fin
-    // Une voix en ligne qui ne démarre pas en 6 s (réseau, proxy) est considérée en échec
-    const depart = setTimeout(() => { if (!parti) { synth.cancel(); fin({ error: 'pas-de-demarrage' }); } }, 6000);
-    function fin(e) { if (fini) return; fini = true; clearTimeout(garde); clearTimeout(depart); apres(e); }
+    const garde = setTimeout(() => { synth.cancel(); fin(); }, 30000); // sécurité si le navigateur ne signale jamais la fin
+    function fin(e) { if (fini) return; fini = true; clearTimeout(garde); apres(e, parti); }
     u.onstart = () => { parti = true; };
+    u.onboundary = () => { parti = true; };
     u.onend = () => fin();
     u.onerror = (e) => fin(e);
     synth.speak(u);
   }
-  const ERREURS_IGNOREES = ['interrupted', 'canceled'];
-  // Après un échec de la voix en ligne, même annonce avec la voix installée sur le PC (une seule fois)
+  // Erreurs qui signifient « la voix n'a pas pu parler » (voix en ligne sans réseau, voix indisponible…)
+  const ECHECS_VOIX = ['network', 'synthesis-failed', 'synthesis-unavailable', 'voice-unavailable', 'language-unavailable', 'audio-busy', 'audio-hardware'];
+  // Voix installée sur le PC, pour remplacer une voix en ligne qui n'a pas pu parler (une seule fois par annonce)
   function versionLocale(a) {
     if (a.local || !a.voix || a.voix.localService) return null;
     const v = voixLocale(a.code) || (a.code !== P.langue_secours ? voixLocale(P.langue_secours) : null);
@@ -99,6 +109,7 @@
     const code = v.lang.replace('_', '-').toLowerCase().split('-')[0];
     return Object.assign({}, a, { voix: v, lang: v.lang, code, local: true, texte: a.row ? texte(a.row, a.type, code) : a.texte });
   }
+  const PAUSE_MS = Math.max(0, Number(P.pause_s ?? 2)) * 1000; // silence entre deux répétitions
 
   function traiter() {
     if (parle || !debloque || !file.length) return;
@@ -106,22 +117,25 @@
     const a = file.shift();
     enCours = a.id; surChangement();
     carillon().then(() => {
-      let n = 0, courante = a, reussi = false;
-      const suite = (e) => {
+      let n = 0, courante = a, reussi = false, secours = false;
+      const suite = (e, parti) => {
         if (e && e.error === 'not-allowed') {
           debloque = false; parle = false; enCours = null; file.unshift(a); surChangement(); noterSon('bloque'); surBlocage(); return;
         }
-        if (e && ERREURS_IGNOREES.indexOf(e.error) < 0) {
+        // La voix en ligne n'a pas pu parler du tout : on remplace CETTE répétition par la voix du PC (jamais en plus)
+        if (e && !parti && ECHECS_VOIX.indexOf(e.error) >= 0 && !secours) {
+          secours = true;
           const loc = versionLocale(courante);
-          if (loc) { courante = loc; setTimeout(() => dire(courante, suite), 400); return; } // nouvel essai, même répétition
-          if (!reussi) noterSon('erreur', e.error);
-        } else if (!e) {
+          if (loc) { courante = loc; setTimeout(() => dire(courante, suite), 600); return; }
+        }
+        if (!e || parti) {
+          // La voix a parlé (même si le navigateur signale une erreur une fois la phrase terminée)
           reussi = true;
           if (courante.local) noterSon('secours', courante.voix ? courante.voix.name : '');
           else if (son.etat !== 'ok' || son.t === null) noterSon('ok');
           else son.t = Date.now();
-        }
-        if (++n < P.repetitions) setTimeout(() => dire(courante, suite), 1200);
+        } else if (ECHECS_VOIX.indexOf(e.error) >= 0 && !reussi) noterSon('erreur', e.error);
+        if (++n < P.repetitions) setTimeout(() => dire(courante, suite), PAUSE_MS);
         else { parle = false; enCours = null; surChangement(); setTimeout(traiter, 1500); }
       };
       dire(courante, suite);
@@ -141,8 +155,8 @@
       }
       const rappel = e === 'appel' && r.dernier_appel && r.dernier_appel !== s.da; // bouton « Rappeler » de la tour de contrôle
       s.da = r.dernier_appel || null;
-      if (e === 'appel' && (s.e !== 'appel' || s.q !== r.quai || rappel)) { annoncer(r, 'appel'); s.t = t; s.n = 0; }
-      else if (e === 'appel' && P.rappel_min > 0 && s.n < P.rappels_max && t - s.t > P.rappel_min * 60e3) { annoncer(r, 'appel'); s.t = t; s.n++; }
+      if (e === 'appel' && (s.e !== 'appel' || s.q !== r.quai || rappel)) { annoncer(r, 'appel', rappel); s.t = t; s.n = 0; }
+      else if (e === 'appel' && P.rappel_min > 0 && s.n < P.rappels_max && t - s.t > P.rappel_min * 60e3) { annoncer(r, 'appel', true); s.t = t; s.n++; }
       else if (e === 'fin' && s.e !== 'fin' && P.annoncer_fin) annoncer(r, 'fin');
       s.e = e; s.q = r.quai;
     });

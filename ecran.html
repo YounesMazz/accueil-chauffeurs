@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Écran accueil chauffeurs</title>
-<link rel="stylesheet" href="assets/base.css?v=2.6">
+<link rel="stylesheet" href="assets/base.css?v=2.6.2">
 <style>
   /* Écran passif 16:9 : tout est dimensionné en vh pour s'adapter à n'importe quelle TV. */
   html, body { height: 100%; overflow: hidden; }
@@ -269,11 +269,11 @@
 </div>
 <section class="test-voix" id="test-voix" hidden></section>
 
-<script src="config.js?v=2.6"></script>
-<script src="assets/i18n.js?v=2.6"></script>
-<script src="assets/qrcode.js?v=2.6"></script>
-<script src="assets/app.js?v=2.6"></script>
-<script src="assets/voix.js?v=2.6"></script>
+<script src="config.js?v=2.6.2"></script>
+<script src="assets/i18n.js?v=2.6.2"></script>
+<script src="assets/qrcode.js?v=2.6.2"></script>
+<script src="assets/app.js?v=2.6.2"></script>
+<script src="assets/voix.js?v=2.6.2"></script>
 <script>
 (function () {
   'use strict';
@@ -392,14 +392,21 @@
     $('c-alerte').innerHTML = picto('danger') + '<span>' + esc(T.consigne_alerte) + '</span>';
   }
 
+  // Une réponse lente qui arrive après une plus récente est ignorée (sinon l'état d'un chauffeur
+  // pourrait revenir en arrière et l'annonce être refaite).
+  let demande = 0, appliquee = 0;
   async function charger() {
+    const n = ++demande;
     let d;
     try { d = await API.tableau(); }
     catch (e) {
+      if (n < appliquee) return;
       $('hors-ligne').hidden = false;
       $('hors-ligne').textContent = 'Serveur injoignable' + (e.status ? ' (erreur ' + e.status + ')' : '') + ' — nouvel essai automatique';
       return;
     }
+    if (n < appliquee) return;
+    appliquee = n;
     $('hors-ligne').hidden = true;
     try {
       rows = d.rows.filter(r => !ACN.estHS(r)); // les quais hors service ne concernent pas les chauffeurs

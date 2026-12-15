@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Indicateurs — accueil chauffeurs</title>
-<link rel="stylesheet" href="assets/base.css?v=2.6">
+<link rel="stylesheet" href="assets/base.css?v=2.6.2">
 <style>
   .viz-root {
     --surface-1: #FFFFFF;
@@ -177,8 +177,8 @@
 </main>
 <div class="bulle" id="bulle" hidden></div>
 
-<script src="config.js?v=2.6"></script>
-<script src="assets/app.js?v=2.6"></script>
+<script src="config.js?v=2.6.2"></script>
+<script src="assets/app.js?v=2.6.2"></script>
 <script>
 (function () {
   'use strict';
@@ -189,6 +189,8 @@
   $('site').textContent = CFG.SITE_NOM;
   $('l-pil').innerHTML = icone('tower') + '<span>Tour de contrôle</span>';
   $('l-ecran').innerHTML = icone('screen') + '<span>Écran accueil</span>';
+  $('l-ecran').href = A.lien('salle_attente', 'ecran.html', true);
+  $('l-pil').href = A.lien('tour', 'pilotage.html', false);
   $('x-csv').innerHTML = icone('download') + 'CSV';
   $('x-xlsx').innerHTML = icone('download') + 'Excel';
   CFG.TYPOLOGIES.forEach(t => { const o = document.createElement('option'); o.value = t.libelle; o.textContent = t.libelle; $('typo').appendChild(o); });

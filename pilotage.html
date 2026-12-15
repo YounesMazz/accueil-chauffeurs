@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tour de contrôle des quais</title>
-<link rel="stylesheet" href="assets/base.css?v=2.6">
+<link rel="stylesheet" href="assets/base.css?v=2.6.2">
 <style>
   body { background: var(--papier); min-height: 100vh; }
 
@@ -358,8 +358,8 @@
 <div id="toast-zone"></div>
 <div class="modale" id="modale" hidden role="dialog" aria-modal="true" aria-labelledby="m-titre"></div>
 
-<script src="config.js?v=2.6"></script>
-<script src="assets/app.js?v=2.6"></script>
+<script src="config.js?v=2.6.2"></script>
+<script src="assets/app.js?v=2.6.2"></script>
 <script>
 (function () {
   'use strict';
@@ -375,7 +375,11 @@
   $('l-presents').innerHTML = icone('people') + '<span>Présents</span>';
   $('l-visiteurs').innerHTML = icone('entree') + '<span>Visiteurs</span>';
   $('btn-prevoir').innerHTML = icone('calendar') + 'Prévoir une visite';
-  $('l-borne').href = (CFG.PAGE_BORNE || 'index.html') + '?kiosque=1';
+  $('l-ecran').href = A.lien('salle_attente', 'ecran.html', true);
+  $('l-kpi').href = A.lien('kpi', 'kpi.html', false);
+  $('l-borne').href = A.lien('borne_chauffeur', 'index.html?kiosque=1', true);
+  $('l-presents').href = A.lien('registre', 'presents.html', true);
+  $('l-visiteurs').href = A.lien('borne_visiteur', 'visiteurs.html', true);
   const SEUIL_OCC_TXT = CFG.SEUIL_OCCUPATION_MIN % 60 === 0 ? (CFG.SEUIL_OCCUPATION_MIN / 60) + ' h' : CFG.SEUIL_OCCUPATION_MIN + ' min';
   $('leg-occ').textContent = SEUIL_OCC_TXT; $('leg-occ2').textContent = SEUIL_OCC_TXT;
 

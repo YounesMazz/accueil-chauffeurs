@@ -12,6 +12,19 @@ window.APP_CONFIG = {
   // et doit renvoyer vers la borne avec la clé, sinon l'enregistrement échoue.
   PAGE_BORNE: 'https://table-builder-bils-acceuil-chauffeur.pingflow.io/QRcode',
 
+  // Adresses publiques des écrans (pages Pingflow qui affichent l'outil dans un cadre).
+  // Quand l'outil est ouvert depuis Pingflow, les boutons qui ouvrent un autre écran dans un
+  // nouvel onglet utilisent ces adresses : l'adresse GitHub n'apparaît jamais dans la barre.
+  // Laisser '' pour garder le lien direct.
+  LIENS: {
+    salle_attente: 'https://table-builder-bils-acceuil-chauffeur.pingflow.io/salle_attente',
+    borne_chauffeur: 'https://table-builder-bils-acceuil-chauffeur.pingflow.io/borne_chauffeur',
+    borne_visiteur: 'https://table-builder-bils-acceuil-chauffeur.pingflow.io/borne_visiteur',
+    tour: 'https://table-builder-bils-acceuil-chauffeur.pingflow.io/tour_de_controle',
+    kpi: 'https://table-builder-bils-acceuil-chauffeur.pingflow.io/KPI',
+    registre: 'https://table-builder-bils-acceuil-chauffeur.pingflow.io/registre',
+  },
+
   // Logos affichés en haut de tous les écrans (dans cet ordre)
   LOGOS_ENTREPRISE: [
     { src: 'assets/marque/bils-deroo.png', alt: 'Groupe Bils-Deroo' },
