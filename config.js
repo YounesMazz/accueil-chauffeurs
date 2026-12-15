@@ -72,7 +72,7 @@ window.APP_CONFIG = {
   PROTOCOLE: {
     actif: true,
     reference: 'BDH FOR 200317 REV 04',
-    vitesse_kmh: null,
+    vitesse_kmh: 20,
     pdf_repli: 'en',
     pdf: {
       fr: 'assets/protocole/protocole-securite-transport-fr.pdf',
@@ -82,8 +82,8 @@ window.APP_CONFIG = {
       de: 'assets/protocole/protocole-securite-transport-de.pdf',
       pl: 'assets/protocole/protocole-securite-transport-pl.pdf',
       pt: 'assets/protocole/protocole-securite-transport-pt.pdf',
-      ro: 'assets/protocole/protocole-securite-transport-ro.pdf',
       lt: 'assets/protocole/protocole-securite-transport-lt.pdf',
+      ro: 'assets/protocole/protocole-securite-transport-ro.pdf',
       bg: 'assets/protocole/protocole-securite-transport-bg.pdf',
       ru: 'assets/protocole/protocole-securite-transport-ru.pdf',
       tr: 'assets/protocole/protocole-securite-transport-tr.pdf'

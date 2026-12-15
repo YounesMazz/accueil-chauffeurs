@@ -494,10 +494,11 @@ async function lignesVisiteurs(env, forcer) {
   if (!env.VISITEURS_TABLE_ID) throw new HttpError(501, "Accueil visiteurs non configuré : ajoutez VISITEURS_TABLE_ID dans le Worker.");
   if (!forcer && cacheV.lignes && Date.now() - cacheV.t < 2500) return cacheV.lignes;
   const f = { user_field_names: 'true', 'filter__code_site__equal': site(env) };
+  // Baserow ne trie pas sur l'identifiant de ligne : les derniers partis sont lus triés par heure de sortie
   const [presents, prevus, recents] = await Promise.all([
     visiteursTable(env, 'GET', '?' + qs(Object.assign({ size: '200', 'filter__statut__equal': VST.PRESENT }, f))),
     visiteursTable(env, 'GET', '?' + qs(Object.assign({ size: '200', 'filter__statut__equal': VST.PREVU }, f))),
-    visiteursTable(env, 'GET', '?' + qs(Object.assign({ size: '150', order_by: '-id' }, f)))
+    visiteursTable(env, 'GET', '?' + qs(Object.assign({ size: '150', 'filter__statut__equal': VST.PARTI, order_by: '-horodatage_sortie' }, f)))
   ]);
   const m = new Map();
   presents.results.concat(prevus.results, recents.results).forEach(r => m.set(r.id, normaliserVisiteur(r)));

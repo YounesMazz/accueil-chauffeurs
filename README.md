@@ -247,11 +247,11 @@ Seul GitHub change : **ni Baserow, ni le Worker.**
   (EPI, circulation, stationnement et quai, interdits, alarme incendie) dans la langue du chauffeur, bouton
   « Lire le protocole complet (PDF) », et case « J'ai compris et je m'engage à respecter le protocole de sécurité transport ».
   L'engagement est enregistré dans le champ `protocole_ok`, avec l'heure d'arrivée.
-- PDF dans `assets/protocole/` (réf. BDH FOR 200317 REV 04), un pour chacune des 12 langues. Une langue sans PDF ouvrirait
+- PDF dans `assets/protocole/` (réf. BDH FOR 200317 REV 04, version complétée : vitesse 20 km/h, contact en cas d'accident,
+  annexes), un pour chacune des 12 langues (`protocole-securite-transport-fr.pdf`, `-en`, `-ro`…). Une langue sans PDF ouvrirait
   la version anglaise (`pdf_repli`). Sur la tablette, le PDF s'ouvre dans la page avec un bouton Fermer.
 - Réglages dans `config.js`, bloc `PROTOCOLE` : `actif: false` masque l'étape ; `vitesse_kmh` affiche la limite du site dans le résumé.
-- **À compléter avant la mise en service** : les PDF contiennent encore « XXXX km/h », « annexe n° XXX » et
-  « [Nom et GSM] ». Remplacez les fichiers par les versions complétées en gardant les mêmes noms.
+- La limite de vitesse du site (20 km/h) s'affiche dans le résumé (`vitesse_kmh`).
 
 ### Logos
 

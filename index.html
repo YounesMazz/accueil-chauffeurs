@@ -297,6 +297,7 @@
   .compte-txt { margin-top: 8px; color: var(--texte-2); font-weight: 500; }
   .lien { margin-top: 26px; background: none; border: 0; color: var(--texte-2); text-decoration: underline; text-underline-offset: 3px; font-size: 16px; padding: 8px 0; }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .err-detail { display: block; margin-top: 6px; font-size: 13px; font-weight: 500; opacity: .85; overflow-wrap: anywhere; }
 
   /* v2.6 — Chauffeur habituel */
   .tuile.habituel { border-style: dashed; border-color: var(--vert-panneau); }
@@ -623,7 +624,9 @@
   function fermerPdf() { $('pdf-vue').hidden = true; $('pdf-cadre').removeAttribute('src'); }
   $('pdf-fermer').addEventListener('click', fermerPdf);
 
-  const blocErreur = () => s.erreur ? '<div class="msg-erreur" role="alert">' + icone('alert') + '<span>' + esc(T.erreur_reseau) + '</span></div>' : '';
+  // Message pour le chauffeur + détail technique en petit (ce que le serveur a répondu), utile pour le dépannage
+  const blocErreur = () => s.erreur ? '<div class="msg-erreur" role="alert">' + icone('alert') + '<span>' + esc(T.erreur_reseau) +
+    (s.erreurDetail ? '<small class="err-detail">' + esc(s.erreurDetail) + '</small>' : '') + '</span></div>' : '';
 
   /* ---------- Confirmation et suivi en direct ---------- */
   function vueFin() {
@@ -792,6 +795,7 @@
         ticket: r.ticket || null, entreprise: r.entreprise || payload.entreprise, plaque: r.plaque !== undefined ? r.plaque : payload.plaque };
     } catch (e) {
       if (e.status === 404 && s.profil) { store.del('acn_profil'); s.profil = null; s.memo = false; } // profil supprimé entre-temps
+      s.erreurDetail = (e.status ? 'Code ' + e.status + ' : ' : 'Réseau : ') + (e.message || 'pas de réponse du serveur');
       s.envoi = false; s.erreur = true; return rendre();
     }
     if (!KIOSQUE) store.set('acn_visite', JSON.stringify(s.visite));

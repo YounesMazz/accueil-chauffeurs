@@ -451,7 +451,7 @@ window.I18N = {
     lt: {
       p_titre: 'Transporto saugos protokolas', p_intro: 'Šis protokolas taikomas kiekvieno apsilankymo metu. Svarbiausia:',
       p_epi_t: 'Privalomos AAP', p_epi: 'Gero matomumo liemenė, apsauginė avalynė, šalmas, apsauginiai akiniai ir darbo pirštinės – jas suteikia jūsų transporto įmonė.',
-      p_circ_t: 'Eismas', p_vitesse: 'Greitis ribojamas iki {v} km/h.', p_vitesse_def: 'Laikykitės greičio apribojimo.',
+      p_circ_t: 'Eismas', p_vitesse: 'Greitis ribojamas iki {v} km/val.', p_vitesse_def: 'Laikykitės greičio apribojimo.',
       p_circ: 'Laikykitės vienpusio eismo, ženklų ir pėsčiųjų perėjų. Draudžiama naudotis telefonu vairuojant ar manevruojant.',
       p_stat_t: 'Stovėjimas ir rampa', p_stat: 'Variklis išjungtas, stovėjimo stabdys įjungtas. Užfiksuokite puspriekabę rato atrama (ir atraminiu stovu atkabinus). Važiuodami atbuline eiga įjunkite avarinius žibintus.',
       p_int_t: 'Draudžiama teritorijoje', p_int: 'Likti kabinoje ar puspriekabėje krovimo metu, eiti į sandėlį, alkoholis, fotografavimas ir filmavimas, lydintys asmenys ir gyvūnai.',

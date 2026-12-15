@@ -393,7 +393,8 @@
     tic(); minuteurs.push(setInterval(tic, 1000));
   }
 
-  const blocErreur = () => s.erreur ? '<div class="msg-erreur" role="alert">' + icone('alert') + '<span>' + esc(typeof s.erreur === 'string' ? s.erreur : T.erreur) + '</span></div>' : '';
+  const blocErreur = () => s.erreur ? '<div class="msg-erreur" role="alert">' + icone('alert') + '<span>' + esc(typeof s.erreur === 'string' ? s.erreur : T.erreur) +
+    (s.erreurDetail && typeof s.erreur !== 'string' ? '<small style="display:block;margin-top:6px;font-size:13px;font-weight:500;opacity:.85;overflow-wrap:anywhere">' + esc(s.erreurDetail) + '</small>' : '') + '</span></div>' : '';
 
   /* ---------- Navigation ---------- */
   function actions() {
@@ -432,7 +433,7 @@
       const r = await API.visiteurArrivee({ prenom: normaliserNom(s.prenom), nom: normaliserNom(s.nom), societe: s.societe.trim(), personne_visitee: s.personne.trim(),
         motif: motifFinal(), consignes_ok: s.ok, cle: CLE, website: ($('in-site') || {}).value || '' });
       s.resultat = r.visiteur; s.envoi = false; s.vue = 'bienvenue'; surligne = r.visiteur.id; rendre(); charger();
-    } catch (e) { s.envoi = false; s.erreur = e.status === 400 && e.message ? e.message : true; rendre(); }
+    } catch (e) { s.envoi = false; s.erreur = e.status === 400 && e.message ? e.message : true; s.erreurDetail = (e.status ? 'Code ' + e.status + ' : ' : 'Réseau : ') + (e.message || ''); rendre(); }
   }
   async function confirmerGroupe() {
     if (s.envoi) return;
@@ -440,7 +441,7 @@
     try {
       const r = await API.groupeArrivee(s.groupe.id, s.nb, CLE);
       s.resultat = r.visiteur; s.envoi = false; s.vue = 'bienvenue'; surligne = r.visiteur.id; rendre(); charger();
-    } catch (e) { s.envoi = false; s.erreur = e.status === 400 && e.message ? e.message : true; rendre(); }
+    } catch (e) { s.envoi = false; s.erreur = e.status === 400 && e.message ? e.message : true; s.erreurDetail = (e.status ? 'Code ' + e.status + ' : ' : 'Réseau : ') + (e.message || ''); rendre(); }
   }
 
   /* ---------- Sortie ---------- */
