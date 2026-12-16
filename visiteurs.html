@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0F4430">
 <title>Accueil visiteurs</title>
-<link rel="stylesheet" href="assets/base.css?v=2.6.3">
+<link rel="stylesheet" href="assets/base.css?v=2.6.4">
 <style>
   html, body { height: 100%; }
   body.vis { background: var(--papier); display: flex; flex-direction: column; min-height: 100dvh; -webkit-user-select: none; user-select: none; }
@@ -168,6 +168,29 @@
   .toast .ico { width: 26px; height: 26px; color: var(--vert-ok-nuit); flex: none; }
   .toast[hidden] { display: none; }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+  /* Bandeau de sécurité de l'accueil : bande de signalisation, pictogramme d'obligation, langues en boucle */
+  .annonce { grid-column: 1 / -1; position: relative; display: flex; align-items: center; gap: 22px; overflow: hidden;
+    background: var(--surface); border: 2px solid var(--jaune); border-radius: var(--r-l); padding: 16px 22px 16px 44px;
+    box-shadow: 0 8px 22px rgba(15, 43, 30, .08); }
+  .annonce::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 20px;
+    background: repeating-linear-gradient(-45deg, var(--jaune) 0 10px, var(--jaune-encre) 10px 20px); }
+  .an-ico { position: relative; flex: none; width: 68px; height: 68px; border-radius: 50%; background: var(--bleu); color: #fff;
+    display: grid; place-items: center; font-size: 40px; box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--bleu); }
+  .an-ico svg { stroke-width: 1.9; }
+  .an-ico::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 4px solid var(--bleu); animation: an-pulse 2.4s ease-out infinite; }
+  @keyframes an-pulse { 0% { transform: scale(1); opacity: .7; } 70%, 100% { transform: scale(1.45); opacity: 0; } }
+  .an-txt { flex: 1; display: grid; min-width: 0; }
+  .an-l { grid-area: 1 / 1; opacity: 0; transform: translateY(6px); transition: opacity .5s ease, transform .5s ease; }
+  .an-l.on { opacity: 1; transform: none; }
+  .an-l b { display: flex; align-items: center; gap: 10px; font-family: var(--f-titre); font-weight: 700; font-size: 26px; line-height: 1.1; color: var(--vert-encre); }
+  .an-l b .an-dr { width: 30px; height: 20px; border-radius: 3px; flex: none; }
+  .an-l p { margin: 6px 0 0; font-size: 19px; line-height: 1.35; color: var(--texte); }
+  .an-pts { flex: none; display: flex; flex-direction: column; gap: 6px; }
+  .an-pts i { font-style: normal; font: 700 13px var(--f-texte); color: var(--texte-3); border: 2px solid var(--ligne); border-radius: 6px; padding: 2px 6px; text-align: center; transition: all .3s; }
+  .an-pts i.on { color: var(--jaune-encre); background: var(--jaune); border-color: var(--jaune); }
+  @media (prefers-reduced-motion: reduce) { .an-ico::after { animation: none; } .an-l { transition: none; } }
+  @media (max-width: 700px) { .annonce { padding-left: 34px; gap: 14px; align-items: flex-start; } .an-ico { width: 46px; height: 46px; font-size: 27px; } .an-l b { font-size: 22px; } .an-l p { font-size: 17px; } .an-pts { display: none; } }
 </style>
 </head>
 <body class="vis">
@@ -185,8 +208,8 @@
 <div class="modale" id="modale" hidden role="dialog" aria-modal="true" aria-labelledby="m-titre"></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="config.js?v=2.6.3"></script>
-<script src="assets/app.js?v=2.6.3"></script>
+<script src="config.js?v=2.6.4"></script>
+<script src="assets/app.js?v=2.6.4"></script>
 <script>
 (function () {
   'use strict';
@@ -212,7 +235,7 @@
       prevue_a: 'Prévue à {h}', personnes: '{n} personnes', personne: '1 personne', recu_par: 'reçu par {p}', confirmer_arrivee: "Confirmer l'arrivée du groupe",
       sur_site: 'Sur le site', chercher: 'Retrouvez votre nom', entree: 'Entrée', sortie: 'Sortie', partis: "Partis aujourd'hui",
       vide: "Personne n'est enregistré sur le site pour le moment.", aucun_resultat: 'Aucun nom ne correspond.',
-      coord: 'Vos coordonnées', prenom: 'Prénom', nom: 'Nom', societe: 'Société', personne_visitee: 'Personne qui vous reçoit',
+      coord: 'Vos coordonnées', prenom: 'Prénom', nom: 'Nom', societe: 'Société', personne_visitee: 'Personne qui vous reçoit (facultatif)',
       motif: 'Motif de la visite', motif_autre: 'Précisez le motif',
       consignes: 'Consignes de sécurité', engage: "J'ai pris connaissance des consignes et je m'engage à les respecter.",
       engage_groupe: 'Le responsable du groupe a pris connaissance des consignes et les transmet au groupe.',
@@ -233,7 +256,7 @@
       prevue_a: 'Expected at {h}', personnes: '{n} people', personne: '1 person', recu_par: 'host: {p}', confirmer_arrivee: 'Confirm group arrival',
       sur_site: 'On site', chercher: 'Find your name', entree: 'In', sortie: 'Sign out', partis: 'Left today',
       vide: 'Nobody is signed in on site at the moment.', aucun_resultat: 'No matching name.',
-      coord: 'Your details', prenom: 'First name', nom: 'Last name', societe: 'Company', personne_visitee: 'Person you are visiting',
+      coord: 'Your details', prenom: 'First name', nom: 'Last name', societe: 'Company', personne_visitee: 'Person you are visiting (optional)',
       motif: 'Reason for your visit', motif_autre: 'Please specify',
       consignes: 'Safety rules', engage: 'I have read the safety rules and agree to follow them.',
       engage_groupe: 'The group leader has read the safety rules and will share them with the group.',
@@ -245,7 +268,7 @@
       sortie_q: 'Sign out?', sortie_ok: 'Sign me out', sortie_groupe_ok: 'Sign the group out', sortie_faite: 'Signed out at {h}. Have a good day!',
       erreur: 'Sign-in failed. Check the connection or ask at the reception desk.', erreur_liste: 'List unavailable at the moment, retrying automatically.',
       non_configure: 'Visitor reception is not connected yet.',
-      motifs: { 'Réunion': 'Meeting', 'Visite de site': 'Site visit', 'Audit': 'Audit', 'Intervention technique': 'Technical work', 'Entretien': 'Interview', 'Formation': 'Training', 'Autre': 'Other' }
+      motifs: { 'Réunion': 'Meeting', 'Visite de site': 'Site visit', 'Audit': 'Audit', 'Intervention technique': 'Technical work', 'Entretien': 'Interview', 'Formation': 'Training', 'Renseignement': 'Information request', 'Autre': 'Other' }
     }
   };
   let L = 'fr', T = TXT.fr;
@@ -288,14 +311,36 @@
     window.scrollTo(0, 0);
   }
 
+  /* Message de sécurité de l'accueil : les langues défilent en boucle (CFG.VISITEURS.message_accueil) */
+  const MSG = VCFG.message_accueil || {};
+  const MSG_LANGUES = Object.keys(MSG).filter(l => MSG[l] && MSG[l].texte);
+  function annonce() {
+    if (!MSG_LANGUES.length) return '';
+    return '<div class="annonce" role="note"><span class="an-ico" aria-hidden="true">' + icone('vest') + '</span><div class="an-txt">' +
+      MSG_LANGUES.map((l, i) => '<div class="an-l' + (i === 0 ? ' on' : '') + '" lang="' + l + '"' + (i ? ' aria-hidden="true"' : '') + '><b>' + drapeau(l, 'an-dr') + esc(MSG[l].titre || '') + '</b><p>' + esc(MSG[l].texte) + '</p></div>').join('') +
+      '</div>' + (MSG_LANGUES.length > 1 ? '<div class="an-pts" aria-hidden="true">' + MSG_LANGUES.map((l, i) => '<i class="' + (i === 0 ? 'on' : '') + '">' + esc(l.toUpperCase()) + '</i>').join('') + '</div>' : '') + '</div>';
+  }
+  function boucleAnnonce() {
+    if (MSG_LANGUES.length < 2) return;
+    let i = 0;
+    minuteurs.push(setInterval(() => {
+      const blocs = document.querySelectorAll('.annonce .an-l'), pts = document.querySelectorAll('.annonce .an-pts i');
+      if (!blocs.length) return;
+      i = (i + 1) % blocs.length;
+      blocs.forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-hidden', j === i ? 'false' : 'true'); });
+      pts.forEach((p, j) => p.classList.toggle('on', j === i));
+    }, Math.max(3, VCFG.message_accueil_s || 8) * 1000));
+  }
+
   function vueAccueil() {
-    $('vue').innerHTML = '<div class="accueil">' +
+    $('vue').innerHTML = '<div class="accueil">' + annonce() +
       '<section><button type="button" class="grand-btn" id="btn-arrivee"><span class="gb-ico">' + icone('entree') + '</span><span><b>' + esc(T.arrivee) + '</b><small>' + esc(T.arrivee_sous) + '</small></span></button>' +
       '<h2 class="sous-titre">' + esc(T.prevues) + '</h2><div id="prevues"></div></section>' +
       '<section><div class="liste-tete"><h2>' + esc(T.sur_site) + '<span class="nb" id="nb"></span></h2>' +
       '<label class="recherche">' + icone('search') + '<span class="sr-only">' + esc(T.chercher) + '</span><input id="filtre" type="search" autocomplete="off" spellcheck="false" placeholder="' + esc(T.chercher) + '"></label></div>' +
       '<div class="liste" id="liste"></div><h3 class="partis-titre" id="partis-titre"></h3><div class="liste" id="partis"></div></section></div>';
     $('btn-arrivee').addEventListener('click', () => { s = nouvelEtat(); s.vue = 'formulaire'; rendre(); });
+    boucleAnnonce();
     const f = $('filtre'); f.value = filtre;
     f.addEventListener('input', () => { filtre = f.value; peindreListes(); });
     peindreListes();
@@ -360,7 +405,7 @@
   }
   const champ = (k, lib, ac, max, large) => '<label class="champ' + (large ? ' large' : '') + '"><span>' + esc(lib) + '</span><input id="f-' + k + '" type="text" maxlength="' + max + '" autocomplete="' + ac + '" autocapitalize="words" spellcheck="false"></label>';
   const motifFinal = () => s.motif === 'Autre' ? (s.motifAutre.trim() ? 'Autre : ' + s.motifAutre.trim() : '') : s.motif;
-  const formulaireValide = () => s.prenom.trim().length >= 1 && s.nom.trim().length >= 1 && s.societe.trim().length >= 2 && s.personne.trim().length >= 2 && motifFinal().length >= 2;
+  const formulaireValide = () => s.prenom.trim().length >= 1 && s.nom.trim().length >= 1 && s.societe.trim().length >= 2 && motifFinal().length >= 2;
 
   const listeConsignes = () => '<ul class="consignes-v">' + consignes().map((c, i) => '<li><span class="c-num">' + (i + 1) + '</span><span>' + esc(c) + '</span></li>').join('') + '</ul>';
   function vueConsignes() {

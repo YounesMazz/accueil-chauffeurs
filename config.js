@@ -112,7 +112,15 @@ window.APP_CONFIG = {
 
   // Accueil visiteurs (visiteurs.html, tablette de l'accueil du site)
   VISITEURS: {
-    motifs: ['Réunion', 'Visite de site', 'Audit', 'Intervention technique', 'Entretien', 'Formation', 'Autre'],
+    motifs: ['Réunion', 'Renseignement', 'Visite de site', 'Audit', 'Intervention technique', 'Entretien', 'Formation', 'Autre'],
+    // Message de sécurité affiché en boucle sur l'écran d'accueil de la tablette (une entrée par langue)
+    message_accueil: {
+      fr: { titre: 'Équipements de protection obligatoires',
+            texte: "Le port des équipements de protection individuelle (EPI) est obligatoire dans l'enceinte du site. En cas de prêt, merci de les restituer avant votre départ. En m'enregistrant, j'atteste avoir pris connaissance du protocole de sécurité." },
+      en: { titre: 'Protective equipment required',
+            texte: 'Personal protective equipment (PPE) must be worn at all times on site. If equipment is lent to you, please return it before you leave. By signing in, I confirm that I have read the safety protocol.' }
+    },
+    message_accueil_s: 8,   // durée d'affichage de chaque langue
     // Consignes à valider par chaque visiteur (texte à faire valider par le site)
     consignes: {
       fr: ['Gilet haute visibilité obligatoire en dehors des bureaux.',

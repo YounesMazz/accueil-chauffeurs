@@ -135,7 +135,7 @@
 
   /* ---------- Icônes (traits 24 px) ---------- */
   const P = {
-    vest: '<path d="M8.5 3L4 6.2V20.5h6V15h4v5.5h6V6.2L15.5 3 12 6.5z"/><path d="M4 12.5h6M14 12.5h6"/>',
+    vest: '<path d="M8.5 2.5h2.2L12 6.2l1.3-3.7h2.2L19 5.5l-1.6 3.3V21.5H6.6V8.8L5 5.5z"/><path d="M12 6.2V21.5"/><path d="M6.6 13.5h10.8M6.6 17.2h10.8"/>',
     route: '<path d="M8 21.5l2.6-19M16 21.5l-2.6-19"/><path d="M12 7v2.2M12 12.4v2.2M12 17.8V20"/>',
     parking: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M10 17.5v-11h3.6a3.2 3.2 0 0 1 0 6.4H10"/>',
     ban: '<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>',
@@ -518,7 +518,7 @@
       await pause(300);
       const db = this.lireV();
       const prenom = normaliserNom(p.prenom).slice(0, 40), nom = normaliserNom(p.nom).slice(0, 40);
-      if (!prenom || !nom || String(p.societe || '').trim().length < 2 || normaliserNom(p.personne_visitee).length < 2 || !p.motif) throw erreur('Champs manquants', 400);
+      if (!prenom || !nom || String(p.societe || '').trim().length < 2 || !p.motif) throw erreur('Champs manquants', 400);
       if (!p.consignes_ok) throw erreur('Les consignes de sécurité doivent être acceptées', 400);
       const v = { id: ++db.dernierId, type: 'Individuel', prenom, nom, societe: String(p.societe).trim().slice(0, 60), personne_visitee: normaliserNom(p.personne_visitee),
         motif: String(p.motif).trim().slice(0, 60), statut: 'PRESENT', date_prevue: '', heure_prevue: '', nb_prevu: null, nb_present: 1, liste_noms: '',

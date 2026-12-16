@@ -521,7 +521,6 @@ async function visiteurArrivee(req, b, env) {
   const societe = texte(b.societe), personne = normaliserNom(b.personne_visitee), motif = texte(b.motif);
   if (prenom.length < 1 || nom.length < 1) throw new HttpError(400, 'Prénom et nom obligatoires');
   if (societe.length < 2) throw new HttpError(400, 'Société manquante');
-  if (personne.length < 2) throw new HttpError(400, 'Personne visitée manquante');
   if (motif.length < 2) throw new HttpError(400, 'Motif manquant');
   if (!b.consignes_ok) throw new HttpError(400, 'Les consignes de sécurité doivent être acceptées');
   const doublon = (await lignesVisiteurs(env, true)).find(v => v.statut === VST.PRESENT && v.type === 'Individuel' &&

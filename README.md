@@ -136,17 +136,38 @@ et `LIENS` donne les pages Pingflow. Quand l'outil est ouvert depuis Pingflow, l
 dans un nouvel onglet (Écran accueil, Borne, Présents, Visiteurs) ouvrent la page Pingflow ; les liens qui restent dans
 le même onglet (Indicateurs, Tour de contrôle) chargent la page dans le cadre. Ouvert en direct ou en démo, rien ne change.
 
-Le cadre Pingflow (Baserow, source « URL ») est isolé : `allow-scripts allow-forms allow-popups allow-same-origin`.
-Dans ce cadre, **l'impression (bouton `Imprimer` du registre) et les téléchargements (exports CSV et Excel des
-indicateurs) sont bloqués** par le navigateur, et la hauteur est fixe. D'où :
-- **TV et tablettes en mode kiosque : garder les adresses directes** (aucune barre d'adresse n'est visible en kiosque).
-- **Borne visiteurs** : la page Pingflow n'a pas la clé visiteurs ; elle ne marche que sur un poste où le code de la tour
-  a été saisi. La tablette garde l'adresse directe avec `?k=CLE_VISITEURS` (ne pas mettre cette clé dans une page publique).
+**Réglage retenu : mode « Embarquer »** (validé le 16/12/2026). En mode « URL », le cadre Pingflow est isolé
+(`allow-scripts allow-forms allow-popups allow-same-origin`) : impression, téléchargements et boîtes de confirmation
+bloqués, hauteur fixe. En mode « Embarquer », le contenu publié n'est pas isolé : on y met le code ci-dessous, avec
+l'adresse de la page à la place de `ADRESSE`. Le cadre prend toute la hauteur de la fenêtre (TV, PC, téléphone),
+l'impression du registre et les exports des indicateurs fonctionnent, et la TV a le droit de jouer du son.
+Hauteur (px) : 900, le script la recalcule. Dans l'éditeur le cadre reste vide : vérifier avec Aperçu.
+
+```html
+<style>html,body{margin:0;height:100%;overflow:hidden}</style>
+<iframe src="ADRESSE" style="display:block;width:100%;height:100%;border:0"
+  allow="autoplay; fullscreen; screen-wake-lock"></iframe>
+<script>
+(function () {
+  try {
+    var cadre = window.frameElement, page = window.parent;
+    if (!cadre || page === window) return;
+    function ajuster() {
+      var haut = cadre.getBoundingClientRect().top + page.scrollY;
+      cadre.style.height = Math.max(300, page.innerHeight - haut) + 'px';
+      page.document.documentElement.style.overflow = 'hidden';
+    }
+    ajuster(); page.addEventListener('resize', ajuster);
+    setTimeout(ajuster, 500); setTimeout(ajuster, 2000);
+  } catch (e) {}
+})();
+</script>
+```
+
+- **Borne visiteurs** : la clé visiteurs est dans l'adresse de la page Pingflow : ne pas diffuser ce lien.
   Correctif 2.6.3 : la tablette visiteurs range sa clé à part (`acn_kv`). Avant, sans `?k=`, elle reprenait la clé du QR code
   chauffeurs restée dans le navigateur, et le Worker répondait « Clé de la tablette visiteurs invalide » (code 403).
-  Sans clé ni code de la tour, la liste affiche maintenant un message clair pour le personnel.
-- **Imprimer le registre ou exporter les indicateurs** : depuis l'adresse directe, ou en passant la page Pingflow
-  en mode « Embarquer » si ce mode lève ces blocages (à vérifier).
+  Sans clé ni code de la tour, la liste affiche un message clair pour le personnel.
 
 - **Tablettes** : mode kiosque via le MDM (ou épinglage d'écran Android / Accès guidé iPad). En mode `kiosque=1`,
   la borne revient seule aux drapeaux 12 s après chaque enregistrement et après 90 s sans contact.
@@ -338,6 +359,17 @@ Groupe Bils-Deroo et Simastock en haut de tous les écrans (bandeau clair), sur 
    et la page `visiteurs.html`.
 6. **Tablette visiteurs** : `visiteurs.html?k=CLE_VISITEURS` en mode kiosque (même procédure que la borne chauffeurs).
 7. Rechargez les écrans, tablettes et postes avec Ctrl+F5.
+
+### Version 2.6.4 (tablette visiteurs)
+
+- **Personne qui reçoit facultative** : beaucoup de visiteurs viennent sans rendez-vous, pour un renseignement.
+  Nouveau motif « Renseignement » (`VISITEURS.motifs`).
+- **Message de sécurité en boucle** sur l'écran d'accueil de la tablette : EPI obligatoires, restitution du matériel prêté,
+  attestation de lecture du protocole. Français puis anglais toutes les 8 s, avec un pictogramme d'obligation (gilet).
+  Texte et durée dans `config.js` : `VISITEURS.message_accueil` (une entrée par langue) et `message_accueil_s`.
+- Nouveau pictogramme de gilet haute visibilité (aussi sur l'étape EPI du protocole de la borne chauffeurs).
+- **Mise à jour** : redéposer tous les fichiers sur GitHub **et** remplacer le code du Worker par le nouveau
+  `worker/worker.js` (il n'exige plus la personne visitée), puis Déployer. Recharger la tablette avec Ctrl+F5.
 
 ---
 
