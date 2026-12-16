@@ -142,6 +142,9 @@ indicateurs) sont bloqués** par le navigateur, et la hauteur est fixe. D'où :
 - **TV et tablettes en mode kiosque : garder les adresses directes** (aucune barre d'adresse n'est visible en kiosque).
 - **Borne visiteurs** : la page Pingflow n'a pas la clé visiteurs ; elle ne marche que sur un poste où le code de la tour
   a été saisi. La tablette garde l'adresse directe avec `?k=CLE_VISITEURS` (ne pas mettre cette clé dans une page publique).
+  Correctif 2.6.3 : la tablette visiteurs range sa clé à part (`acn_kv`). Avant, sans `?k=`, elle reprenait la clé du QR code
+  chauffeurs restée dans le navigateur, et le Worker répondait « Clé de la tablette visiteurs invalide » (code 403).
+  Sans clé ni code de la tour, la liste affiche maintenant un message clair pour le personnel.
 - **Imprimer le registre ou exporter les indicateurs** : depuis l'adresse directe, ou en passant la page Pingflow
   en mode « Embarquer » si ce mode lève ces blocages (à vérifier).
 

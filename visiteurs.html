@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0F4430">
 <title>Accueil visiteurs</title>
-<link rel="stylesheet" href="assets/base.css?v=2.6.2">
+<link rel="stylesheet" href="assets/base.css?v=2.6.3">
 <style>
   html, body { height: 100%; }
   body.vis { background: var(--papier); display: flex; flex-direction: column; min-height: 100dvh; -webkit-user-select: none; user-select: none; }
@@ -185,8 +185,8 @@
 <div class="modale" id="modale" hidden role="dialog" aria-modal="true" aria-labelledby="m-titre"></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="config.js?v=2.6.2"></script>
-<script src="assets/app.js?v=2.6.2"></script>
+<script src="config.js?v=2.6.3"></script>
+<script src="assets/app.js?v=2.6.3"></script>
 <script>
 (function () {
   'use strict';
@@ -194,8 +194,14 @@
   const VCFG = CFG.VISITEURS || {};
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  if (params.get('k')) store.set('acn_k', params.get('k'));
-  const CLE = store.get('acn_k') || '';
+  // Clé propre à la tablette visiteurs (VISITEURS_KEY). Elle est rangée à part : la clé du QR code
+  // chauffeurs (acn_k), présente dans le même navigateur, serait refusée par le Worker.
+  if (params.get('k')) store.set('acn_kv', params.get('k'));
+  const CLE = store.get('acn_kv') || '';
+  // Sans clé visiteurs (page ouverte sur un poste de la tour, par exemple depuis Pingflow),
+  // le code de la tour saisi sur ce poste donne l'accès.
+  const AVEC_PIN = !CLE && !!API.pin();
+  const SANS_ACCES = !CLE && !AVEC_PIN && !API.demo;
 
   /* Textes de la tablette (français et anglais) */
   const TXT = {
@@ -260,12 +266,14 @@
   /* ---------- État ---------- */
   let liste = [], listeEtat = 'charge', filtre = '', surligne = null;
   let s = nouvelEtat(), minuteurs = [];
+  const SANS_CLE = 'Cette tablette n\'a pas sa clé : ouvrez l\'adresse complète de la tablette visiteurs (avec ?k=…), ou saisissez d\'abord le code dans la tour de contrôle sur ce poste.';
   function nouvelEtat() { return { vue: 'accueil', prenom: '', nom: '', societe: '', personne: '', motif: '', motifAutre: '', ok: false, groupe: null, nb: 1, envoi: false, erreur: false, resultat: null }; }
   function nettoyer() { minuteurs.forEach(clearInterval); minuteurs.forEach(clearTimeout); minuteurs = []; }
 
   async function charger() {
-    try { const d = await API.visiteurs(CLE); liste = d.visiteurs || []; listeEtat = 'ok'; }
-    catch (e) { listeEtat = e.status === 501 ? 'non-configure' : 'erreur'; }
+    if (SANS_ACCES) { listeEtat = 'sans-cle'; if (s.vue === 'accueil') peindreListes(); return; }
+    try { const d = await API.visiteurs(CLE, AVEC_PIN); liste = d.visiteurs || []; listeEtat = 'ok'; }
+    catch (e) { listeEtat = e.status === 501 ? 'non-configure' : e.status === 403 ? 'sans-cle' : 'erreur'; }
     if (s.vue === 'accueil') peindreListes();
   }
 
@@ -324,7 +332,7 @@
                 : '<button type="button" class="btn-sortie" data-sortie="' + v.id + '">' + icone('sortie') + esc(T.sortie) + '</button>') + '</div>';
     };
     $('liste').innerHTML = tries.length ? tries.map(v => ligne(v, false)).join('')
-      : '<div class="vide-liste">' + esc(listeEtat === 'non-configure' ? T.non_configure : listeEtat === 'erreur' ? T.erreur_liste : presents.length ? T.aucun_resultat : T.vide) + '</div>';
+      : '<div class="vide-liste">' + esc(listeEtat === 'non-configure' ? T.non_configure : listeEtat === 'sans-cle' ? SANS_CLE : listeEtat === 'erreur' ? T.erreur_liste : presents.length ? T.aucun_resultat : T.vide) + '</div>';
     const partis = liste.filter(v => v.statut === 'PARTI' && ok(v)).sort((a, b) => new Date(b.horodatage_sortie) - new Date(a.horodatage_sortie));
     $('partis-titre').textContent = partis.length ? T.partis : '';
     $('partis').innerHTML = partis.map(v => ligne(v, true)).join('');
@@ -431,7 +439,7 @@
     s.envoi = true; s.erreur = false; actions();
     try {
       const r = await API.visiteurArrivee({ prenom: normaliserNom(s.prenom), nom: normaliserNom(s.nom), societe: s.societe.trim(), personne_visitee: s.personne.trim(),
-        motif: motifFinal(), consignes_ok: s.ok, cle: CLE, website: ($('in-site') || {}).value || '' });
+        motif: motifFinal(), consignes_ok: s.ok, cle: CLE, website: ($('in-site') || {}).value || '' }, AVEC_PIN);
       s.resultat = r.visiteur; s.envoi = false; s.vue = 'bienvenue'; surligne = r.visiteur.id; rendre(); charger();
     } catch (e) { s.envoi = false; s.erreur = e.status === 400 && e.message ? e.message : true; s.erreurDetail = (e.status ? 'Code ' + e.status + ' : ' : 'Réseau : ') + (e.message || ''); rendre(); }
   }
@@ -439,7 +447,7 @@
     if (s.envoi) return;
     s.envoi = true; s.erreur = false; actions();
     try {
-      const r = await API.groupeArrivee(s.groupe.id, s.nb, CLE);
+      const r = await API.groupeArrivee(s.groupe.id, s.nb, CLE, AVEC_PIN);
       s.resultat = r.visiteur; s.envoi = false; s.vue = 'bienvenue'; surligne = r.visiteur.id; rendre(); charger();
     } catch (e) { s.envoi = false; s.erreur = e.status === 400 && e.message ? e.message : true; s.erreurDetail = (e.status ? 'Code ' + e.status + ' : ' : 'Réseau : ') + (e.message || ''); rendre(); }
   }
@@ -456,7 +464,7 @@
     $('ok-sortie').addEventListener('click', async () => {
       $('ok-sortie').disabled = true;
       try {
-        const r = await API.visiteurSortie(v.id, CLE);
+        const r = await API.visiteurSortie(v.id, CLE, AVEC_PIN);
         m.hidden = true; filtre = ''; if ($('filtre')) $('filtre').value = '';
         toast(tpl(T.sortie_faite, { h: fmtHeure(r.visiteur.horodatage_sortie || new Date().toISOString()) }));
         charger();

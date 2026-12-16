@@ -333,7 +333,7 @@
     // v2.6 — chauffeurs habituels et accueil visiteurs
     profils(q, cle) { return this.appel('/profiles?q=' + encodeURIComponent(q || '') + '&k=' + encodeURIComponent(cle || '')); },
     visiteurs(cle, avecPin) { return this.appel('/visitors?k=' + encodeURIComponent(cle || ''), { pin: avecPin ? API.pin() : '' }); },
-    visiteurArrivee(p) { return this.appel('/visitors/checkin', { method: 'POST', body: p }); },
+    visiteurArrivee(p, avecPin) { return this.appel('/visitors/checkin', { method: 'POST', body: p, pin: avecPin ? API.pin() : '' }); },
     groupeArrivee(id, nb, cle, avecPin) { return this.appel('/visitors/arrive', { method: 'POST', body: { id, nb_present: nb, consignes_ok: true, cle }, pin: avecPin ? API.pin() : '' }); },
     visiteurSortie(id, cle, avecPin) { return this.appel('/visitors/leave', { method: 'POST', body: { id, cle }, pin: avecPin ? API.pin() : '' }); },
     visitePrevue(p) { return this.appel('/visitors/plan', { method: 'POST', body: p, pin: API.pin() }); },
